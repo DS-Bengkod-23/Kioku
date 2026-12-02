@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import String, DateTime, Float, BigInteger, Text, ForeignKey, Enum as SAEnum
+from sqlalchemy import String, DateTime, Float, BigInteger, Integer, Text, ForeignKey, Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 import enum
@@ -43,5 +43,9 @@ class Recording(Base):
     deleted_by_admin_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # Antrean worker Rust (PIPELINE_ENGINE=rust); diabaikan jalur Celery.
+    pipeline_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    pipeline_next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    pipeline_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     meeting: Mapped["Meeting"] = relationship("Meeting", back_populates="recording")
