@@ -6,6 +6,7 @@ import {
   Video, ArrowRight, Menu, X, Mic2, Brain, ListChecks,
   Upload, Zap, Mail,
 } from "lucide-react";
+import { useAppConfig } from "@/hooks/useAppConfig";
 
 // ── Scroll reveal ─────────────────────────────────────────────────────────────
 function useInView(ref: React.RefObject<HTMLElement | null>, threshold = 0.12) {
@@ -54,11 +55,11 @@ const WAVE_COLORS  = ["bg-indigo-400", "bg-violet-400", "bg-indigo-300", "bg-pur
 
 // ── Marquee items ─────────────────────────────────────────────────────────────
 const MARQUEE = [
-  { icon: "🎙️", text: "Transkripsi Whisper" },
+  { icon: "🎙️", text: "Transkripsi Otomatis" },
   { icon: "📝", text: "Ringkasan AI" },
   { icon: "✅", text: "Action Items" },
   { icon: "📬", text: "Email Otomatis" },
-  { icon: "🔒", text: "100% Lokal" },
+  { icon: "🏠", text: "Self-hosted" },
   { icon: "👥", text: "Diarisasi Pembicara" },
   { icon: "📄", text: "Notulen PDF" },
   { icon: "⚡", text: "Proses Cepat" },
@@ -147,6 +148,23 @@ export default function LandingPage() {
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
   const [menuOpen, setMenuOpen]   = useState(false);
 
+  // User yang sudah login tetap boleh melihat landing page (lihat middleware.ts);
+  // tombol Masuk/Daftar diganti "Buka Dashboard". Dibaca di klien setelah mount —
+  // token disimpan di localStorage (sama seperti lib/api.ts), tidak ada saat SSR.
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  useEffect(() => {
+    setIsLoggedIn(!!localStorage.getItem("access_token"));
+  }, []);
+  const primaryHref  = isLoggedIn ? "/meetings" : "/register";
+
+  // Batas & format upload dari .env lewat GET /config — tidak ditulis ulang di sini.
+  // Selama belum termuat, teksnya dibuat umum (tanpa angka).
+  const { data: config } = useAppConfig();
+  const formatsLabel = config?.allowed_audio_formats?.length
+    ? config.allowed_audio_formats.map((f) => f.toUpperCase()).join(", ")
+    : null;
+  const maxSizeLabel = config ? `${config.max_upload_size_mb}MB` : null;
+
   const featuresRef = useRef<HTMLElement>(null);
   const stepsRef    = useRef<HTMLElement>(null);
   const testiRef    = useRef<HTMLElement>(null);
@@ -160,7 +178,9 @@ export default function LandingPage() {
   const faqs = [
     {
       question: "Format file apa saja yang didukung oleh Kioku?",
-      answer: "Kioku mendukung format audio dan video populer seperti MP3, WAV, M4A, dan MP4 dengan ukuran maksimal 200MB per unggahan.",
+      answer: formatsLabel && maxSizeLabel
+        ? `Kioku mendukung format ${formatsLabel} dengan ukuran maksimal ${maxSizeLabel} per unggahan.`
+        : "Kioku mendukung format audio dan video populer. Batas ukuran per unggahan mengikuti pengaturan server Kioku kamu.",
     },
     {
       question: "Berapa lama waktu yang dibutuhkan AI untuk memproses rapat?",
@@ -172,48 +192,54 @@ export default function LandingPage() {
     },
     {
       question: "Apakah Kioku bisa mendeteksi bahasa campuran (Indonesia + Inggris)?",
-      answer: "Ya! Model Whisper yang kami gunakan sudah dioptimalkan untuk percakapan profesional bahasa Indonesia termasuk istilah teknis bahasa Inggris.",
+      answer: "Ya. Model AI yang dipakai (Gemini atau OpenAI, sesuai pengaturan server) bisa menangani percakapan bahasa Indonesia yang bercampur istilah bahasa Inggris.",
     },
     {
       question: "Format notulensi apa saja yang dihasilkan oleh Kioku?",
       answer: "Kioku tidak hanya memberikan transkrip penuh, tetapi juga otomatis menyusun ringkasan rapat (summary), poin-poin keputusan penting, serta daftar tugas (action items) yang harus ditindaklanjuti.",
     },
     {
-    question: "Apakah ada batasan durasi untuk rekaman rapat yang diunggah?",
-    answer: "Untuk menjaga performa dan kecepatan pemrosesan AI, batas durasi maksimal untuk satu file rekaman yang diunggah adalah 2 jam.",
+      question: "Apakah ada batasan durasi untuk rekaman rapat yang diunggah?",
+      answer: "Ada. Untuk menjaga performa dan biaya pemrosesan AI, setiap server Kioku menetapkan batas durasi per rekaman. Batasnya diatur oleh pengelola server kamu.",
+    },
+    {
+      question: "Apakah data rapat dikirim ke luar server?",
+      answer: "Sebagian, ya. Aplikasi, database, file rekaman, dan email berjalan di server kamu sendiri. Tapi untuk transkripsi dan ringkasan, audio dan teks transkrip dikirim ke penyedia AI (Gemini atau OpenAI, sesuai pengaturan) lewat API.",
     },
   ];
 
-  const testimonials = [
+  // Contoh skenario penggunaan — BUKAN testimoni. Sengaja tanpa nama orang,
+  // perusahaan, atau angka pengguna, karena belum ada pengguna sungguhan untuk dikutip.
+  const useCases = [
     {
-      name: "Budi Santoso", role: "Lead Engineer", company: "Tokopedia",
-      colorIdx: 0,
-      quote: "Kita punya culture banyak rapat. Sebelumnya notulis manual makan waktu hampir 2 jam per minggu. Sekarang semua otomatis — upload rekaman, 10 menit kemudian notulen sudah di inbox semua orang.",
+      name: "Tim Engineering", colorIdx: 0,
+      context: "Sprint planning & stand-up",
+      desc: "Tugas yang disebut di rapat jadi action item lengkap dengan PIC dan tenggat, langsung bisa dipantau dari dashboard.",
     },
     {
-      name: "Anisa Rahmawati", role: "Product Manager", company: "Gojek",
-      colorIdx: 1,
-      quote: "Akurasi transcription-nya di luar dugaan. Istilah teknis kayak 'sprint velocity' dan 'backlog grooming' bisa ketangkap dengan benar.",
+      name: "Produk & Riset", colorIdx: 1,
+      context: "Interview pengguna & FGD",
+      desc: "Transkrip berlabel pembicara memudahkan mengutip ulang jawaban responden tanpa memutar rekaman dari awal.",
     },
     {
-      name: "Dimas Prayogo", role: "CTO", company: "Fintech Startup",
-      colorIdx: 2,
-      quote: "Yang paling bikin saya terkesan adalah fitur Action Items. AI bisa detect siapa yang ditugaskan apa, bahkan kalau penyebutan namanya informal dalam percakapan. Tim jadi jauh lebih accountable.",
+      name: "Manajemen Proyek", colorIdx: 2,
+      context: "Rapat koordinasi lintas tim",
+      desc: "Ringkasan dan daftar keputusan dikirim ke semua peserta, jadi tidak ada lagi yang bertanya 'notulennya mana?'.",
     },
     {
-      name: "Rina Kusuma", role: "HR Manager", company: "Bank BCA",
-      colorIdx: 3,
-      quote: "Self-hosted itu dealbreaker buat kita dari sisi compliance. Senang banget ada solusi sekelas ini yang tidak kirim data ke cloud.",
+      name: "HR & People", colorIdx: 3,
+      context: "Rapat internal yang perlu terdokumentasi",
+      desc: "Database dan file rekaman tersimpan di server organisasi sendiri. Pemrosesan AI tetap lewat API Gemini/OpenAI, jadi sesuaikan dengan kebijakan data kamu.",
     },
     {
-      name: "Fajar Nugroho", role: "Project Manager", company: "Pertamina",
-      colorIdx: 4,
-      quote: "Sudah 3 bulan pakai Kioku. Rapat kita rata-rata 45 menit, notulen keluar dalam 7 menit. Tim sekarang nggak ada yang nanya 'notulennya mana?'",
+      name: "Organisasi & Komunitas", colorIdx: 4,
+      context: "Rapat rutin pengurus",
+      desc: "Undangan email dan check-in lewat magic link tanpa perlu akun, jadi presensi peserta tercatat otomatis.",
     },
     {
-      name: "Siti Maryam", role: "Co-founder", company: "EdTech Startup",
-      colorIdx: 5,
-      quote: "Sebagai startup kecil, kita nggak punya budget buat tools mahal. Kioku self-hosted ini perfect — bayar server sendiri, data sendiri, kontrol penuh.",
+      name: "Startup Kecil", colorIdx: 5,
+      context: "Tim yang ingin hemat biaya tools",
+      desc: "Tanpa biaya per pengguna: kamu cukup menanggung server sendiri dan pemakaian API AI sesuai kebutuhan.",
     },
   ];
 
@@ -223,8 +249,8 @@ export default function LandingPage() {
       icon: <Mic2 size={16} className="text-indigo-600" />,
       tag: "Transkripsi",
       title: "Suara jadi teks. Otomatis.",
-      desc: "Whisper large-v3 mengonversi rekaman rapat jadi transkrip lengkap dengan akurasi tinggi. Bahasa Indonesia, istilah teknis Inggris, bahkan speaker diarization — semua ditangani.",
-      points: ["Akurasi >95% untuk percakapan profesional", "Deteksi siapa yang berbicara kapan", "Bahasa campuran ID/EN didukung"],
+      desc: "Model AI (Gemini atau OpenAI) mengubah rekaman rapat jadi transkrip lengkap. Bahasa Indonesia, istilah teknis Inggris, sampai siapa yang berbicara — semua ditangani.",
+      points: ["Transkrip lengkap per pembicara", "Deteksi siapa yang berbicara kapan", "Bahasa campuran ID/EN didukung"],
       visual: <TranscriptSVG />,
     },
     {
@@ -232,7 +258,7 @@ export default function LandingPage() {
       icon: <Brain size={16} className="text-violet-600" />,
       tag: "Ringkasan AI",
       title: "Poin penting tanpa baca semua.",
-      desc: "LLM lokal menganalisis transkrip dan menghasilkan ringkasan eksekutif, daftar keputusan, dan topik yang dibahas — dalam hitungan menit setelah rapat selesai.",
+      desc: "Model AI menganalisis transkrip dan menghasilkan ringkasan eksekutif, daftar keputusan, dan topik yang dibahas — dalam hitungan menit setelah rapat selesai.",
       points: ["Ringkasan eksekutif 1 paragraf", "Daftar keputusan terstruktur", "Topik utama otomatis terdeteksi"],
       visual: <BrainSVG />,
     },
@@ -250,7 +276,7 @@ export default function LandingPage() {
   const navLinks: [string, string][] = [
     ["#features", "Fitur"],
     ["#cara-kerja", "Cara Kerja"],
-    ["#testimoni", "Testimoni"],
+    ["#cocok-untuk", "Cocok Untuk"],
     ["#faq", "FAQ"],
   ];
 
@@ -268,6 +294,10 @@ export default function LandingPage() {
           </Link>
 
           <nav className="hidden md:flex items-center gap-8 text-sm text-slate-500">
+            <Link href="/overview" className="relative group hover:text-slate-900 transition py-1">
+              Overview
+              <span className="absolute bottom-0 left-0 h-0.5 w-0 bg-indigo-500 rounded-full transition-all duration-300 group-hover:w-full" />
+            </Link>
             {navLinks.map(([href, label]) => (
               <a key={href} href={href} className="relative group hover:text-slate-900 transition py-1">
                 {label}
@@ -277,11 +307,13 @@ export default function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-3">
-            <Link href="/login" className="hidden sm:block text-sm font-medium text-slate-600 hover:text-slate-900 transition px-3 py-2">
-              Masuk
-            </Link>
-            <Link href="/register" className="text-sm font-semibold bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white px-5 py-2 rounded-lg transition shadow-md shadow-indigo-500/20">
-              Mulai Gratis
+            {!isLoggedIn && (
+              <Link href="/login" className="hidden sm:block text-sm font-medium text-slate-600 hover:text-slate-900 transition px-3 py-2">
+                Masuk
+              </Link>
+            )}
+            <Link href={primaryHref} className="text-sm font-semibold bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white px-5 py-2 rounded-lg transition shadow-md shadow-indigo-500/20">
+              {isLoggedIn ? "Buka Dashboard" : "Mulai Gratis"}
             </Link>
             <button onClick={() => setMenuOpen(!menuOpen)} className="md:hidden p-2 text-slate-500 hover:text-slate-900 transition">
               {menuOpen ? <X size={20} /> : <Menu size={20} />}
@@ -292,14 +324,18 @@ export default function LandingPage() {
         {menuOpen && (
           <div className="md:hidden border-t border-slate-100 bg-white animate-fade-in">
             <div className="px-6 py-4 space-y-1">
+              <Link href="/overview" onClick={() => setMenuOpen(false)}
+                className="block text-sm text-slate-600 hover:text-slate-900 py-2.5 border-b border-slate-50 transition">
+                Overview Kioku
+              </Link>
               {navLinks.map(([href, label]) => (
                 <a key={href} href={href} onClick={() => setMenuOpen(false)}
                   className="block text-sm text-slate-600 hover:text-slate-900 py-2.5 border-b border-slate-50 last:border-0 transition">
                   {label}
                 </a>
               ))}
-              <Link href="/login" onClick={() => setMenuOpen(false)} className="block text-sm text-slate-500 py-2.5">
-                Masuk
+              <Link href={isLoggedIn ? "/meetings" : "/login"} onClick={() => setMenuOpen(false)} className="block text-sm text-slate-500 py-2.5">
+                {isLoggedIn ? "Buka Dashboard" : "Masuk"}
               </Link>
             </div>
           </div>
@@ -328,7 +364,7 @@ export default function LandingPage() {
                   <span className="animate-ping absolute h-full w-full rounded-full bg-emerald-400 opacity-75" />
                   <span className="h-2 w-2 rounded-full bg-emerald-500" />
                 </span>
-                AI Lokal · Offline-First · Zero Cloud
+                Self-hosted · Transkripsi &amp; Ringkasan AI
               </div>
 
               <h1 className="text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.1] mb-6">
@@ -342,13 +378,13 @@ export default function LandingPage() {
               </h1>
 
               <p className="text-slate-500 text-lg leading-relaxed mb-8 max-w-md">
-                Tak ada lagi WA <em className="not-italic font-semibold text-slate-700">"notulennya mana?"</em>. Upload rekaman — dalam 10 menit transkrip, ringkasan, dan action items sudah di inbox semua peserta.
+                Tak ada lagi WA <em className="not-italic font-semibold text-slate-700">&ldquo;notulennya mana?&rdquo;</em>. Upload rekaman — transkrip, ringkasan, dan action items disusun otomatis, tinggal ditinjau lalu dikirim ke semua peserta.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-3 mb-10">
-                <Link href="/register"
+                <Link href={primaryHref}
                   className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white font-semibold px-7 py-3.5 rounded-xl transition shadow-xl shadow-indigo-500/25 text-sm">
-                  Coba Sekarang <ArrowRight size={15} />
+                  {isLoggedIn ? "Buka Dashboard" : "Coba Sekarang"} <ArrowRight size={15} />
                 </Link>
                 <a href="#cara-kerja"
                   className="inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 text-slate-700 font-semibold px-7 py-3.5 rounded-xl transition text-sm">
@@ -356,26 +392,12 @@ export default function LandingPage() {
                 </a>
               </div>
 
-              {/* Social proof */}
-              <div className="flex items-center gap-3">
-                <div className="flex -space-x-2">
-                  {["Budi S", "Anisa R", "Dimas P", "Rina K", "Fajar N"].map((name, i) => (
-                    <div key={name} className="ring-2 ring-white rounded-full" style={{ zIndex: 5 - i }}>
-                      <Avatar name={name} colorIdx={i} size={32} />
-                    </div>
-                  ))}
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-slate-800">Dipercaya 200+ tim di Indonesia</p>
-                  <div className="flex items-center gap-0.5 mt-0.5">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <svg key={s} width="10" height="10" viewBox="0 0 10 10" fill="#f59e0b">
-                        <path d="M5 0.5l1.18 2.39 2.64.38-1.91 1.86.45 2.63L5 6.64l-2.36 1.24.45-2.63L1.18 3.27l2.64-.38z" />
-                      </svg>
-                    ))}
-                    <span className="text-[11px] text-slate-400 ml-1">4.9/5</span>
-                  </div>
-                </div>
+              {/* Untuk siapa — bukan klaim jumlah pengguna */}
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span className="font-semibold text-slate-700">Cocok untuk:</span>
+                {["Rapat kantor", "FGD", "Interview", "Rapat online"].map((t) => (
+                  <span key={t} className="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200">{t}</span>
+                ))}
               </div>
             </div>
 
@@ -564,19 +586,21 @@ export default function LandingPage() {
                 {
                   step: "01", icon: <Upload size={18} className="text-indigo-600" />,
                   title: "Upload Rekaman",
-                  desc: "Drag & drop file audio atau video hasil rapat. MP3, WAV, M4A, MP4 semua didukung. Maksimal 200MB.",
-                  badge: "Format: mp3, wav, m4a, mp4",
+                  desc: maxSizeLabel
+                    ? `Drag & drop file audio atau video hasil rapat. Maksimal ${maxSizeLabel}.`
+                    : "Drag & drop file audio atau video hasil rapat.",
+                  badge: formatsLabel ? `Format: ${formatsLabel.toLowerCase()}` : "Format audio & video populer",
                 },
                 {
                   step: "02", icon: <Zap size={18} className="text-violet-600" />,
                   title: "AI Memproses",
-                  desc: "Whisper large-v3 transkripsi audio. Diarisasi pembicara. LLM lokal ekstrak ringkasan, keputusan, dan action items. Berjalan di server kamu.",
-                  badge: "~10–15% dari durasi rekaman",
+                  desc: "Audio ditranskripsi dan diringkas oleh model AI (Gemini atau OpenAI) lewat API, lengkap dengan label pembicara, keputusan, dan action items. Aplikasi dan database tetap di server kamu.",
+                  badge: "Diproses otomatis di background",
                 },
                 {
                   step: "03", icon: <Mail size={18} className="text-purple-600" />,
                   title: "Notulen Dikirim",
-                  desc: "Transkrip, ringkasan, dan action items muncul di dashboard. Email otomatis ke semua peserta. Tidak perlu intervensi manual.",
+                  desc: "Transkrip, ringkasan, dan action items muncul di dashboard sebagai draft. Setelah organizer meninjau dan menerbitkan, notulen dikirim lewat email ke semua peserta.",
                   badge: "Email ke seluruh peserta",
                 },
               ].map((s, i) => (
@@ -612,10 +636,10 @@ export default function LandingPage() {
         <div className="max-w-5xl mx-auto px-6">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-10 text-center">
             {[
-              { num: "10×",   label: "lebih cepat dari notulensi manual" },
-              { num: "95%+",  label: "akurasi transkripsi bahasa Indonesia" },
-              { num: "200+",  label: "tim aktif yang sudah menggunakan" },
-              { num: "0 byte", label: "data yang keluar ke cloud" },
+              { num: "3",     label: "langkah dari rekaman ke notulen" },
+              { num: "ID+EN", label: "bahasa campuran dalam satu rapat" },
+              { num: "PDF",   label: "notulen siap diunduh & dibagikan" },
+              { num: "0",     label: "biaya per pengguna" },
             ].map((m, i) => (
               <div key={i} className={metricsVisible ? "animate-slide-up" : "opacity-0"}
                 style={{ animationDelay: `${i * 0.1}s` }}>
@@ -627,39 +651,30 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── TESTIMONI ── */}
-      <section id="testimoni" ref={testiRef} className="py-28 border-b border-slate-100">
+      {/* ── COCOK UNTUK (contoh skenario, bukan testimoni) ── */}
+      <section id="cocok-untuk" ref={testiRef} className="py-28 border-b border-slate-100">
         <div className="max-w-6xl mx-auto px-6">
           <div className="text-center mb-16">
-            <p className="text-indigo-600 text-xs font-bold uppercase tracking-widest mb-3">Testimoni</p>
+            <p className="text-indigo-600 text-xs font-bold uppercase tracking-widest mb-3">Cocok Untuk</p>
             <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-4">
-              Kata mereka yang{" "}
-              <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">sudah pakai</span>
+              Satu alat untuk{" "}
+              <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">banyak jenis rapat</span>
             </h2>
-            <p className="text-slate-400 text-sm">Tim-tim nyata, waktu nyata yang dihemat.</p>
+            <p className="text-slate-400 text-sm">Contoh skenario penggunaan Kioku di berbagai tim.</p>
           </div>
 
-          <div className={`columns-1 md:columns-2 lg:columns-3 gap-5 ${testiVisible ? "animate-fade-in" : "opacity-0"}`}>
-            {testimonials.map((t, i) => (
-              <div key={t.name} className="break-inside-avoid mb-5">
-                <div className={`bg-white border rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-300 ${i === 2 ? "border-indigo-200 ring-1 ring-indigo-100" : "border-slate-200 hover:border-slate-300"}`}>
-                  {i === 2 && (
-                    <div className="mb-3">
-                      <span className="text-[10px] font-bold bg-indigo-50 text-indigo-600 border border-indigo-200 px-2 py-0.5 rounded-full uppercase tracking-wider">Featured</span>
-                    </div>
-                  )}
-                  <div className="text-5xl font-serif text-indigo-100 leading-none mb-2 select-none">"</div>
-                  <p className="text-slate-600 text-sm leading-relaxed mb-5">{t.quote}</p>
-                  <div className="flex items-center gap-3 pt-4 border-t border-slate-100">
-                    <Avatar name={t.name} colorIdx={t.colorIdx} size={36} />
-                    <div>
-                      <p className="text-sm font-bold text-slate-900">{t.name}</p>
-                      <p className="text-xs text-slate-400">
-                        {t.role} · <span className="text-indigo-500 font-medium">{t.company}</span>
-                      </p>
-                    </div>
+          <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 ${testiVisible ? "animate-fade-in" : "opacity-0"}`}>
+            {useCases.map((u) => (
+              <div key={u.name}
+                className="bg-white border border-slate-200 hover:border-slate-300 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-300">
+                <div className="flex items-center gap-3 mb-4">
+                  <Avatar name={u.name} colorIdx={u.colorIdx} size={36} />
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">{u.name}</p>
+                    <p className="text-xs text-indigo-500 font-medium">{u.context}</p>
                   </div>
                 </div>
+                <p className="text-slate-600 text-sm leading-relaxed">{u.desc}</p>
               </div>
             ))}
           </div>
@@ -714,12 +729,12 @@ export default function LandingPage() {
             Mulai sekarang —<br /><span className="text-indigo-600">gratis, selamanya.</span>
           </h2>
           <p className="text-slate-500 mb-10 leading-relaxed">
-            Tidak ada biaya per pengguna. Tidak ada data ke cloud.<br />Install sendiri, kontrol penuh.
+            Tidak ada biaya per pengguna. Database dan file rekaman di server sendiri.<br />Install sendiri, kontrol penuh.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Link href="/register"
+            <Link href={primaryHref}
               className="inline-flex items-center justify-center gap-2 bg-indigo-600 text-white hover:bg-indigo-700 font-bold px-8 py-4 rounded-xl transition shadow-md shadow-indigo-500/20 text-sm">
-              Buat Akun Gratis <ArrowRight size={15} />
+              {isLoggedIn ? "Buka Dashboard" : "Buat Akun Gratis"} <ArrowRight size={15} />
             </Link>
             <a href="#cara-kerja"
               className="inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold px-8 py-4 rounded-xl transition text-sm">
@@ -727,7 +742,7 @@ export default function LandingPage() {
             </a>
           </div>
           <div className="flex flex-wrap justify-center gap-4 mt-8 text-xs text-slate-400">
-            {["✓ Self-hosted", "✓ No cloud", "✓ No per-seat fee"].map((t) => (
+            {["✓ Self-hosted", "✓ Open source (MIT)", "✓ No per-seat fee"].map((t) => (
               <span key={t}>{t}</span>
             ))}
           </div>
@@ -746,13 +761,14 @@ export default function LandingPage() {
                 <span className="font-bold text-base text-white">Kioku</span>
               </div>
               <p className="text-slate-400 text-xs leading-relaxed max-w-xs">
-                Notulensi rapat otomatis dengan AI, sepenuhnya self-hosted. Data tidak pernah keluar dari server kamu.
+                Notulensi rapat otomatis dengan AI. Aplikasi, database, dan file rekaman di server kamu; transkripsi dan ringkasan diproses lewat API Gemini/OpenAI.
               </p>
             </div>
             <div className="flex gap-14">
               <div>
                 <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Produk</p>
                 <div className="space-y-2">
+                  <Link href="/overview" className="block text-xs text-slate-400 hover:text-slate-200 transition">Overview Kioku</Link>
                   {navLinks.map(([href, label]) => (
                     <a key={href} href={href} className="block text-xs text-slate-400 hover:text-slate-200 transition">{label}</a>
                   ))}
@@ -761,15 +777,21 @@ export default function LandingPage() {
               <div>
                 <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Akun</p>
                 <div className="space-y-2">
-                  <Link href="/login" className="block text-xs text-slate-400 hover:text-slate-200 transition">Masuk</Link>
-                  <Link href="/register" className="block text-xs text-slate-400 hover:text-slate-200 transition">Daftar</Link>
+                  {isLoggedIn ? (
+                    <Link href="/meetings" className="block text-xs text-slate-400 hover:text-slate-200 transition">Dashboard</Link>
+                  ) : (
+                    <>
+                      <Link href="/login" className="block text-xs text-slate-400 hover:text-slate-200 transition">Masuk</Link>
+                      <Link href="/register" className="block text-xs text-slate-400 hover:text-slate-200 transition">Daftar</Link>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
           </div>
           <div className="pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
             <p className="text-xs text-slate-600">© {new Date().getFullYear()} Kioku. Built for teams who value their data.</p>
-            <p className="text-xs text-slate-700">Made with care · 100% self-hosted</p>
+            <p className="text-xs text-slate-700">Made with care · Self-hosted</p>
           </div>
         </div>
       </footer>
