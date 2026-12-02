@@ -54,6 +54,12 @@ pre-commit:
 test:
 	docker compose exec backend-api python -m pytest
 
+# Test paritas pipeline rekaman (rewrite Rust): Gemini tiruan + database meetmate_parity.
+# PARITY_ENGINES=python (default) atau python,rust setelah worker Rust ada.
+parity:
+	docker compose --profile parity up -d --build mock-gemini
+	docker compose --profile parity run --rm --build parity-tests
+
 # [Hybrid mode] Jalankan infrastruktur + celery-worker sekaligus
 infra:
 	docker compose up -d postgres redis minio mailhog

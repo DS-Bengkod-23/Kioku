@@ -84,6 +84,45 @@ services:
       redis:
         condition: service_healthy
 
+  # ---- Test paritas pipeline rekaman (rewrite Rust). Hanya jalan dengan
+  # `--profile parity` (lihat `make parity`); tidak ikut `make up`. Memakai
+  # database meetmate_parity + bucket kioku-parity, dan Gemini tiruan.
+  mock-gemini:
+    build: ./parity/mock_gemini
+    profiles: ["parity"]
+
+  parity-tests:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.worker
+      args:
+        - INSTALL_LOCAL_DIARIZATION=false
+    profiles: ["parity"]
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql://meetmate:${POSTGRES_PASSWORD:-meetmate}@postgres:5432/meetmate_parity
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-devredispass}@redis:6379/15
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_BUCKET=kioku-parity
+      - LLM_PROVIDER=gemini
+      - GEMINI_API_KEY=parity-key
+      - GEMINI_MODEL=parity-model
+      - GEMINI_BASE_URL=http://mock-gemini:8090/
+      - PIPELINE_MAX_RETRIES=3
+      - PIPELINE_RETRY_BACKOFF_SECONDS=1
+      - PIPELINE_RETRY_BACKOFF_MAX_SECONDS=2
+      - PARITY_ENGINES=${PARITY_ENGINES:-python}
+    volumes:
+      - ./backend:/app/backend
+      - ./ml:/app/ml
+      - ./parity:/app/parity
+    command: ["python", "-m", "pytest", "-p", "no:cacheprovider", "/app/parity/tests"]
+    depends_on:
+      - mock-gemini
+      - postgres
+      - minio
+
   postgres:
     image: postgres:16
     container_name: meetmate_postgres
