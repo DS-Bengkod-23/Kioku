@@ -1,5 +1,10 @@
 import axios from "axios";
-import type { AppConfig } from "@/types";
+import type {
+  AppConfig,
+  ChunkResponse,
+  RecordingSessionResponse,
+  StartSessionResponse,
+} from "@/types";
 
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1",
@@ -199,6 +204,58 @@ export const uploadRecording = async (
 
 export const getAppConfig = async (): Promise<AppConfig> => {
   const response = await api.get("/config");
+  return response.data;
+};
+
+// ---- Rekam langsung di browser (issue #34, kontrak backend #33) ----
+
+export const startRecordingSession = async (
+  meetingId: string,
+  mimeType: string
+): Promise<StartSessionResponse> => {
+  const response = await api.post(`/meetings/${meetingId}/recording/sessions`, {
+    mime_type: mimeType,
+  });
+  return response.data;
+};
+
+// Badan permintaan = byte audio mentah (bukan multipart/JSON). Content-Type diisi
+// tipe rekaman supaya default "application/json" dari instance axios tidak terpakai.
+export const putRecordingChunk = async (
+  meetingId: string,
+  sessionId: string,
+  index: number,
+  chunk: Blob,
+  signal?: AbortSignal
+): Promise<ChunkResponse> => {
+  const response = await api.put(
+    `/meetings/${meetingId}/recording/sessions/${sessionId}/chunks/${index}`,
+    chunk,
+    {
+      headers: { "Content-Type": chunk.type || "application/octet-stream" },
+      signal,
+    }
+  );
+  return response.data;
+};
+
+export const finishRecordingSession = async (
+  meetingId: string,
+  sessionId: string,
+  totalChunks: number
+): Promise<RecordingSessionResponse> => {
+  const response = await api.post(
+    `/meetings/${meetingId}/recording/sessions/${sessionId}/finish`,
+    { total_chunks: totalChunks }
+  );
+  return response.data;
+};
+
+export const getRecordingSession = async (
+  meetingId: string,
+  sessionId: string
+): Promise<RecordingSessionResponse> => {
+  const response = await api.get(`/meetings/${meetingId}/recording/sessions/${sessionId}`);
   return response.data;
 };
 

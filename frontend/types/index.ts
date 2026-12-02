@@ -248,4 +248,50 @@ export interface AppConfig {
   avatar_max_size_mb: number;
   recording_poll_interval_seconds: number;
   recording_poll_max_minutes: number;
+  // Rekam langsung di browser (#33/#34): panjang satu potongan audio dan batas durasi
+  // rekaman. Dipakai sebagai timeslice MediaRecorder dan batas berhenti otomatis.
+  recording_chunk_seconds: number;
+  max_audio_duration_hours: number;
+}
+
+// ==========================================
+// REKAM LANGSUNG (sesi rekaman berpotongan)
+// Kontrak dari backend/app/schemas/recording_session.py (PR #35, issue #33).
+// ==========================================
+
+export type RecordingSessionStatus =
+  | "recording"
+  | "finalizing"
+  | "finalized"
+  | "failed"
+  | "abandoned";
+
+export interface StartSessionResponse {
+  session_id: string;
+  status: RecordingSessionStatus;
+}
+
+export interface ChunkResponse {
+  chunk_count: number;
+}
+
+export interface RecordingSessionResponse {
+  session_id: string;
+  status: RecordingSessionStatus;
+  chunk_count: number;
+  error_message: string | null;
+}
+
+// Body 409 dari POST .../recording/sessions saat sudah ada sesi aktif. Field tambahan
+// ada SEJAJAR dengan `detail`, jadi extractApiError() tetap bekerja seperti biasa.
+export interface ActiveSessionConflict {
+  detail: string;
+  session_id: string;
+  chunk_count: number;
+}
+
+// Body 409 dari POST .../finish saat ada potongan yang belum diterima backend.
+export interface MissingChunksConflict {
+  detail: string;
+  missing_indices: number[];
 }

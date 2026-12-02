@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, UserCircle, Calendar, MapPin, Trash2, Download, CheckCircle, Lock, HelpCircle, X } from "lucide-react";
 import Link from "next/link";
@@ -22,6 +22,8 @@ import {
 import UploadZone from "@/components/recording/UploadZone";
 import ProcessingStatus from "@/components/recording/ProcessingStatus";
 import AudioPlayer from "@/components/recording/AudioPlayer";
+import LiveRecorder from "@/components/recording/LiveRecorder";
+import { canRecord } from "@/lib/recorder/capabilities";
 import ActionItemList from "@/components/notulen/ActionItemList";
 import SummaryCard from "@/components/notulen/SummaryCard";
 import TranscriptView from "@/components/notulen/TranscriptView";
@@ -123,6 +125,28 @@ export default function MeetingDetailPage() {
       toast.error(extractApiError(err, "Upload gagal. Coba lagi."));
     }
   };
+
+  // Rekam langsung di browser (#34). Pilihan "Rekam di sini" hanya muncul kalau
+  // browser memang bisa merekam — dicek di klien setelah mount (bukan saat SSR).
+  const [recordSource, setRecordSource] = useState<"upload" | "record">("upload");
+  const [isLiveRecording, setIsLiveRecording] = useState(false);
+  const [browserCanRecord, setBrowserCanRecord] = useState(false);
+  useEffect(() => {
+    setBrowserCanRecord(canRecord());
+  }, []);
+
+  // Setelah backend selesai menggabungkan potongan, rekaman menjadi baris Recording
+  // biasa — alur ProcessingStatus yang sama dengan upload mengambil alih dari sini.
+  const handleLiveFinalized = useCallback(() => {
+    const label = `Rekaman langsung · ${new Date().toLocaleString("id-ID", {
+      day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+    })}`;
+    localStorage.setItem(recordingFilenameKey, label);
+    setRecordingFileName(label);
+    setIsLiveRecording(false);
+    setPollingEnabled(true);
+    toast.success("Rekaman selesai, AI sedang memproses...");
+  }, [recordingFilenameKey]);
 
   const handleDeleteRecording = async () => {
     try {
@@ -282,7 +306,7 @@ export default function MeetingDetailPage() {
       status,
       priority: getActionItemPriority(item.due_date),
     };
-  }).sort((a, b) => {
+  }).sort((a: { dueDate?: string }, b: { dueDate?: string }) => {
     if (!a.dueDate && !b.dueDate) return 0;
     if (!a.dueDate) return 1;
     if (!b.dueDate) return -1;
@@ -468,7 +492,46 @@ export default function MeetingDetailPage() {
                   )}
                 </div>
                 {!showProcessing ? (
-                  <UploadZone onUpload={handleUpload} />
+                  <div className="space-y-4">
+                    {browserCanRecord && (
+                      <div
+                        role="tablist"
+                        aria-label="Cara menambahkan rekaman"
+                        className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1"
+                      >
+                        {([
+                          ["upload", "Unggah file"],
+                          ["record", "Rekam di sini"],
+                        ] as const).map(([value, label]) => (
+                          <button
+                            key={value}
+                            type="button"
+                            role="tab"
+                            aria-selected={recordSource === value}
+                            disabled={isLiveRecording && value !== recordSource}
+                            onClick={() => setRecordSource(value)}
+                            className={cn(
+                              "rounded-lg py-1.5 text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
+                              recordSource === value
+                                ? "bg-white text-indigo-700 shadow-sm"
+                                : "text-slate-500 hover:text-slate-700"
+                            )}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {browserCanRecord && recordSource === "record" ? (
+                      <LiveRecorder
+                        meetingId={id}
+                        onFinalized={handleLiveFinalized}
+                        onBusyChange={setIsLiveRecording}
+                      />
+                    ) : (
+                      <UploadZone onUpload={handleUpload} />
+                    )}
+                  </div>
                 ) : isFailed ? (
                   <div className="rounded-xl bg-rose-50 border border-rose-200 p-4 text-center space-y-2">
                     <p className="text-xs font-bold text-rose-600">Proses gagal</p>
