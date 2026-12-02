@@ -123,46 +123,46 @@ export default function MeetingForm({ mode = "create", meetingId, initialData }:
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-white border border-slate-200 shadow-sm rounded-2xl p-8 space-y-8"
+      className="bg-white border border-ink-200 shadow-sm rounded-2xl p-8 space-y-8"
     >
       {/* SECTION 1: INFORMASI UTAMA */}
       <div className="space-y-5">
-        <h2 className="text-sm font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200 pb-2">
+        <h2 className="text-sm font-bold text-ink-500 uppercase tracking-wider border-b border-ink-200 pb-2">
           1. Detail Rapat
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-slate-700 flex items-center gap-2">
-              <Type size={14} className="text-slate-500" /> Judul Rapat <span className="text-blue-600">*</span>
+            <label className="text-xs font-semibold text-ink-700 flex items-center gap-2">
+              <Type size={14} className="text-ink-500" /> Judul Rapat <span className="text-brand-600">*</span>
             </label>
             <input
               type="text"
               required
               placeholder="Contoh: Weekly Standup Sprint"
               value={formData.title}
-              className="w-full px-4 py-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 transition-all"
+              className="w-full px-4 py-3 rounded-xl bg-white border border-ink-300 text-ink-900 text-sm placeholder-ink-400 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition-all"
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-slate-700 flex items-center gap-2">
-              <MapPin size={14} className="text-slate-500" /> Lokasi / Tautan Rapat <span className="text-blue-600">*</span>
+            <label className="text-xs font-semibold text-ink-700 flex items-center gap-2">
+              <MapPin size={14} className="text-ink-500" /> Lokasi / Tautan Rapat <span className="text-brand-600">*</span>
             </label>
             <input
               type="text"
               required
               placeholder="Contoh: Zoom / Ruang Rapat Lt. 3"
               value={formData.location}
-              className="w-full px-4 py-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 transition-all"
+              className="w-full px-4 py-3 rounded-xl bg-white border border-ink-300 text-ink-900 text-sm placeholder-ink-400 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition-all"
               onChange={(e) => setFormData({ ...formData, location: e.target.value })}
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-slate-700 flex items-center gap-2">
-              <Calendar size={14} className="text-slate-500" /> Jadwal & Waktu Pelaksanaan <span className="text-blue-600">*</span>
+            <label className="text-xs font-semibold text-ink-700 flex items-center gap-2">
+              <Calendar size={14} className="text-ink-500" /> Jadwal & Waktu Pelaksanaan <span className="text-brand-600">*</span>
             </label>
             <DatePicker
               value={formData.dateTime || null}
@@ -172,19 +172,19 @@ export default function MeetingForm({ mode = "create", meetingId, initialData }:
               allowClear={false}
               fullWidth
               placeholder="Pilih tanggal & waktu"
-              className="w-full px-4 py-3 rounded-xl border-slate-300 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20"
+              className="w-full px-4 py-3 rounded-xl border-ink-300 text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-slate-700 flex items-center gap-2">
-              <Clock size={14} className="text-slate-500" /> Durasi Rapat <span className="text-blue-600">*</span>
+            <label className="text-xs font-semibold text-ink-700 flex items-center gap-2">
+              <Clock size={14} className="text-ink-500" /> Durasi Rapat <span className="text-brand-600">*</span>
             </label>
             <div className="flex gap-2">
               <select
                 value={formData.durationHours}
                 onChange={(e) => setFormData({ ...formData, durationHours: Number(e.target.value) })}
-                className="flex-1 px-4 py-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 transition-all"
+                className="flex-1 px-4 py-3 rounded-xl bg-white border border-ink-300 text-ink-900 text-sm focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition-all"
               >
                 {[0, 1, 2, 3, 4].map((h) => (
                   <option key={h} value={h}>{h} jam</option>
@@ -193,7 +193,7 @@ export default function MeetingForm({ mode = "create", meetingId, initialData }:
               <select
                 value={formData.durationMins}
                 onChange={(e) => setFormData({ ...formData, durationMins: Number(e.target.value) })}
-                className="flex-1 px-4 py-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 transition-all"
+                className="flex-1 px-4 py-3 rounded-xl bg-white border border-ink-300 text-ink-900 text-sm focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition-all"
               >
                 {[0, 15, 30, 45].map((m) => (
                   <option key={m} value={m}>{m} menit</option>
@@ -204,45 +204,45 @@ export default function MeetingForm({ mode = "create", meetingId, initialData }:
         </div>
 
         <div className="space-y-2 pt-2">
-          <p className="text-[11px] text-slate-500 italic">
+          <p className="text-[11px] text-ink-500 italic">
             Opsional — dipakai untuk detail lokasi di PDF notulen resmi.
           </p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-700 flex items-center gap-2">
-                <MapPin size={14} className="text-slate-500" /> Gedung
+              <label className="text-xs font-semibold text-ink-700 flex items-center gap-2">
+                <MapPin size={14} className="text-ink-500" /> Gedung
               </label>
               <input
                 type="text"
                 placeholder="Contoh: Gedung G Lantai 1"
                 value={formData.locationBuilding}
-                className="w-full px-4 py-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 transition-all"
+                className="w-full px-4 py-3 rounded-xl bg-white border border-ink-300 text-ink-900 text-sm placeholder-ink-400 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition-all"
                 onChange={(e) => setFormData({ ...formData, locationBuilding: e.target.value })}
               />
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-700 flex items-center gap-2">
-                <MapPin size={14} className="text-slate-500" /> Ruang
+              <label className="text-xs font-semibold text-ink-700 flex items-center gap-2">
+                <MapPin size={14} className="text-ink-500" /> Ruang
               </label>
               <input
                 type="text"
                 placeholder="Contoh: Rapat G1"
                 value={formData.locationRoom}
-                className="w-full px-4 py-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 transition-all"
+                className="w-full px-4 py-3 rounded-xl bg-white border border-ink-300 text-ink-900 text-sm placeholder-ink-400 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition-all"
                 onChange={(e) => setFormData({ ...formData, locationRoom: e.target.value })}
               />
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-700 flex items-center gap-2">
-                <MapPin size={14} className="text-slate-500" /> Kabupaten/Kota
+              <label className="text-xs font-semibold text-ink-700 flex items-center gap-2">
+                <MapPin size={14} className="text-ink-500" /> Kabupaten/Kota
               </label>
               <input
                 type="text"
                 placeholder="Contoh: Semarang"
                 value={formData.locationCity}
-                className="w-full px-4 py-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 transition-all"
+                className="w-full px-4 py-3 rounded-xl bg-white border border-ink-300 text-ink-900 text-sm placeholder-ink-400 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition-all"
                 onChange={(e) => setFormData({ ...formData, locationCity: e.target.value })}
               />
             </div>
@@ -252,33 +252,33 @@ export default function MeetingForm({ mode = "create", meetingId, initialData }:
 
       {/* SECTION 2: KONTEN & AGENDA */}
       <div className="space-y-5">
-        <h2 className="text-sm font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200 pb-2">
+        <h2 className="text-sm font-bold text-ink-500 uppercase tracking-wider border-b border-ink-200 pb-2">
           2. Deskripsi & Agenda
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-slate-700 flex items-center gap-2">
-              <FileText size={14} className="text-slate-500" /> Deskripsi Singkat
+            <label className="text-xs font-semibold text-ink-700 flex items-center gap-2">
+              <FileText size={14} className="text-ink-500" /> Deskripsi Singkat
             </label>
             <textarea
               rows={4}
               placeholder="Berikan gambaran ringkas mengenai topik rapat utama..."
               value={formData.description}
-              className="w-full px-4 py-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 transition-all resize-none"
+              className="w-full px-4 py-3 rounded-xl bg-white border border-ink-300 text-ink-900 text-sm placeholder-ink-400 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition-all resize-none"
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-slate-700 flex items-center gap-2">
-              <FileText size={14} className="text-slate-500" /> Poin-Poin Agenda
+            <label className="text-xs font-semibold text-ink-700 flex items-center gap-2">
+              <FileText size={14} className="text-ink-500" /> Poin-Poin Agenda
             </label>
             <textarea
               rows={4}
               placeholder="1. Pembuka&#10;2. Pembahasan Sprint 24&#10;3. Evaluasi Kendala"
               value={formData.agenda}
-              className="w-full px-4 py-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 transition-all resize-none"
+              className="w-full px-4 py-3 rounded-xl bg-white border border-ink-300 text-ink-900 text-sm placeholder-ink-400 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition-all resize-none"
               onChange={(e) => setFormData({ ...formData, agenda: e.target.value })}
             />
           </div>
@@ -287,12 +287,12 @@ export default function MeetingForm({ mode = "create", meetingId, initialData }:
 
       {/* SECTION 3: PESERTA */}
       <div className="space-y-5">
-        <h2 className="text-sm font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200 pb-2">
+        <h2 className="text-sm font-bold text-ink-500 uppercase tracking-wider border-b border-ink-200 pb-2">
           3. Distribusi Undangan
         </h2>
 
         <div className="space-y-3">
-          <label className="text-xs font-semibold text-slate-700">Undang Peserta Rapat (Email)</label>
+          <label className="text-xs font-semibold text-ink-700">Undang Peserta Rapat (Email)</label>
           <div className="flex gap-2">
             <input
               type="email"
@@ -300,17 +300,17 @@ export default function MeetingForm({ mode = "create", meetingId, initialData }:
               onChange={(e) => setEmailInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleAddParticipant())}
               placeholder="Ketik email rekan tim kamu di sini..."
-              className="flex-1 px-4 py-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 transition-all"
+              className="flex-1 px-4 py-3 rounded-xl bg-white border border-ink-300 text-ink-900 text-sm placeholder-ink-400 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition-all"
             />
             <button
               type="button"
               onClick={handleAddParticipant}
-              className="px-4 rounded-xl bg-white border border-slate-200 text-blue-600 hover:bg-blue-700 hover:text-white transition-all flex items-center justify-center outline-none"
+              className="px-4 rounded-xl bg-white border border-ink-200 text-brand-600 hover:bg-brand-700 hover:text-white transition-all flex items-center justify-center outline-none"
             >
               <Plus size={18} />
             </button>
           </div>
-          <p className="text-[11px] text-slate-500 italic">
+          <p className="text-[11px] text-ink-500 italic">
             * Tekan Enter atau klik tombol + untuk memasukkan email ke dalam list undangan.
           </p>
 
@@ -319,12 +319,12 @@ export default function MeetingForm({ mode = "create", meetingId, initialData }:
               {participants.map((email) => (
                 <span
                   key={email}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 border border-slate-200 text-blue-700 rounded-lg text-xs font-medium"
+                  className="flex items-center gap-2 px-3 py-1.5 bg-brand-50 border border-ink-200 text-brand-700 rounded-lg text-xs font-medium"
                 >
                   <span>{email}</span>
                   <X
                     size={12}
-                    className="cursor-pointer text-blue-600 hover:text-red-400 transition-colors"
+                    className="cursor-pointer text-brand-600 hover:text-red-400 transition-colors"
                     onClick={() => handleRemoveParticipant(email)}
                   />
                 </span>
@@ -337,11 +337,11 @@ export default function MeetingForm({ mode = "create", meetingId, initialData }:
       <FormError message={formError} />
 
       {/* FOOTER ACTIONS BUTTON */}
-      <div className="border-t border-slate-200 pt-6 flex flex-col sm:flex-row items-center justify-end gap-3">
+      <div className="border-t border-ink-200 pt-6 flex flex-col sm:flex-row items-center justify-end gap-3">
         {mode === "edit" && meetingId ? (
           <Link
             href={`/meetings/${meetingId}`}
-            className="w-full sm:w-auto text-center px-6 py-3 rounded-xl border border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-50 font-semibold text-sm transition-all"
+            className="w-full sm:w-auto text-center px-6 py-3 rounded-xl border border-ink-200 text-ink-700 hover:text-ink-900 hover:bg-ink-50 font-semibold text-sm transition-all"
           >
             Batalkan
           </Link>
@@ -349,7 +349,7 @@ export default function MeetingForm({ mode = "create", meetingId, initialData }:
           <button
             type="button"
             onClick={() => router.back()}
-            className="w-full sm:w-auto px-6 py-3 rounded-xl border border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-50 font-semibold text-sm transition-all"
+            className="w-full sm:w-auto px-6 py-3 rounded-xl border border-ink-200 text-ink-700 hover:text-ink-900 hover:bg-ink-50 font-semibold text-sm transition-all"
           >
             Batalkan
           </button>
@@ -357,7 +357,7 @@ export default function MeetingForm({ mode = "create", meetingId, initialData }:
         <button
           type="submit"
           disabled={isPending}
-          className="w-full sm:w-auto px-8 py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm transition-all duration-300 disabled:opacity-50"
+          className="w-full sm:w-auto px-8 py-3 rounded-xl bg-brand-900 hover:bg-brand-800 text-white font-bold text-sm transition-all duration-300 disabled:opacity-50"
         >
           {isPending ? "Menyimpan..." : mode === "create" ? "Jadwalkan Pertemuan" : "Simpan Perubahan"}
         </button>

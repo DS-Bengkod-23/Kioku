@@ -14,7 +14,7 @@ export default function EditMeetingPage() {
 
   if (isLoading) {
     return (
-      <div className="w-full min-h-screen bg-slate-50 flex items-center justify-center text-slate-500 text-xs font-medium">
+      <div className="w-full min-h-screen bg-ink-50 flex items-center justify-center text-ink-500 text-xs font-medium">
         Memuat data rapat...
       </div>
     );
@@ -22,9 +22,9 @@ export default function EditMeetingPage() {
 
   if (isError || !meeting) {
     return (
-      <div className="w-full min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4">
+      <div className="w-full min-h-screen bg-ink-50 flex flex-col items-center justify-center gap-4">
         <p className="text-rose-400 text-sm">Rapat tidak ditemukan atau terjadi kesalahan.</p>
-        <Link href="/meetings" className="text-blue-600 text-xs hover:underline">
+        <Link href="/meetings" className="text-brand-600 text-xs hover:underline">
         Kembali ke Dashboard
         </Link>
       </div>
@@ -39,18 +39,18 @@ export default function EditMeetingPage() {
     .map((p: ParticipantResponse) => p.email);
 
   return (
-    <div className="w-full min-h-screen bg-slate-50 text-slate-900 font-sans pb-16">
-      <main className="relative z-10 max-w-3xl mx-auto px-6 pt-10 space-y-8">
+    <div className="w-full min-h-screen bg-ink-50 text-ink-900 font-sans pb-16">
+      <main className="relative z-10 max-w-3xl mx-auto px-6 pt-6 space-y-6">
         <Link
           href={`/meetings/${id}`}
-          className="inline-flex items-center gap-2 text-slate-500 hover:text-slate-900 transition text-xs font-medium"
+          className="inline-flex items-center gap-2 text-ink-500 hover:text-ink-900 transition text-xs font-medium"
         >
           <ArrowLeft size={16} /> Kembali ke Detail Rapat
         </Link>
 
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold text-slate-900">Edit Rapat</h1>
-          <p className="text-sm text-slate-500">Perbarui informasi rapat yang sudah dijadwalkan.</p>
+          <h1 className="text-2xl font-bold text-ink-900">Edit Rapat</h1>
+          <p className="text-sm text-ink-500">Perbarui informasi rapat yang sudah dijadwalkan.</p>
         </div>
 
         <MeetingForm

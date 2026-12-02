@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/", "/login", "/register", "/forgot-password"];
-const AUTH_ONLY_PATHS = ["/", "/login", "/register", "/forgot-password"];
+const PUBLIC_PATHS = ["/", "/overview", "/login", "/register", "/forgot-password"];
+// "/" (landing page) sengaja TIDAK ada di sini: user yang sudah login tetap boleh
+// melihat landing page (untuk demo/berbagi link), dan halaman itu sendiri mengganti
+// tombol Masuk/Daftar jadi "Buka Dashboard". Setelah login tetap diarahkan ke dashboard.
+const AUTH_ONLY_PATHS = ["/login", "/register", "/forgot-password"];
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;

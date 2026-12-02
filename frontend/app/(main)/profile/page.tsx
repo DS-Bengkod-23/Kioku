@@ -148,11 +148,11 @@ export default function ProfilePage() {
 
     if (isLoading) {
         return (
-            <main className="bg-slate-50 min-h-screen text-slate-900 pb-16 pt-8">
+            <main className="bg-ink-50 min-h-screen text-ink-900 pb-16 pt-8">
                 <div className="max-w-5xl mx-auto px-6 space-y-6">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                        <div className="lg:col-span-4 h-72 rounded-2xl bg-slate-200/70 animate-pulse" />
-                        <div className="lg:col-span-8 h-72 rounded-2xl bg-slate-200/70 animate-pulse" />
+                        <div className="lg:col-span-4 h-72 rounded-2xl bg-ink-200/70 animate-pulse" />
+                        <div className="lg:col-span-8 h-72 rounded-2xl bg-ink-200/70 animate-pulse" />
                     </div>
                 </div>
             </main>
@@ -161,7 +161,7 @@ export default function ProfilePage() {
 
     if (isError || !profile) {
         return (
-            <main className="bg-slate-50 min-h-screen text-slate-900 pb-16 pt-8">
+            <main className="bg-ink-50 min-h-screen text-ink-900 pb-16 pt-8">
                 <div className="max-w-5xl mx-auto px-6">
                     <p className="text-center text-rose-400 py-10 text-sm">Gagal memuat profil. Pastikan backend sudah berjalan.</p>
                 </div>
@@ -170,7 +170,7 @@ export default function ProfilePage() {
     }
 
     return (
-        <main className="bg-slate-50 min-h-screen text-slate-900 pb-16 pt-8">
+        <main className="bg-ink-50 min-h-screen text-ink-900 pb-16 pt-8">
             <Suspense fallback={null}>
                 <CalendarRedirectHandler />
             </Suspense>
@@ -185,7 +185,7 @@ export default function ProfilePage() {
                             router.push('/meetings');
                         }
                     }}
-                    className="inline-flex items-center gap-2 text-slate-500 hover:text-slate-900 transition text-xs font-medium mb-4 cursor-pointer"
+                    className="inline-flex items-center gap-2 text-ink-500 hover:text-ink-900 transition text-xs font-medium mb-4 cursor-pointer"
                 >
                     <ArrowLeft size={16} /> Kembali
                 </button>
@@ -194,15 +194,15 @@ export default function ProfilePage() {
 
                     {/* KOLOM KIRI: Foto & Info Singkat */}
                     <div className="lg:col-span-4 space-y-6">
-                        <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-8 text-center space-y-5">
+                        <div className="bg-white border border-ink-200 shadow-sm rounded-2xl p-8 text-center space-y-5">
                             <div className="relative inline-block">
-                                <div className="w-32 h-32 rounded-full border-2 border-indigo-200 p-1 mx-auto overflow-hidden">
-                                    <div className="w-full h-full rounded-full bg-indigo-50 flex items-center justify-center overflow-hidden">
+                                <div className="w-32 h-32 rounded-full border-2 border-brand-200 p-1 mx-auto overflow-hidden">
+                                    <div className="w-full h-full rounded-full bg-brand-50 flex items-center justify-center overflow-hidden">
                                         {profile.avatar_url ? (
                                             // eslint-disable-next-line @next/next/no-img-element
                                             <img src={profile.avatar_url} alt={profile.name} className="w-full h-full object-cover" />
                                         ) : (
-                                            <User size={60} className="text-indigo-600" />
+                                            <User size={60} className="text-brand-600" />
                                         )}
                                     </div>
                                 </div>
@@ -217,26 +217,26 @@ export default function ProfilePage() {
                                     onClick={handleAvatarClick}
                                     disabled={isUploadingAvatar}
                                     title="Ganti foto profil"
-                                    className="absolute bottom-1 right-1 p-2 bg-indigo-600 rounded-full text-white hover:bg-indigo-700 transition shadow-md disabled:opacity-60"
+                                    className="absolute bottom-1 right-1 p-2 bg-brand-900 rounded-full text-white hover:bg-brand-800 transition shadow-md disabled:opacity-60"
                                 >
                                     {isUploadingAvatar ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}
                                 </button>
                             </div>
 
                             <div>
-                                <h2 className="text-xl font-bold text-slate-900">{profile.name}</h2>
-                                {profile.job_title && <p className="text-sm text-slate-500">{profile.job_title}</p>}
+                                <h2 className="text-xl font-bold text-ink-900">{profile.name}</h2>
+                                {profile.job_title && <p className="text-sm text-ink-500">{profile.job_title}</p>}
                             </div>
 
-                            <div className="pt-4 border-t border-slate-200 space-y-3">
+                            <div className="pt-4 border-t border-ink-200 space-y-3">
                                 {profile.department && (
-                                    <div className="flex items-center gap-3 text-xs text-slate-500">
-                                        <Briefcase size={14} className="text-indigo-600" />
+                                    <div className="flex items-center gap-3 text-xs text-ink-500">
+                                        <Briefcase size={14} className="text-brand-600" />
                                         <span>{profile.department}</span>
                                     </div>
                                 )}
-                                <div className="flex items-center gap-3 text-xs text-slate-500">
-                                    <Calendar size={14} className="text-indigo-600" />
+                                <div className="flex items-center gap-3 text-xs text-ink-500">
+                                    <Calendar size={14} className="text-brand-600" />
                                     <span>Bergabung {joinDate}</span>
                                 </div>
                             </div>
@@ -245,13 +245,13 @@ export default function ProfilePage() {
 
                     {/* KOLOM KANAN: Form Detail Profil */}
                     <div className="lg:col-span-8">
-                        <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-8 h-full space-y-8">
+                        <div className="bg-white border border-ink-200 shadow-sm rounded-2xl p-8 h-full space-y-8">
                             <div className="flex items-center justify-between">
-                                <h3 className="text-xl font-bold text-slate-900">Detail Profil</h3>
+                                <h3 className="text-xl font-bold text-ink-900">Detail Profil</h3>
                                 {!isEditing && (
                                     <button
                                         onClick={() => setIsEditing(true)}
-                                        className="text-xs font-bold text-indigo-600 hover:text-indigo-800 transition"
+                                        className="text-xs font-bold text-brand-600 hover:text-brand-800 transition"
                                     >
                                         Edit Profil
                                     </button>
@@ -261,12 +261,12 @@ export default function ProfilePage() {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 {/* Input Nama */}
                                 <div className="space-y-2">
-                                    <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Nama Lengkap</label>
+                                    <label className="text-[11px] font-bold text-ink-500 uppercase tracking-wider">Nama Lengkap</label>
                                     <div className="relative">
-                                        <User className="absolute left-3 top-3 text-slate-400" size={16} />
+                                        <User className="absolute left-3 top-3 text-ink-400" size={16} />
                                         <input
                                             disabled={!isEditing}
-                                            className="w-full bg-white border border-slate-300 rounded-xl py-2.5 pl-10 pr-4 outline-none text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 transition disabled:opacity-50 disabled:bg-slate-50"
+                                            className="w-full bg-white border border-ink-300 rounded-xl py-2.5 pl-10 pr-4 outline-none text-sm text-ink-900 placeholder-ink-400 focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition disabled:opacity-50 disabled:bg-ink-50"
                                             value={formState.name}
                                             onChange={(e) => handleInputChange(e, "name")}
                                         />
@@ -275,12 +275,12 @@ export default function ProfilePage() {
 
                                 {/* Input Email */}
                                 <div className="space-y-2">
-                                    <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Alamat Email</label>
+                                    <label className="text-[11px] font-bold text-ink-500 uppercase tracking-wider">Alamat Email</label>
                                     <div className="relative">
-                                        <Mail className="absolute left-3 top-3 text-slate-400" size={16} />
+                                        <Mail className="absolute left-3 top-3 text-ink-400" size={16} />
                                         <input
                                             disabled={!isEditing}
-                                            className="w-full bg-white border border-slate-300 rounded-xl py-2.5 pl-10 pr-4 outline-none text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 transition disabled:opacity-50 disabled:bg-slate-50"
+                                            className="w-full bg-white border border-ink-300 rounded-xl py-2.5 pl-10 pr-4 outline-none text-sm text-ink-900 placeholder-ink-400 focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition disabled:opacity-50 disabled:bg-ink-50"
                                             value={formState.email}
                                             onChange={(e) => handleInputChange(e, "email")}
                                         />
@@ -289,12 +289,12 @@ export default function ProfilePage() {
 
                                 {/* Input Jabatan */}
                                 <div className="space-y-2">
-                                    <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Jabatan</label>
+                                    <label className="text-[11px] font-bold text-ink-500 uppercase tracking-wider">Jabatan</label>
                                     <div className="relative">
-                                        <Shield className="absolute left-3 top-3 text-slate-400" size={16} />
+                                        <Shield className="absolute left-3 top-3 text-ink-400" size={16} />
                                         <input
                                             disabled={!isEditing}
-                                            className="w-full bg-white border border-slate-300 rounded-xl py-2.5 pl-10 pr-4 outline-none text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 transition disabled:opacity-50 disabled:bg-slate-50"
+                                            className="w-full bg-white border border-ink-300 rounded-xl py-2.5 pl-10 pr-4 outline-none text-sm text-ink-900 placeholder-ink-400 focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition disabled:opacity-50 disabled:bg-ink-50"
                                             value={formState.job_title}
                                             onChange={(e) => handleInputChange(e, "job_title")}
                                         />
@@ -303,12 +303,12 @@ export default function ProfilePage() {
 
                                 {/* Input Departemen */}
                                 <div className="space-y-2">
-                                    <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Departemen</label>
+                                    <label className="text-[11px] font-bold text-ink-500 uppercase tracking-wider">Departemen</label>
                                     <div className="relative">
-                                        <Briefcase className="absolute left-3 top-3 text-slate-400" size={16} />
+                                        <Briefcase className="absolute left-3 top-3 text-ink-400" size={16} />
                                         <input
                                             disabled={!isEditing}
-                                            className="w-full bg-white border border-slate-300 rounded-xl py-2.5 pl-10 pr-4 outline-none text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 transition disabled:opacity-50 disabled:bg-slate-50"
+                                            className="w-full bg-white border border-ink-300 rounded-xl py-2.5 pl-10 pr-4 outline-none text-sm text-ink-900 placeholder-ink-400 focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition disabled:opacity-50 disabled:bg-ink-50"
                                             value={formState.department}
                                             onChange={(e) => handleInputChange(e, "department")}
                                         />
@@ -317,11 +317,11 @@ export default function ProfilePage() {
 
                                 {/* Textarea Bio */}
                                 <div className="md:col-span-2 space-y-2">
-                                    <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Bio Singkat</label>
+                                    <label className="text-[11px] font-bold text-ink-500 uppercase tracking-wider">Bio Singkat</label>
                                     <textarea
                                         disabled={!isEditing}
                                         rows={3}
-                                        className="w-full bg-white border border-slate-300 rounded-xl py-2.5 px-4 outline-none text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 transition disabled:opacity-50 disabled:bg-slate-50 resize-none"
+                                        className="w-full bg-white border border-ink-300 rounded-xl py-2.5 px-4 outline-none text-sm text-ink-900 placeholder-ink-400 focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition disabled:opacity-50 disabled:bg-ink-50 resize-none"
                                         value={formState.bio}
                                         onChange={(e) => handleInputChange(e, "bio")}
                                     />
@@ -330,18 +330,18 @@ export default function ProfilePage() {
 
                             {/* Tombol Aksi */}
                             {isEditing && (
-                                <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
+                                <div className="flex justify-end gap-3 pt-4 border-t border-ink-200">
                                     <button
                                         onClick={handleCancel}
                                         disabled={isSaving}
-                                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 border border-slate-200 transition disabled:opacity-50"
+                                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-ink-500 hover:bg-ink-100 border border-ink-200 transition disabled:opacity-50"
                                     >
                                         Batal
                                     </button>
                                     <button
                                         onClick={handleSave}
                                         disabled={isSaving}
-                                        className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm disabled:opacity-50"
+                                        className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold bg-brand-900 text-white hover:bg-brand-800 transition shadow-sm disabled:opacity-50"
                                     >
                                         {isSaving ? "Menyimpan..." : "Simpan Perubahan"}
                                     </button>
@@ -352,18 +352,18 @@ export default function ProfilePage() {
                 </div>
 
                 {/* Integrasi Akun */}
-                <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-8 animate-in fade-in-0 slide-in-from-bottom-3 duration-300 delay-150">
-                    <h3 className="text-xl font-bold text-slate-900 mb-1">Integrasi Akun</h3>
-                    <p className="text-xs text-slate-500 mb-6">Hubungkan Kioku dengan layanan lain.</p>
+                <div className="bg-white border border-ink-200 shadow-sm rounded-2xl p-8 animate-in fade-in-0 slide-in-from-bottom-3 duration-300 delay-150">
+                    <h3 className="text-xl font-bold text-ink-900 mb-1">Integrasi Akun</h3>
+                    <p className="text-xs text-ink-500 mb-6">Hubungkan Kioku dengan layanan lain.</p>
 
-                    <div className="flex items-center justify-between gap-4 p-4 rounded-xl border border-slate-200">
+                    <div className="flex items-center justify-between gap-4 p-4 rounded-xl border border-ink-200">
                         <div className="flex items-center gap-3 min-w-0">
-                            <div className="p-2.5 rounded-xl bg-indigo-50 text-indigo-600 shrink-0">
+                            <div className="p-2.5 rounded-xl bg-brand-50 text-brand-600 shrink-0">
                                 <CalendarCheck size={18} />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-sm font-semibold text-slate-900">Google Calendar</p>
-                                <p className="text-xs text-slate-500 truncate">
+                                <p className="text-sm font-semibold text-ink-900">Google Calendar</p>
+                                <p className="text-xs text-ink-500 truncate">
                                     {isCalendarLoading
                                         ? "Memeriksa status koneksi..."
                                         : calendarStatus?.connected
@@ -385,7 +385,7 @@ export default function ProfilePage() {
                             <button
                                 onClick={() => { window.location.href = getGoogleCalendarConnectUrl(); }}
                                 disabled={isCalendarLoading}
-                                className="shrink-0 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm disabled:opacity-50"
+                                className="shrink-0 px-4 py-2 rounded-xl text-xs font-bold bg-brand-900 text-white hover:bg-brand-800 transition shadow-sm disabled:opacity-50"
                             >
                                 Hubungkan
                             </button>

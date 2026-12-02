@@ -38,10 +38,10 @@ const statusStyle = {
   // Beda tone dari "Belum Hadir" (amber) dengan sengaja — "Izin" berarti peserta
   // udah aktif kasih tau gak bisa hadir (RSVP), bukan cuma belum ada respons sama
   // sekali. Slate juga konsisten sama tone card RSVP milik peserta sendiri di
-  // meetings/[id]/page.tsx (bg-slate-50/border-slate-200).
+  // meetings/[id]/page.tsx (bg-ink-50/border-ink-200).
   "Izin": {
-    avatar: "bg-slate-100 text-slate-600 border-slate-200",
-    badge: "bg-slate-100 text-slate-600 border-slate-300",
+    avatar: "bg-ink-100 text-ink-600 border-ink-200",
+    badge: "bg-ink-100 text-ink-600 border-ink-300",
     icon: <Info size={9} />,
   },
 };
@@ -53,11 +53,11 @@ export default function AttendanceTable({ participants, onMarkAttendance }: Atte
 
   return (
     <div className="w-full space-y-4">
-      <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-        <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+      <div className="flex items-center justify-between border-b border-ink-100 pb-2">
+        <h3 className="text-xs font-bold text-ink-500 uppercase tracking-wider">
           Status Kehadiran
         </h3>
-        <span className="text-[10px] px-2 py-0.5 bg-indigo-50 border border-slate-200 rounded-md text-indigo-600 font-mono">
+        <span className="text-[10px] px-2 py-0.5 bg-brand-50 border border-ink-200 rounded-md text-brand-600 font-mono">
           {participants.filter(p => p.status === "Hadir").length}/{participants.length} Hadir
         </span>
       </div>
@@ -70,7 +70,7 @@ export default function AttendanceTable({ participants, onMarkAttendance }: Atte
           return (
             <div
               key={participant.id}
-              className="p-3 bg-slate-50 border border-slate-100 rounded-xl"
+              className="p-3 bg-ink-50 border border-ink-100 rounded-xl"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -78,8 +78,8 @@ export default function AttendanceTable({ participants, onMarkAttendance }: Atte
                     <User size={12} />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-slate-900 truncate">{participant.name}</p>
-                    <p className="text-[10px] text-slate-500 font-mono truncate">{participant.email}</p>
+                    <p className="text-xs font-semibold text-ink-900 truncate">{participant.name}</p>
+                    <p className="text-[10px] text-ink-500 font-mono truncate">{participant.email}</p>
                   </div>
                 </div>
 
@@ -91,7 +91,7 @@ export default function AttendanceTable({ participants, onMarkAttendance }: Atte
                       className={cn(
                         "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide border transition",
                         style.badge,
-                        isExpanded && "ring-2 ring-slate-300"
+                        isExpanded && "ring-2 ring-ink-300"
                       )}
                     >
                       {style.icon}
@@ -133,8 +133,8 @@ export default function AttendanceTable({ participants, onMarkAttendance }: Atte
               </div>
 
               {isExpanded && hasReason && (
-                <div className="mt-2 pt-2 border-t border-slate-200 text-[11px] text-slate-600">
-                  <span className="font-bold text-slate-500">Keterangan izin: </span>
+                <div className="mt-2 pt-2 border-t border-ink-200 text-[11px] text-ink-600">
+                  <span className="font-bold text-ink-500">Keterangan izin: </span>
                   {participant.rsvpReason}
                 </div>
               )}

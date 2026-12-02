@@ -3,9 +3,10 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, ShieldCheck, Users, Video, ScrollText } from "lucide-react";
+import { ArrowLeft, Users, Video, ScrollText } from "lucide-react";
 import { useProfile } from "@/hooks/useProfile";
 import { cn } from "@/lib/utils";
+import KiokuLogo from "@/components/brand/KiokuLogo";
 
 // Route terpisah dari (main) — sesuai plan/admin-role-design.md ("bukan menempel
 // ke dashboard biasa"). Guard di sini murni cek `role` dari GET /auth/me
@@ -26,7 +27,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
     if (isLoading || !isAdmin) {
         return (
-            <div className="w-full min-h-screen bg-slate-50 flex items-center justify-center text-slate-500 text-xs font-medium">
+            <div className="w-full min-h-screen bg-ink-50 flex items-center justify-center text-ink-500 text-xs font-medium">
                 Memeriksa akses...
             </div>
         );
@@ -35,28 +36,30 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     const isActive = (href: string) => pathname.startsWith(href);
 
     return (
-        <div className="w-full min-h-screen flex flex-col bg-slate-50">
+        <div className="w-full min-h-screen flex flex-col bg-ink-50">
             {/* Header disamain sama app/(main)/layout.tsx — logo indigo, nav underline
-                indigo pas aktif, bukan tema gelap terpisah — biar keliatan bagian dari
+                brand pas aktif, bukan tema gelap terpisah — biar keliatan bagian dari
                 app yang sama, bukan aplikasi lain. */}
-            <header className="w-full border-b border-slate-200 bg-white sticky top-0 z-50">
-                <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
+            <header className="w-full border-b border-ink-200 bg-white sticky top-0 z-50">
+                <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between gap-6">
                     <div className="flex items-center gap-6 min-w-0">
                         <div className="flex items-center gap-2.5 shrink-0">
-                            <div className="h-8 w-8 rounded-lg bg-indigo-600 flex items-center justify-center rotate-3">
-                                <ShieldCheck size={15} className="text-white" />
-                            </div>
-                            <span className="font-display font-bold text-lg tracking-tight text-slate-900">Kioku Admin</span>
+                            <Link href="/" aria-label="Kioku — ke halaman utama">
+                                <KiokuLogo />
+                            </Link>
+                            <span className="rounded-md bg-ink-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-ink-600">
+                                Admin
+                            </span>
                         </div>
 
                         <nav className="hidden md:flex items-center gap-1 text-sm font-medium">
                             <Link
                                 href="/admin/users"
                                 className={cn(
-                                    "flex items-center gap-2 px-4 py-2 rounded-lg border-b-2 transition-all",
+                                    "flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors",
                                     isActive("/admin/users")
-                                        ? "text-indigo-700 font-bold border-indigo-600"
-                                        : "text-slate-400 hover:text-slate-700 border-transparent"
+                                        ? "bg-brand-50 text-brand-900 font-semibold"
+                                        : "text-ink-500 hover:text-ink-900 hover:bg-ink-100"
                                 )}
                             >
                                 <Users size={15} /> Pengguna
@@ -64,10 +67,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                             <Link
                                 href="/admin/meetings"
                                 className={cn(
-                                    "flex items-center gap-2 px-4 py-2 rounded-lg border-b-2 transition-all",
+                                    "flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors",
                                     isActive("/admin/meetings")
-                                        ? "text-indigo-700 font-bold border-indigo-600"
-                                        : "text-slate-400 hover:text-slate-700 border-transparent"
+                                        ? "bg-brand-50 text-brand-900 font-semibold"
+                                        : "text-ink-500 hover:text-ink-900 hover:bg-ink-100"
                                 )}
                             >
                                 <Video size={15} /> Rapat
@@ -75,10 +78,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                             <Link
                                 href="/admin/audit-logs"
                                 className={cn(
-                                    "flex items-center gap-2 px-4 py-2 rounded-lg border-b-2 transition-all",
+                                    "flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors",
                                     isActive("/admin/audit-logs")
-                                        ? "text-indigo-700 font-bold border-indigo-600"
-                                        : "text-slate-400 hover:text-slate-700 border-transparent"
+                                        ? "bg-brand-50 text-brand-900 font-semibold"
+                                        : "text-ink-500 hover:text-ink-900 hover:bg-ink-100"
                                 )}
                             >
                                 <ScrollText size={15} /> Audit Log
@@ -87,12 +90,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
-                        <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-600 px-2.5 py-1 rounded-full">
+                        <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-wider bg-brand-50 text-brand-600 px-2.5 py-1 rounded-full">
                             {profile?.role}
                         </span>
                         <Link
                             href="/meetings"
-                            className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition"
+                            className="flex items-center gap-1.5 text-xs font-semibold text-ink-500 hover:text-ink-900 transition"
                         >
                             <ArrowLeft size={14} /> Kembali ke App
                         </Link>

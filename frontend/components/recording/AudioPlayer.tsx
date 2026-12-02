@@ -42,7 +42,7 @@ export default function AudioPlayer({ meetingId }: AudioPlayerProps) {
     <button
       onClick={handleLoad}
       disabled={isLoading}
-      className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:border-indigo-300 hover:text-indigo-700 transition disabled:opacity-60"
+      className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-ink-200 text-ink-600 text-xs font-semibold hover:border-brand-300 hover:text-brand-700 transition disabled:opacity-60"
     >
       {isLoading ? (
         <><Loader2 size={14} className="animate-spin" /> Memuat rekaman...</>
