@@ -22,6 +22,18 @@ use sqlx::postgres::PgPoolOptions;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::Semaphore;
+use tokio_util::sync::CancellationToken;
+
+/// Berhenti saat SIGTERM (`docker stop`) atau SIGINT (Ctrl+C). Tanpa SIGTERM, Docker
+/// menunggu 10 dtk lalu mematikan paksa (exit 137) setiap restart.
+async fn shutdown_signal() {
+    let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        .expect("tidak bisa memasang handler SIGTERM");
+    tokio::select! {
+        _ = tokio::signal::ctrl_c() => {}
+        _ = term.recv() => {}
+    }
+}
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -29,9 +41,17 @@ async fn main() -> Result<()> {
         .with_env_filter(tracing_subscriber::EnvFilter::try_from_env("RUST_LOG").unwrap_or_else(|_| "info".into()))
         .init();
     let cfg = Config::from_env()?;
+    let stop = CancellationToken::new();
+    {
+        let stop = stop.clone();
+        tokio::spawn(async move {
+            shutdown_signal().await;
+            stop.cancel();
+        });
+    }
     if cfg.engine != "rust" {
         tracing::info!("PIPELINE_ENGINE={}: worker Rust menganggur, rekaman diproses Celery", cfg.engine);
-        tokio::signal::ctrl_c().await?;
+        stop.cancelled().await;
         return Ok(());
     }
     let pool = PgPoolOptions::new()
@@ -51,7 +71,7 @@ async fn main() -> Result<()> {
     loop {
         let permit = tokio::select! {
             p = slots.clone().acquire_owned() => p?,
-            _ = tokio::signal::ctrl_c() => break,
+            _ = stop.cancelled() => break,
         };
         match db::claim(&ctx.pool, ctx.cfg.lease_seconds).await {
             Ok(Some(job)) => {
@@ -65,7 +85,7 @@ async fn main() -> Result<()> {
                 drop(permit);
                 tokio::select! {
                     _ = tokio::time::sleep(ctx.cfg.poll_interval) => {}
-                    _ = tokio::signal::ctrl_c() => break,
+                    _ = stop.cancelled() => break,
                 }
             }
             Err(e) => {
