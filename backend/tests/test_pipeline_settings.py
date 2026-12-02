@@ -1,0 +1,44 @@
+"""Setting Tahap 1 rewrite Rust: saklar engine pipeline + batas & antrean worker Rust."""
+import pytest
+from pydantic import ValidationError
+
+from app.config import Settings
+
+
+def _default(name: str):
+    return Settings.model_fields[name].default
+
+
+def test_pipeline_engine_defaults_to_python():
+    # Default HARUS python: deploy yang belum menjalankan worker Rust tidak boleh
+    # tiba-tiba berhenti memproses rekaman.
+    assert _default("PIPELINE_ENGINE") == "python"
+
+
+def test_pipeline_engine_rejects_unknown_value(monkeypatch):
+    monkeypatch.setenv("PIPELINE_ENGINE", "golang")
+    with pytest.raises(ValidationError):
+        Settings()
+
+
+def test_pipeline_engine_accepts_rust(monkeypatch):
+    monkeypatch.setenv("PIPELINE_ENGINE", "rust")
+    assert Settings().PIPELINE_ENGINE == "rust"
+
+
+def test_pipeline_worker_defaults():
+    assert _default("PIPELINE_MAX_CONCURRENT") == 3
+    assert _default("PIPELINE_LEASE_SECONDS") == 300
+    assert _default("PIPELINE_POLL_INTERVAL_SECONDS") == 5
+    assert _default("CELERY_WORKER_CONCURRENCY") == 2
+
+
+def test_gemini_base_url_defaults_to_official_endpoint():
+    assert _default("GEMINI_BASE_URL") == "https://generativelanguage.googleapis.com/"
+
+
+def test_celery_worker_uses_configured_concurrency():
+    from app.config import settings
+    from app.worker import celery_app
+
+    assert celery_app.conf.worker_concurrency == settings.CELERY_WORKER_CONCURRENCY

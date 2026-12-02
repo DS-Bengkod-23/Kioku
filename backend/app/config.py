@@ -1,4 +1,6 @@
 from pathlib import Path
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # .env lives at the repo root, two levels up from this file (app/config.py → app/ → backend/ → root)
@@ -69,6 +71,9 @@ class Settings(BaseSettings):
     # Gemini (dipakai untuk transcribe, summary, dan action item extraction kalau LLM_PROVIDER=gemini)
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.1-flash-lite"
+    # Alamat API Gemini. Hanya diubah untuk test (server tiruan parity/mock_gemini);
+    # dibaca ml/ Python dan worker Rust supaya keduanya diuji terhadap respons yang sama.
+    GEMINI_BASE_URL: str = "https://generativelanguage.googleapis.com/"
 
     # OpenAI (dipakai untuk transcribe, summary, dan action item extraction kalau LLM_PROVIDER=openai)
     OPENAI_API_KEY: str = ""
@@ -91,6 +96,20 @@ class Settings(BaseSettings):
     PIPELINE_RETRY_BACKOFF_MAX_SECONDS: int = 600
     PIPELINE_SOFT_TIME_LIMIT_SECONDS: int = 10800
     PIPELINE_TIME_LIMIT_SECONDS: int = 12600
+
+    # Saklar engine pipeline rekaman (rewrite Rust Tahap 1). "python" = Celery
+    # process_recording_task seperti biasa; "rust" = worker Rust mengambil rekaman
+    # berstatus aktif langsung dari tabel recordings. Bisa dibalik kapan saja tanpa build.
+    PIPELINE_ENGINE: Literal["python", "rust"] = "python"
+    # Khusus worker Rust: maks rekaman yang diproses ke Gemini bersamaan (global),
+    # lama "kunci" sebuah rekaman sebelum dianggap ditinggal worker yang mati, dan
+    # jeda antar-pengecekan antrean.
+    PIPELINE_MAX_CONCURRENT: int = 3
+    PIPELINE_LEASE_SECONDS: int = 300
+    PIPELINE_POLL_INTERVAL_SECONDS: int = 5
+    # Jumlah proses anak Celery worker (prefork). Tanpa batas ini Celery membuat
+    # satu proses per CPU, masing-masing ±60–140 MB.
+    CELERY_WORKER_CONCURRENCY: int = 2
 
     # File upload
     MAX_UPLOAD_SIZE_MB: int = 200

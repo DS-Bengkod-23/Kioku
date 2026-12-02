@@ -16,6 +16,8 @@ celery_app = Celery(
 )
 
 celery_app.conf.timezone = "UTC"
+# Tanpa ini prefork membuat satu proses per CPU (8 proses di laptop 8 core).
+celery_app.conf.worker_concurrency = settings.CELERY_WORKER_CONCURRENCY
 celery_app.conf.beat_schedule = {
     "send-action-item-reminders-daily": {
         "task": "app.tasks.action_item_reminders.send_action_item_reminders_task",
