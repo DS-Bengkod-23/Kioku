@@ -182,6 +182,15 @@ Rules worth knowing:
 - Settings (all in `.env`, see `.env.example`): `RECORDING_CHUNK_SECONDS`, `RECORDING_CHUNK_MAX_SIZE_MB`, `RECORDING_CHUNK_COUNT_TOLERANCE_PERCENT`, `RECORDING_SESSION_ABANDON_MINUTES`, `RECORDING_FINALIZE_STALE_MINUTES`, `RECORDING_FAILED_RETENTION_HOURS`, `RECORDING_SWEEP_INTERVAL_MINUTES`, `RECORDING_OUTPUT_SAMPLE_RATE`, `RECORDING_OUTPUT_BITRATE_KBPS`. `GET /config` exposes `recording_chunk_seconds` and `max_audio_duration_hours`.
 - After changing anything under `tasks/` or `worker.py`, rebuild **both** `celery-worker` and `celery-beat`: `docker compose build celery-worker && docker compose up -d celery-worker celery-beat`.
 
+### Rust Pipeline Worker (rewrite Tahap 1)
+
+The backend is being rewritten to Rust in stages; stage 1 moves recording processing (`process_recording` + `ml/` Gemini path) into `backend-rs/kioku-pipeline` (service `pipeline-worker`).
+- **Switch:** `PIPELINE_ENGINE=python|rust` in `.env` (default `python`). `rust` → `store_recording_result` no longer calls Celery; the Rust worker claims `queued` recordings straight from the `recordings` table (`FOR UPDATE SKIP LOCKED`, lease in `pipeline_locked_until`, backoff in `pipeline_next_attempt_at`). Apply with `docker compose up -d backend-api celery-worker pipeline-worker` (no rebuild); flip it while no recording is being processed. With `python` the Rust worker idles.
+- **Parity is the contract:** `make parity` runs `parity/tests` (14 scenarios, mock Gemini in `parity/mock_gemini`, separate `meetmate_parity` DB) against Python, then Rust. Any change to pipeline behavior must keep both green. Python behavior the worker mimics exactly (`round(x, 2)`, `date.fromisoformat`, `str.strip`, `str.format`, CRLF prompt files) is pinned by `parity/oracle/oracle.json` (regenerate with `parity/oracle/gen_oracle.py`).
+- **Deliberate differences from Python:** Gemini HTTP 429 is retried (Python: permanent); retry delays follow `PIPELINE_RETRY_BACKOFF_*` (Python's manual `self.retry()` ignores them and waits 180 s); a lost job can no longer leave a recording stuck.
+- **Rules:** Alembic still owns the schema. Prompts live only in `ml/prompts/` (both engines read them). Rust config defaults must equal `config.py` (`config.rs` test checks the oracle). `ml/` Python stays for `ml/evaluation` and the `python` engine.
+- **Tests:** `cargo test` runs in the dev image: `docker build --target dev -t kioku-rs-dev -f backend-rs/Dockerfile .`, then run cargo in it with the repo mounted. `ml/tests` runs in the `celery-worker` image.
+
 ### Backend Structure (`backend/app/`)
 
 - `main.py` — FastAPI app, router registration
