@@ -89,32 +89,32 @@ export default function ActionItemsPage() {
   }, [tasks, searchQuery, activeFilter]);
 
   return (
-    <main className="bg-slate-50 min-h-screen text-slate-900 pb-16 pt-8">
+    <main className="bg-ink-50 min-h-screen text-ink-900 pb-16 pt-8">
       <div className="max-w-7xl mx-auto px-6 space-y-8">
 
         {/* HERO: judul + ringkasan stat digabung jadi satu panel */}
-        <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 animate-in fade-in-0 slide-in-from-bottom-3 duration-300">
+        <div className="bg-white border border-ink-200 shadow-sm rounded-2xl p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 animate-in fade-in-0 slide-in-from-bottom-3 duration-300">
           <div>
-            <h1 className="font-display text-2xl font-bold text-slate-900 flex items-center gap-2.5">
-              <ClipboardList className="text-indigo-600" size={24} /> Tugas Saya
+            <h1 className="font-display text-2xl font-bold text-ink-900 flex items-center gap-2.5">
+              <ClipboardList className="text-brand-600" size={24} /> Tugas Saya
             </h1>
-            <p className="text-slate-500 text-sm mt-1">Semua action item yang di-assign ke kamu dari seluruh rapat.</p>
+            <p className="text-ink-500 text-sm mt-1">Semua action item yang di-assign ke kamu dari seluruh rapat.</p>
           </div>
 
           <div className="flex items-center gap-6 sm:gap-8">
             <div>
-              <p className="font-display text-4xl font-bold text-indigo-600">{stats.total}</p>
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Total Tugas</span>
+              <p className="font-display text-4xl font-bold text-brand-600">{stats.total}</p>
+              <span className="text-[11px] font-bold text-ink-500 uppercase tracking-wide">Total Tugas</span>
             </div>
-            <div className="h-10 w-px bg-slate-200 shrink-0" />
+            <div className="h-10 w-px bg-ink-200 shrink-0" />
             <div className="flex gap-5 sm:gap-6">
               {[
                 { label: "Aktif", val: stats.aktif },
                 { label: "Selesai", val: stats.selesai },
               ].map((stat, i) => (
                 <div key={i}>
-                  <p className="font-display text-xl font-bold text-slate-900">{stat.val}</p>
-                  <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">{stat.label}</span>
+                  <p className="font-display text-xl font-bold text-ink-900">{stat.val}</p>
+                  <span className="text-[10px] font-semibold text-ink-500 uppercase tracking-wide">{stat.label}</span>
                 </div>
               ))}
             </div>
@@ -122,15 +122,15 @@ export default function ActionItemsPage() {
         </div>
 
         {/* Konten */}
-        <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-6 animate-in fade-in-0 slide-in-from-bottom-3 duration-300 delay-150">
+        <div className="bg-white border border-ink-200 shadow-sm rounded-2xl p-6 animate-in fade-in-0 slide-in-from-bottom-3 duration-300 delay-150">
           <div className="flex flex-col md:flex-row gap-4 justify-between mb-6">
-            <div className="flex bg-slate-50 p-1 rounded-xl border border-slate-200">
+            <div className="flex bg-ink-50 p-1 rounded-xl border border-ink-200">
               {(["Semua", "Aktif", "Selesai"] as const).map((f) => (
                 <button
                   key={f}
                   onClick={() => setActiveFilter(f)}
                   className={cn("px-6 py-2 rounded-lg text-xs font-bold transition",
-                    activeFilter === f ? "bg-indigo-600 text-white" : "text-slate-500 hover:text-slate-900"
+                    activeFilter === f ? "bg-brand-600 text-white" : "text-ink-500 hover:text-ink-900"
                   )}
                 >
                   {f}
@@ -138,9 +138,9 @@ export default function ActionItemsPage() {
               ))}
             </div>
             <div className="relative w-full md:w-80">
-              <Search className="absolute left-3.5 top-3 text-slate-400" size={16} />
+              <Search className="absolute left-3.5 top-3 text-ink-400" size={16} />
               <input
-                className="w-full bg-white border border-slate-300 rounded-xl py-2.5 pl-10 pr-4 outline-none text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 transition"
+                className="w-full bg-white border border-ink-300 rounded-xl py-2.5 pl-10 pr-4 outline-none text-sm text-ink-900 placeholder-ink-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20 transition"
                 placeholder="Cari tugas..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -151,7 +151,7 @@ export default function ActionItemsPage() {
           <div className="space-y-3">
             {isLoading ? (
               [...Array(3)].map((_, i) => (
-                <div key={i} className="h-16 rounded-xl bg-slate-100 animate-pulse" />
+                <div key={i} className="h-16 rounded-xl bg-ink-100 animate-pulse" />
               ))
             ) : isError ? (
               <p className="text-center text-rose-400 py-10 text-sm">Gagal memuat tugas. Pastikan backend sudah berjalan.</p>
@@ -160,8 +160,8 @@ export default function ActionItemsPage() {
                 <div
                   key={item.id}
                   className={cn(
-                    "border border-slate-200 p-4 rounded-xl flex items-start gap-4 transition",
-                    item.status === "Selesai" ? "bg-slate-50 opacity-50" : "hover:border-slate-300"
+                    "border border-ink-200 p-4 rounded-xl flex items-start gap-4 transition",
+                    item.status === "Selesai" ? "bg-ink-50 opacity-50" : "hover:border-ink-300"
                   )}
                 >
                   <button
@@ -176,28 +176,28 @@ export default function ActionItemsPage() {
                       <Square
                         className={cn(
                           "transition",
-                          item.status === "Terlambat" ? "text-rose-400/40 hover:text-rose-500" : "text-indigo-600/40 hover:text-indigo-600"
+                          item.status === "Terlambat" ? "text-rose-400/40 hover:text-rose-500" : "text-brand-600/40 hover:text-brand-600"
                         )}
                         size={20}
                       />
                     )}
                   </button>
                   <div className="flex-1 min-w-0">
-                    <p className={cn("text-sm font-semibold text-slate-900 truncate", item.status === "Selesai" && "line-through text-slate-500")}>
+                    <p className={cn("text-sm font-semibold text-ink-900 truncate", item.status === "Selesai" && "line-through text-ink-500")}>
                       {item.task}
                     </p>
-                    <div className="flex flex-wrap gap-3 mt-2 text-[11px] text-slate-500 items-center">
+                    <div className="flex flex-wrap gap-3 mt-2 text-[11px] text-ink-500 items-center">
                       <span className="flex items-center gap-1"><Users size={12} /> {item.assignee}</span>
                       {item.dueDate && (
                         <span className="flex items-center gap-1"><Clock size={12} /> {formatDateDisplay(item.dueDate)}</span>
                       )}
-                      <span className="flex items-center gap-1 bg-indigo-50 px-2 py-0.5 rounded text-indigo-600 font-medium">
+                      <span className="flex items-center gap-1 bg-brand-50 px-2 py-0.5 rounded text-brand-600 font-medium">
                         <Video size={11} /> {item.meetingTitle}
                       </span>
                       <span className={cn(
                         "px-2 py-0.5 rounded font-bold border text-[10px]",
                         item.status === "Terlambat" && "bg-rose-50 text-rose-600 border-rose-200",
-                        item.status === "Aktif" && "bg-indigo-50 text-indigo-700 border-indigo-200",
+                        item.status === "Aktif" && "bg-brand-50 text-brand-700 border-brand-200",
                         item.status === "Selesai" && "bg-emerald-50 text-emerald-700 border-emerald-200"
                       )}>
                         {item.status}
@@ -207,7 +207,7 @@ export default function ActionItemsPage() {
                 </div>
               ))
             ) : (
-              <p className="text-center text-slate-500 py-10 text-sm italic">Tidak ada tugas ditemukan.</p>
+              <p className="text-center text-ink-500 py-10 text-sm italic">Tidak ada tugas ditemukan.</p>
             )}
           </div>
         </div>

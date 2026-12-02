@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Menu, Video, X } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import KiokuLogo from "@/components/brand/KiokuLogo";
 
 const NAV: [string, string][] = [
   ["#cerita", "Cerita"],
@@ -32,24 +33,21 @@ export default function OverviewHeader() {
       className={cn(
         "sticky top-0 z-50 transition-all duration-300",
         scrolled || open
-          ? "bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm"
+          ? "bg-white/90 backdrop-blur-md border-b border-ink-200/80 shadow-sm"
           : "bg-transparent border-b border-transparent"
       )}
     >
       <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
         <Link href="/" className="flex items-center gap-2.5 shrink-0">
-          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
-            <Video size={15} className="text-white" />
-          </div>
-          <span className="font-bold text-lg tracking-wide text-slate-900">Kioku</span>
-          <span className="hidden sm:inline text-xs font-medium text-slate-400 border-l border-slate-200 pl-2.5 ml-0.5">
+          <KiokuLogo />
+          <span className="hidden sm:inline text-xs font-medium text-ink-400 border-l border-ink-200 pl-2.5 ml-0.5">
             Overview
           </span>
         </Link>
 
-        <nav className="hidden xl:flex items-center gap-1 text-sm text-slate-500" aria-label="Bagian halaman">
+        <nav className="hidden xl:flex items-center gap-1 text-sm text-ink-500" aria-label="Bagian halaman">
           {NAV.map(([href, label]) => (
-            <a key={href} href={href} className="px-3 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-100/80 transition">
+            <a key={href} href={href} className="px-3 py-2 rounded-lg hover:text-ink-900 hover:bg-ink-100/80 transition">
               {label}
             </a>
           ))}
@@ -58,7 +56,7 @@ export default function OverviewHeader() {
         <div className="flex items-center gap-2">
           <Link
             href="/"
-            className="hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-lg transition"
+            className="hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold bg-ink-900 hover:bg-ink-800 text-white px-4 py-2 rounded-lg transition"
           >
             Mulai pakai Kioku <ArrowRight size={14} />
           </Link>
@@ -67,7 +65,7 @@ export default function OverviewHeader() {
             onClick={() => setOpen((v) => !v)}
             aria-label={open ? "Tutup menu" : "Buka menu"}
             aria-expanded={open}
-            className="xl:hidden p-2 text-slate-500 hover:text-slate-900 transition"
+            className="xl:hidden p-2 text-ink-500 hover:text-ink-900 transition"
           >
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
@@ -75,14 +73,14 @@ export default function OverviewHeader() {
       </div>
 
       {open && (
-        <div className="xl:hidden border-t border-slate-100 bg-white">
+        <div className="xl:hidden border-t border-ink-100 bg-white">
           <div className="px-6 py-3">
             {NAV.map(([href, label]) => (
               <a
                 key={href}
                 href={href}
                 onClick={() => setOpen(false)}
-                className="block text-sm text-slate-600 hover:text-slate-900 py-2.5 border-b border-slate-50 last:border-0"
+                className="block text-sm text-ink-600 hover:text-ink-900 py-2.5 border-b border-ink-50 last:border-0"
               >
                 {label}
               </a>
@@ -90,7 +88,7 @@ export default function OverviewHeader() {
             <Link
               href="/"
               onClick={() => setOpen(false)}
-              className="mt-3 mb-1 flex items-center justify-center gap-1.5 text-sm font-semibold bg-slate-900 text-white px-4 py-2.5 rounded-lg"
+              className="mt-3 mb-1 flex items-center justify-center gap-1.5 text-sm font-semibold bg-ink-900 text-white px-4 py-2.5 rounded-lg"
             >
               Mulai pakai Kioku <ArrowRight size={14} />
             </Link>

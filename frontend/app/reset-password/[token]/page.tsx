@@ -48,14 +48,14 @@ export default function ResetPasswordPage() {
     };
 
     return (
-        <div className="flex min-h-screen bg-slate-50 text-slate-900 font-sans items-center justify-center p-6">
-            <div className="w-full max-w-md bg-white rounded-3xl shadow-lg border border-slate-200 p-8 md:p-10">
+        <div className="flex min-h-screen bg-ink-50 text-ink-900 font-sans items-center justify-center p-6">
+            <div className="w-full max-w-md bg-white rounded-3xl shadow-lg border border-ink-200 p-8 md:p-10">
                 <div className="mb-8 text-center">
-                    <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center">
+                    <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center">
                         <ShieldCheck size={22} />
                     </div>
-                    <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Atur Ulang Password</h2>
-                    <p className="text-xs text-slate-500 mt-1.5">Masukkan password baru untuk akun kamu</p>
+                    <h2 className="text-2xl font-bold text-ink-900 tracking-tight">Atur Ulang Password</h2>
+                    <p className="text-xs text-ink-500 mt-1.5">Masukkan password baru untuk akun kamu</p>
                 </div>
 
                 {done ? (
@@ -65,22 +65,22 @@ export default function ResetPasswordPage() {
                 ) : (
                     <form onSubmit={handleSubmit} className="space-y-5">
                         <div className="space-y-2">
-                            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-widest">Password Baru</label>
+                            <label className="block text-[11px] font-bold text-ink-500 uppercase tracking-widest">Password Baru</label>
                             <div className="relative">
-                                <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                                <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-400" />
                                 <input
                                     type={showPassword ? "text" : "password"}
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     placeholder="••••••••"
                                     disabled={isLoading}
-                                    className="w-full pl-11 pr-10 py-3 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:border-blue-500 focus:outline-none transition-all focus:ring-1 focus:ring-blue-500/20"
+                                    className="w-full pl-11 pr-10 py-3 rounded-xl border border-ink-300 bg-white text-sm text-ink-900 focus:border-brand-500 focus:outline-none transition-all focus:ring-1 focus:ring-brand-500/20"
                                     required
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors"
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-700 transition-colors"
                                 >
                                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                 </button>
@@ -88,16 +88,16 @@ export default function ResetPasswordPage() {
                         </div>
 
                         <div className="space-y-2">
-                            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-widest">Konfirmasi Password</label>
+                            <label className="block text-[11px] font-bold text-ink-500 uppercase tracking-widest">Konfirmasi Password</label>
                             <div className="relative">
-                                <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                                <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-400" />
                                 <input
                                     type={showPassword ? "text" : "password"}
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                     placeholder="••••••••"
                                     disabled={isLoading}
-                                    className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:border-blue-500 focus:outline-none transition-all focus:ring-1 focus:ring-blue-500/20"
+                                    className="w-full pl-11 pr-4 py-3 rounded-xl border border-ink-300 bg-white text-sm text-ink-900 focus:border-brand-500 focus:outline-none transition-all focus:ring-1 focus:ring-brand-500/20"
                                     required
                                 />
                             </div>
@@ -108,7 +108,7 @@ export default function ResetPasswordPage() {
                         <button
                             type="submit"
                             disabled={isLoading}
-                            className="w-full py-3.5 mt-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm transition-all active:scale-[0.98] disabled:opacity-50"
+                            className="w-full py-3.5 mt-2 rounded-xl bg-brand-900 hover:bg-brand-800 text-white font-semibold text-sm transition-all active:scale-[0.98] disabled:opacity-50"
                         >
                             {isLoading ? "Menyimpan..." : "Simpan Password Baru"}
                         </button>
@@ -116,7 +116,7 @@ export default function ResetPasswordPage() {
                 )}
 
                 <div className="text-center mt-6">
-                    <Link href="/login" className="text-xs text-slate-500 hover:text-blue-600 hover:underline transition-colors">
+                    <Link href="/login" className="text-xs text-ink-500 hover:text-brand-600 hover:underline transition-colors">
                         Kembali ke halaman masuk
                     </Link>
                 </div>

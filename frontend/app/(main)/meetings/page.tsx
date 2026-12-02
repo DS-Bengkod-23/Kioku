@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { Search, Filter, Plus, ChevronDown, ChevronLeft, ChevronRight, Calendar } from "lucide-react";
+import { Search, Filter, Plus, ChevronDown, ChevronLeft, ChevronRight, Calendar, ClipboardList } from "lucide-react";
 import { cn, readUserProfile } from "@/lib/utils";
 import MeetingCard from "@/components/meetings/MeetingCard";
 import DatePicker from "@/components/notulen/DatePicker";
@@ -130,16 +130,16 @@ export default function MeetingsDashboard() {
   const loading = isLoading || isSearching;
 
   return (
-    <div className="w-full min-h-screen bg-slate-50 text-slate-900 font-sans pb-16">
-      <main className="max-w-7xl mx-auto px-6 pt-8 space-y-8">
+    <div className="w-full min-h-screen bg-ink-50 text-ink-900 font-sans pb-16">
+      <main className="max-w-7xl mx-auto px-6 pt-6 space-y-6">
         {/* HERO: greeting + CTA + ringkasan stat digabung jadi satu panel */}
-        <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 animate-in fade-in-0 slide-in-from-bottom-3 duration-300">
+        <div className="bg-white border border-ink-200 shadow-sm rounded-2xl p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 animate-in fade-in-0 slide-in-from-bottom-3 duration-300">
           <div>
-            <h1 className="font-display text-2xl font-bold text-slate-900">Halo, {userName}! 👋</h1>
-            <p className="text-slate-500 text-sm mt-1">Kelola dan tinjau rapat pintar kamu dari sini.</p>
+            <h1 className="font-display text-2xl font-bold text-ink-900">Halo, {userName}</h1>
+            <p className="text-ink-500 text-sm mt-1">Kelola dan tinjau rapat pintar kamu dari sini.</p>
             <Link
               href="/meetings/new"
-              className="inline-flex items-center gap-1.5 mt-4 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-all duration-200"
+              className="inline-flex items-center gap-1.5 mt-4 px-4 py-2.5 rounded-xl bg-brand-900 hover:bg-brand-800 text-white text-sm font-semibold transition-all duration-200"
             >
               <Plus size={15} />
               Buat Rapat
@@ -148,10 +148,10 @@ export default function MeetingsDashboard() {
 
           <div className="flex items-center gap-6 sm:gap-8">
             <div>
-              <p className="font-display text-4xl font-bold text-indigo-600">{stats.total}</p>
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Total Rapat</span>
+              <p className="font-display text-4xl font-bold text-brand-600">{stats.total}</p>
+              <span className="text-[11px] font-bold text-ink-500 uppercase tracking-wide">Total Rapat</span>
             </div>
-            <div className="h-10 w-px bg-slate-200 shrink-0" />
+            <div className="h-10 w-px bg-ink-200 shrink-0" />
             <div className="flex gap-5 sm:gap-6">
               {[
                 { label: "Dijadwalkan", val: stats.scheduled },
@@ -159,8 +159,8 @@ export default function MeetingsDashboard() {
                 { label: "Dibatalkan", val: stats.cancelled },
               ].map((stat, i) => (
                 <div key={i}>
-                  <p className="font-display text-xl font-bold text-slate-900">{stat.val}</p>
-                  <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">{stat.label}</span>
+                  <p className="font-display text-xl font-bold text-ink-900">{stat.val}</p>
+                  <span className="text-[10px] font-semibold text-ink-500 uppercase tracking-wide">{stat.label}</span>
                 </div>
               ))}
             </div>
@@ -170,13 +170,13 @@ export default function MeetingsDashboard() {
         {/* UTILITY BAR — fokus pencarian & filter */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 animate-in fade-in-0 slide-in-from-bottom-2 duration-300">
           <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" size={16} />
             <input
               type="text"
               placeholder="Cari rapat..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 transition-all shadow-sm"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-ink-200 text-ink-900 text-sm placeholder-ink-400 focus:outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20 transition-all shadow-sm"
             />
           </div>
 
@@ -190,15 +190,15 @@ export default function MeetingsDashboard() {
                   setShowDatePicker((v) => !v);
                 }}
                 title="Cari berdasarkan tanggal"
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-medium text-slate-600 hover:border-slate-300 transition-all outline-none shadow-sm"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-ink-200 text-sm font-medium text-ink-600 hover:border-ink-300 transition-all outline-none shadow-sm"
               >
-                <Calendar size={14} className="text-indigo-500" />
+                <Calendar size={14} className="text-brand-500" />
                 <span>{dateFrom || dateTo ? `${dateFrom || "…"} – ${dateTo || "…"}` : "Tanggal"}</span>
               </button>
               {showDatePicker && (
-                <div className="absolute z-10 mt-2 p-4 bg-white border border-slate-200 rounded-xl shadow-lg space-y-3 w-64">
+                <div className="absolute z-10 mt-2 p-4 bg-white border border-ink-200 rounded-xl shadow-lg space-y-3 w-64">
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-semibold text-slate-500">Dari</label>
+                    <label className="text-[11px] font-semibold text-ink-500">Dari</label>
                     <DatePicker
                       value={dateFromDraft || null}
                       onChange={(v) => setDateFromDraft(v ?? "")}
@@ -209,7 +209,7 @@ export default function MeetingsDashboard() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-semibold text-slate-500">Sampai</label>
+                    <label className="text-[11px] font-semibold text-ink-500">Sampai</label>
                     <DatePicker
                       value={dateToDraft || null}
                       onChange={(v) => setDateToDraft(v ?? "")}
@@ -229,7 +229,7 @@ export default function MeetingsDashboard() {
                         setDateToDraft("");
                         setShowDatePicker(false);
                       }}
-                      className="text-[11px] text-slate-500 hover:text-slate-700 px-3 py-1.5 rounded-lg border border-slate-200 bg-white transition"
+                      className="text-[11px] text-ink-500 hover:text-ink-700 px-3 py-1.5 rounded-lg border border-ink-200 bg-white transition"
                     >
                       Reset
                     </button>
@@ -240,7 +240,7 @@ export default function MeetingsDashboard() {
                         setDateTo(dateToDraft);
                         setShowDatePicker(false);
                       }}
-                      className="text-[11px] text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-lg transition"
+                      className="text-[11px] text-white bg-brand-900 hover:bg-brand-800 px-3 py-1.5 rounded-lg transition"
                     >
                       Terapkan
                     </button>
@@ -250,17 +250,17 @@ export default function MeetingsDashboard() {
             </div>
 
             <DropdownMenu>
-              <DropdownMenuTrigger className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-medium text-slate-600 hover:border-slate-300 transition-all outline-none shadow-sm">
-                <Filter size={14} className="text-indigo-500" />
+              <DropdownMenuTrigger className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-ink-200 text-sm font-medium text-ink-600 hover:border-ink-300 transition-all outline-none shadow-sm">
+                <Filter size={14} className="text-brand-500" />
                 <span>{statusFilter}</span>
                 <ChevronDown size={13} className="opacity-50" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="bg-white border border-slate-200 text-slate-700 rounded-xl shadow-lg p-1 min-w-[160px]">
+              <DropdownMenuContent align="end" className="bg-white border border-ink-200 text-ink-700 rounded-xl shadow-lg p-1 min-w-[160px]">
                 {["Semua Status", "Dijadwalkan", "Selesai", "Dibatalkan"].map((status) => (
                   <DropdownMenuItem
                     key={status}
                     onClick={() => setStatusFilter(status)}
-                    className="rounded-lg px-3 py-2 text-sm focus:bg-indigo-600 focus:text-white cursor-pointer transition-colors"
+                    className="rounded-lg px-3 py-2 text-sm focus:bg-brand-600 focus:text-white cursor-pointer transition-colors"
                   >
                     {status}
                   </DropdownMenuItem>
@@ -274,7 +274,7 @@ export default function MeetingsDashboard() {
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {[...Array(6)].map((_, i) => (
-              <div key={i} className="h-44 rounded-2xl bg-slate-200/70 animate-pulse" />
+              <div key={i} className="h-44 rounded-2xl bg-ink-200/70 animate-pulse" />
             ))}
           </div>
         ) : isError ? (
@@ -294,7 +294,7 @@ export default function MeetingsDashboard() {
                 <button
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page === 1}
-                  className="p-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed transition shadow-sm"
+                  className="p-2 rounded-xl bg-white border border-ink-200 text-ink-500 hover:text-ink-900 disabled:opacity-30 disabled:cursor-not-allowed transition shadow-sm"
                 >
                   <ChevronLeft size={15} />
                 </button>
@@ -306,8 +306,8 @@ export default function MeetingsDashboard() {
                       className={cn(
                         "w-8 h-8 rounded-lg text-xs font-bold transition",
                         p === page
-                          ? "bg-indigo-600 text-white shadow-md shadow-indigo-500/20"
-                          : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                          ? "bg-brand-600 text-white shadow-md shadow-ink-900/5"
+                          : "text-ink-500 hover:text-ink-900 hover:bg-ink-100"
                       )}
                     >
                       {p}
@@ -317,27 +317,29 @@ export default function MeetingsDashboard() {
                 <button
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
-                  className="p-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed transition shadow-sm"
+                  className="p-2 rounded-xl bg-white border border-ink-200 text-ink-500 hover:text-ink-900 disabled:opacity-30 disabled:cursor-not-allowed transition shadow-sm"
                 >
                   <ChevronRight size={15} />
                 </button>
-                <span className="text-xs text-slate-400 ml-1">{total} rapat</span>
+                <span className="text-xs text-ink-400 ml-1">{total} rapat</span>
               </div>
             )}
           </>
         ) : (
-          <div className="text-center py-24 bg-white border border-dashed border-slate-200 rounded-2xl">
-            <div className="text-4xl mb-4">📋</div>
-            <p className="text-slate-700 font-semibold mb-1">
+          <div className="text-center py-16 bg-white border border-dashed border-ink-200 rounded-2xl">
+            <div className="mx-auto mb-4 h-12 w-12 rounded-2xl bg-ink-100 flex items-center justify-center">
+              <ClipboardList size={22} className="text-ink-500" />
+            </div>
+            <p className="text-ink-700 font-semibold mb-1">
               {debouncedQuery ? "Rapat tidak ditemukan" : "Belum ada rapat"}
             </p>
-            <p className="text-slate-400 text-sm mb-6">
+            <p className="text-ink-400 text-sm mb-6">
               {debouncedQuery ? `Tidak ada hasil untuk "${debouncedQuery}"` : "Buat rapat pertama kamu dan mulai catat notulen otomatis."}
             </p>
             {!debouncedQuery && (
               <Link
                 href="/meetings/new"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-900 hover:bg-brand-800 text-white text-sm font-semibold transition"
               >
                 <Plus size={15} /> Buat Rapat Pertama
               </Link>

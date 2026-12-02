@@ -19,7 +19,7 @@ export default function OpengraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "72px 80px",
-          background: "linear-gradient(135deg, #eef2ff 0%, #ffffff 45%, #f5f3ff 100%)",
+          background: "#F6F1E7",
           fontFamily: "sans-serif",
         }}
       >
@@ -29,7 +29,7 @@ export default function OpengraphImage() {
               width: 64,
               height: 64,
               borderRadius: 16,
-              background: "linear-gradient(135deg, #6366f1, #7c3aed)",
+              background: "#1F2A44",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -40,22 +40,22 @@ export default function OpengraphImage() {
           >
             K
           </div>
-          <div style={{ display: "flex", fontSize: 40, fontWeight: 800, color: "#0f172a" }}>Kioku</div>
+          <div style={{ display: "flex", fontSize: 40, fontWeight: 800, color: "#1F2433" }}>Kioku</div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <div style={{ display: "flex", fontSize: 26, color: "#6366f1", fontWeight: 700, letterSpacing: 2 }}>
+          <div style={{ display: "flex", fontSize: 26, color: "#4B6993", fontWeight: 700, letterSpacing: 2 }}>
             KIOKU · &quot;INGATAN&quot; DALAM BAHASA JEPANG
           </div>
-          <div style={{ display: "flex", fontSize: 72, fontWeight: 800, color: "#0f172a", lineHeight: 1.1 }}>
+          <div style={{ display: "flex", fontSize: 72, fontWeight: 800, color: "#1F2433", lineHeight: 1.1 }}>
             Ingatan bersama untuk setiap rapat.
           </div>
-          <div style={{ display: "flex", fontSize: 30, color: "#475569", lineHeight: 1.4 }}>
+          <div style={{ display: "flex", fontSize: 30, color: "#5A5853", lineHeight: 1.4 }}>
             Jadwal, presensi, transkrip, ringkasan, dan action items dalam satu alur.
           </div>
         </div>
 
-        <div style={{ display: "flex", fontSize: 24, color: "#64748b" }}>Self-hosted · Open source</div>
+        <div style={{ display: "flex", fontSize: 24, color: "#77736D" }}>Self-hosted · Open source</div>
       </div>
     ),
     size

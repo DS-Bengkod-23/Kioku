@@ -311,7 +311,7 @@ export default function MeetingDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="w-full min-h-screen bg-slate-50 flex items-center justify-center text-slate-500 text-xs font-medium">
+      <div className="w-full min-h-screen bg-ink-50 flex items-center justify-center text-ink-500 text-xs font-medium">
         Memuat detail data rapat...
       </div>
     );
@@ -319,9 +319,9 @@ export default function MeetingDetailPage() {
 
   if (isError || !meeting) {
     return (
-      <div className="w-full min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4">
+      <div className="w-full min-h-screen bg-ink-50 flex flex-col items-center justify-center gap-4">
         <p className="text-rose-400 text-sm">Rapat tidak ditemukan atau terjadi kesalahan.</p>
-        <Link href="/meetings" className="text-indigo-600 text-xs hover:underline">← Kembali ke Dashboard</Link>
+        <Link href="/meetings" className="text-brand-600 text-xs hover:underline">← Kembali ke Dashboard</Link>
       </div>
     );
   }
@@ -332,53 +332,53 @@ export default function MeetingDetailPage() {
   // sama sekali di bentuk response ini.
   if ((meeting as any).deleted === true) {
     return (
-      <div className="w-full min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4">
-        <p className="text-slate-500 text-sm max-w-md text-center">{(meeting as any).message}</p>
-        <Link href="/meetings" className="text-indigo-600 text-xs hover:underline">← Kembali ke Dashboard</Link>
+      <div className="w-full min-h-screen bg-ink-50 flex flex-col items-center justify-center gap-4">
+        <p className="text-ink-500 text-sm max-w-md text-center">{(meeting as any).message}</p>
+        <Link href="/meetings" className="text-brand-600 text-xs hover:underline">← Kembali ke Dashboard</Link>
       </div>
     );
   }
 
   return (
-    <main className="bg-slate-50 min-h-screen text-slate-900 pb-16 px-6">
-      <div className="max-w-7xl mx-auto pt-8">
+    <main className="bg-ink-50 min-h-screen text-ink-900 pb-16 px-6">
+      <div className="max-w-7xl mx-auto pt-6">
 
-        <Link href="/meetings" className="inline-flex items-center gap-2 text-slate-500 hover:text-slate-900 transition text-xs font-medium mb-6">
+        <Link href="/meetings" className="inline-flex items-center gap-2 text-ink-500 hover:text-ink-900 transition text-xs font-medium mb-6">
           <ArrowLeft size={16} /> Kembali ke Dashboard
         </Link>
 
         <div className="flex items-start justify-between mb-8 animate-in fade-in-0 slide-in-from-bottom-3 duration-300">
-          <h1 className="font-display text-2xl font-bold text-slate-900">{meeting.title}</h1>
+          <h1 className="font-display text-2xl font-bold text-ink-900">{meeting.title}</h1>
           {isOrganizer && (
             <div className="flex items-center gap-2">
               <Link
                 href={`/meetings/${id}/edit`}
-                className="text-xs font-semibold text-indigo-600 border border-indigo-200 px-4 py-2 rounded-xl hover:bg-indigo-50 transition"
+                className="text-xs font-semibold text-brand-600 border border-brand-200 px-4 py-2 rounded-xl hover:bg-brand-50 transition"
               >
                 Edit Rapat
               </Link>
               {meeting.status === "scheduled" && !meeting.attendance_locked && (
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <button className="text-xs font-semibold text-indigo-600 border border-indigo-200 px-4 py-2 rounded-xl hover:bg-indigo-50 transition flex items-center gap-1.5">
+                    <button className="text-xs font-semibold text-brand-600 border border-brand-200 px-4 py-2 rounded-xl hover:bg-brand-50 transition flex items-center gap-1.5">
                       <Lock size={13} /> Kunci Presensi
                     </button>
                   </AlertDialogTrigger>
-                  <AlertDialogContent className="bg-white border border-slate-200 text-slate-900">
+                  <AlertDialogContent className="bg-white border border-ink-200 text-ink-900">
                     <AlertDialogHeader>
                       <AlertDialogTitle>Kunci Presensi Sekarang?</AlertDialogTitle>
-                      <AlertDialogDescription className="text-slate-500">
+                      <AlertDialogDescription className="text-ink-500">
                         Peserta yang belum check-in tidak akan bisa check-in lagi setelah ini. Tindakan ini tidak dapat dibatalkan.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel className="bg-transparent border border-slate-200 text-slate-700 hover:bg-slate-50">
+                      <AlertDialogCancel className="bg-transparent border border-ink-200 text-ink-700 hover:bg-ink-50">
                         Batalkan
                       </AlertDialogCancel>
                       <AlertDialogAction
                         onClick={handleLockAttendance}
                         disabled={isLockingAttendance}
-                        className="bg-indigo-600 hover:bg-indigo-500 text-white border-0 disabled:opacity-50"
+                        className="bg-brand-900 hover:bg-brand-800 text-white border-0 disabled:opacity-50"
                       >
                         {isLockingAttendance ? "Memproses..." : "Ya, Kunci Presensi"}
                       </AlertDialogAction>
@@ -393,15 +393,15 @@ export default function MeetingDetailPage() {
                       <CheckCircle size={13} /> Tandai Selesai
                     </button>
                   </AlertDialogTrigger>
-                  <AlertDialogContent className="bg-white border border-slate-200 text-slate-900">
+                  <AlertDialogContent className="bg-white border border-ink-200 text-ink-900">
                     <AlertDialogHeader>
                       <AlertDialogTitle>Tandai Rapat Selesai?</AlertDialogTitle>
-                      <AlertDialogDescription className="text-slate-500">
+                      <AlertDialogDescription className="text-ink-500">
                         Presensi akan dikunci. Peserta yang belum hadir otomatis ditandai &quot;Tidak Hadir&quot;. Tindakan ini tidak dapat dibatalkan.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel className="bg-transparent border border-slate-200 text-slate-700 hover:bg-slate-50">
+                      <AlertDialogCancel className="bg-transparent border border-ink-200 text-ink-700 hover:bg-ink-50">
                         Batalkan
                       </AlertDialogCancel>
                       <AlertDialogAction
@@ -421,15 +421,15 @@ export default function MeetingDetailPage() {
                     <Trash2 size={13} /> Hapus Rapat
                   </button>
                 </AlertDialogTrigger>
-                <AlertDialogContent className="bg-white border border-slate-200 text-slate-900">
+                <AlertDialogContent className="bg-white border border-ink-200 text-ink-900">
                   <AlertDialogHeader>
                     <AlertDialogTitle>Hapus Rapat?</AlertDialogTitle>
-                    <AlertDialogDescription className="text-slate-500">
+                    <AlertDialogDescription className="text-ink-500">
                       Tindakan ini tidak dapat dibatalkan. Semua data rapat termasuk rekaman, transkrip, dan action items akan dihapus secara permanen.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel className="bg-transparent border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900">
+                    <AlertDialogCancel className="bg-transparent border border-ink-200 text-ink-700 hover:bg-ink-50 hover:text-ink-900">
                       Batalkan
                     </AlertDialogCancel>
                     <AlertDialogAction
@@ -453,9 +453,9 @@ export default function MeetingDetailPage() {
 
             {/* Upload Rekaman */}
             {isOrganizer && (
-              <section className="bg-white border border-slate-200 shadow-sm rounded-2xl p-6">
+              <section className="bg-white border border-ink-200 shadow-sm rounded-2xl p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-xs font-bold text-indigo-600 uppercase tracking-wider">Upload Rekaman</h2>
+                  <h2 className="text-xs font-bold text-brand-600 uppercase tracking-wider">Upload Rekaman</h2>
                   {hasRecording && (
                     <button
                       onClick={handleDeleteRecording}
@@ -499,11 +499,11 @@ export default function MeetingDetailPage() {
                 {!isFailed && steps && (
                   <div className="mt-3 space-y-1">
                     {Object.entries(steps).map(([step, val]) => (
-                      <div key={step} className="flex items-center justify-between text-[11px] text-slate-500">
+                      <div key={step} className="flex items-center justify-between text-[11px] text-ink-500">
                         <span className="capitalize">{step.replace(/_/g, " ")}</span>
                         <span className={cn(
                           val === "completed" ? "text-emerald-700" :
-                          val === "in_progress" ? "text-amber-700" : "text-slate-500"
+                          val === "in_progress" ? "text-amber-700" : "text-ink-500"
                         )}>{String(val)}</span>
                       </div>
                     ))}
@@ -516,30 +516,30 @@ export default function MeetingDetailPage() {
                 (organizer & peserta), bukan cuma organizer, karena dengerin ulang
                 rekaman itu kebutuhan siapa aja yang ikut rapat, bukan cuma yang upload. */}
             {hasRecording && (
-              <section className="bg-white border border-slate-200 shadow-sm rounded-2xl p-6">
-                <h2 className="text-xs font-bold text-indigo-600 uppercase tracking-wider mb-4">Rekaman Audio</h2>
+              <section className="bg-white border border-ink-200 shadow-sm rounded-2xl p-6">
+                <h2 className="text-xs font-bold text-brand-600 uppercase tracking-wider mb-4">Rekaman Audio</h2>
                 <AudioPlayer meetingId={id} />
               </section>
             )}
 
             {/* Informasi Rapat */}
-            <section className="bg-white border border-slate-200 shadow-sm rounded-2xl p-6 space-y-4">
-              <h2 className="text-xs font-bold text-indigo-600 uppercase tracking-wider border-b border-slate-200 pb-3">Informasi Rapat</h2>
-              <div className="text-xs space-y-3.5 text-slate-700">
-                <p className="flex items-center gap-2.5"><UserCircle className="text-indigo-600" size={15} /> {meeting.organizer?.name}</p>
-                <p className="flex items-center gap-2.5"><Calendar className="text-indigo-600" size={15} /> {formatDate(meeting.scheduled_at)}</p>
-                <p className="flex items-center gap-2.5"><MapPin className="text-indigo-600" size={15} /> {meeting.location || "–"}</p>
+            <section className="bg-white border border-ink-200 shadow-sm rounded-2xl p-6 space-y-4">
+              <h2 className="text-xs font-bold text-brand-600 uppercase tracking-wider border-b border-ink-200 pb-3">Informasi Rapat</h2>
+              <div className="text-xs space-y-3.5 text-ink-700">
+                <p className="flex items-center gap-2.5"><UserCircle className="text-brand-600" size={15} /> {meeting.organizer?.name}</p>
+                <p className="flex items-center gap-2.5"><Calendar className="text-brand-600" size={15} /> {formatDate(meeting.scheduled_at)}</p>
+                <p className="flex items-center gap-2.5"><MapPin className="text-brand-600" size={15} /> {meeting.location || "–"}</p>
               </div>
               {meeting.description && (
-                <div className="pt-3 border-t border-slate-200 space-y-1.5">
-                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Deskripsi</p>
-                  <p className="text-xs text-slate-700 leading-relaxed">{meeting.description}</p>
+                <div className="pt-3 border-t border-ink-200 space-y-1.5">
+                  <p className="text-[10px] font-bold text-ink-500 uppercase tracking-wider">Deskripsi</p>
+                  <p className="text-xs text-ink-700 leading-relaxed">{meeting.description}</p>
                 </div>
               )}
               {meeting.agenda_text && (
-                <div className="pt-3 border-t border-slate-200 space-y-1.5">
-                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Agenda</p>
-                  <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">{meeting.agenda_text}</p>
+                <div className="pt-3 border-t border-ink-200 space-y-1.5">
+                  <p className="text-[10px] font-bold text-ink-500 uppercase tracking-wider">Agenda</p>
+                  <p className="text-xs text-ink-700 leading-relaxed whitespace-pre-line">{meeting.agenda_text}</p>
                 </div>
               )}
             </section>
@@ -548,10 +548,10 @@ export default function MeetingDetailPage() {
                 di bawah yang nyatet kehadiran beneran pas hari-H. Cuma relevan
                 selama meeting belum berlangsung. */}
             {!isOrganizer && myParticipant && meeting.status === "scheduled" && (
-              <section className="bg-white border border-slate-200 shadow-sm rounded-2xl overflow-hidden">
-                <div className="px-6 py-3.5 border-b border-slate-200 flex items-center gap-2">
-                  <HelpCircle size={14} className="text-indigo-500" />
-                  <h2 className="text-xs font-bold text-indigo-600 uppercase tracking-wider">Konfirmasi Kehadiran</h2>
+              <section className="bg-white border border-ink-200 shadow-sm rounded-2xl overflow-hidden">
+                <div className="px-6 py-3.5 border-b border-ink-200 flex items-center gap-2">
+                  <HelpCircle size={14} className="text-brand-500" />
+                  <h2 className="text-xs font-bold text-brand-600 uppercase tracking-wider">Konfirmasi Kehadiran</h2>
                 </div>
                 <div className="p-6">
                   {myParticipant.rsvp_status === "akan_hadir" ? (
@@ -565,22 +565,22 @@ export default function MeetingDetailPage() {
                       </div>
                     </div>
                   ) : myParticipant.rsvp_status === "tidak_hadir" ? (
-                    <div className="flex items-start gap-4 bg-slate-50 border border-slate-200 rounded-xl p-4">
-                      <div className="h-10 w-10 rounded-full bg-slate-300 text-white flex items-center justify-center shrink-0">
+                    <div className="flex items-start gap-4 bg-ink-50 border border-ink-200 rounded-xl p-4">
+                      <div className="h-10 w-10 rounded-full bg-ink-300 text-white flex items-center justify-center shrink-0">
                         <X size={18} />
                       </div>
                       <div>
-                        <p className="text-sm font-bold text-slate-600">Kamu konfirmasi tidak hadir</p>
+                        <p className="text-sm font-bold text-ink-600">Kamu konfirmasi tidak hadir</p>
                         {myParticipant.rsvp_reason ? (
-                          <p className="text-xs text-slate-500 mt-0.5">Keterangan: {myParticipant.rsvp_reason}</p>
+                          <p className="text-xs text-ink-500 mt-0.5">Keterangan: {myParticipant.rsvp_reason}</p>
                         ) : (
-                          <p className="text-xs text-slate-400 mt-0.5">Organizer sudah diberi tahu.</p>
+                          <p className="text-xs text-ink-400 mt-0.5">Organizer sudah diberi tahu.</p>
                         )}
                       </div>
                     </div>
                   ) : showDeclineReason ? (
                     <div className="space-y-3">
-                      <label className="text-xs text-slate-500">
+                      <label className="text-xs text-ink-500">
                         Boleh kasih keterangan kenapa gak bisa hadir? (opsional, misal "izin sakit")
                       </label>
                       <textarea
@@ -588,20 +588,20 @@ export default function MeetingDetailPage() {
                         value={declineReason}
                         onChange={(e) => setDeclineReason(e.target.value)}
                         placeholder="Izin sakit / ada acara lain / dst."
-                        className="w-full bg-white border border-slate-300 rounded-xl py-2.5 px-4 outline-none text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 transition resize-none"
+                        className="w-full bg-white border border-ink-300 rounded-xl py-2.5 px-4 outline-none text-sm text-ink-900 placeholder-ink-400 focus:border-brand-500 focus:ring-1 focus:ring-brand-500/20 transition resize-none"
                       />
                       <div className="flex gap-3">
                         <button
                           onClick={() => setShowDeclineReason(false)}
                           disabled={isSubmittingRsvp}
-                          className="flex-1 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-60 text-slate-700 font-semibold text-sm py-2.5 px-4 rounded-xl transition-all"
+                          className="flex-1 bg-white border border-ink-300 hover:bg-ink-50 disabled:opacity-60 text-ink-700 font-semibold text-sm py-2.5 px-4 rounded-xl transition-all"
                         >
                           Batal
                         </button>
                         <button
                           onClick={() => handleRsvp("tidak_hadir", declineReason.trim() || undefined)}
                           disabled={isSubmittingRsvp}
-                          className="flex-1 bg-slate-700 hover:bg-slate-800 disabled:opacity-60 text-white font-semibold text-sm py-2.5 px-4 rounded-xl transition-all"
+                          className="flex-1 bg-ink-700 hover:bg-ink-800 disabled:opacity-60 text-white font-semibold text-sm py-2.5 px-4 rounded-xl transition-all"
                         >
                           {isSubmittingRsvp ? "Mengirim..." : "Kirim Konfirmasi"}
                         </button>
@@ -609,19 +609,19 @@ export default function MeetingDetailPage() {
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      <p className="text-xs text-slate-500">Apakah kamu akan hadir di rapat ini?</p>
+                      <p className="text-xs text-ink-500">Apakah kamu akan hadir di rapat ini?</p>
                       <div className="flex gap-3">
                         <button
                           onClick={() => handleRsvp("akan_hadir")}
                           disabled={isSubmittingRsvp}
-                          className="flex-1 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-semibold text-sm py-2.5 px-4 rounded-xl transition-all"
+                          className="flex-1 bg-brand-900 hover:bg-brand-800 disabled:opacity-60 text-white font-semibold text-sm py-2.5 px-4 rounded-xl transition-all"
                         >
                           Ya, akan hadir
                         </button>
                         <button
                           onClick={() => setShowDeclineReason(true)}
                           disabled={isSubmittingRsvp}
-                          className="flex-1 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-60 text-slate-700 font-semibold text-sm py-2.5 px-4 rounded-xl transition-all"
+                          className="flex-1 bg-white border border-ink-300 hover:bg-ink-50 disabled:opacity-60 text-ink-700 font-semibold text-sm py-2.5 px-4 rounded-xl transition-all"
                         >
                           Tidak bisa hadir
                         </button>
@@ -634,10 +634,10 @@ export default function MeetingDetailPage() {
 
             {/* Presensi Saya (khusus peserta yang login lewat akun sendiri) */}
             {!isOrganizer && myParticipant && (
-              <section className="bg-white border border-slate-200 shadow-sm rounded-2xl overflow-hidden">
-                <div className="px-6 py-3.5 border-b border-slate-200 flex items-center gap-2">
-                  <CheckCircle size={14} className="text-indigo-500" />
-                  <h2 className="text-xs font-bold text-indigo-600 uppercase tracking-wider">Presensi Saya</h2>
+              <section className="bg-white border border-ink-200 shadow-sm rounded-2xl overflow-hidden">
+                <div className="px-6 py-3.5 border-b border-ink-200 flex items-center gap-2">
+                  <CheckCircle size={14} className="text-brand-500" />
+                  <h2 className="text-xs font-bold text-brand-600 uppercase tracking-wider">Presensi Saya</h2>
                 </div>
                 <div className="p-6">
                   {myParticipant.attendance_status === "hadir" ? (
@@ -664,7 +664,7 @@ export default function MeetingDetailPage() {
                     <button
                       onClick={handleSelfCheckIn}
                       disabled={isSelfCheckingIn}
-                      className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-semibold text-sm py-3.5 px-4 rounded-xl transition-all flex items-center justify-center gap-2"
+                      className="w-full bg-brand-900 hover:bg-brand-800 disabled:opacity-60 text-white font-semibold text-sm py-3.5 px-4 rounded-xl transition-all flex items-center justify-center gap-2"
                     >
                       <CheckCircle size={15} /> {isSelfCheckingIn ? "Memproses..." : "Presensi Sekarang"}
                     </button>
@@ -674,7 +674,7 @@ export default function MeetingDetailPage() {
             )}
 
             {/* Kehadiran */}
-            <section className="bg-white border border-slate-200 shadow-sm rounded-2xl p-6">
+            <section className="bg-white border border-ink-200 shadow-sm rounded-2xl p-6">
               <AttendanceTable
                 participants={attendanceData}
                 onMarkAttendance={isOrganizer ? handleMarkAttendance : undefined}
@@ -686,15 +686,15 @@ export default function MeetingDetailPage() {
           <div className="lg:col-span-2 space-y-6">
 
             {/* Tab Ringkasan / Transkrip */}
-            <section className="bg-white border border-slate-200 shadow-sm rounded-2xl overflow-hidden">
-              <div className="flex items-center gap-2 p-1 bg-slate-100 border-b border-slate-200">
+            <section className="bg-white border border-ink-200 shadow-sm rounded-2xl overflow-hidden">
+              <div className="flex items-center gap-2 p-1 bg-ink-100 border-b border-ink-200">
                 <div className="flex flex-1">
                   {(["ringkasan", "transkrip"] as const).map((tab) => (
                     <button
                       key={tab}
                       onClick={() => setActiveTab(tab)}
                       className={cn("flex-1 py-2.5 text-xs font-bold rounded-xl transition capitalize",
-                        activeTab === tab ? "bg-indigo-600 text-white" : "text-slate-500 hover:text-slate-700"
+                        activeTab === tab ? "bg-brand-600 text-white" : "text-ink-500 hover:text-ink-700"
                       )}
                     >
                       {tab === "ringkasan" ? "Ringkasan AI" : "Transkrip Audio"}
@@ -705,7 +705,7 @@ export default function MeetingDetailPage() {
                   <button
                     onClick={handleDownloadPdf}
                     disabled={isDownloadingPdf}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-indigo-700 hover:border-indigo-300 text-xs font-semibold transition disabled:opacity-50 shrink-0"
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-ink-200 text-ink-600 hover:text-brand-700 hover:border-brand-300 text-xs font-semibold transition disabled:opacity-50 shrink-0"
                     title="Download Notulen PDF"
                   >
                     <Download size={13} />
@@ -730,11 +730,11 @@ export default function MeetingDetailPage() {
                         text: s.text,
                       }))} />
                     ) : (
-                      <p className="text-slate-500 text-xs italic text-center mt-16">Data belum tersedia.</p>
+                      <p className="text-ink-500 text-xs italic text-center mt-16">Data belum tersedia.</p>
                     )}
                   </div>
                 ) : (
-                  <div className="flex items-center justify-center h-[260px] text-slate-500 text-xs italic text-center px-6">
+                  <div className="flex items-center justify-center h-[260px] text-ink-500 text-xs italic text-center px-6">
                     {isFailed
                       ? "Notulen gagal dibuat — lihat detail error di kartu rekaman."
                       : processingStatus && IN_PROGRESS_STATUSES.includes(processingStatus)
@@ -746,8 +746,8 @@ export default function MeetingDetailPage() {
             </section>
 
             {/* Action Items */}
-            <section className="bg-white border border-slate-200 shadow-sm rounded-2xl p-6">
-              <h2 className="text-xs font-bold text-indigo-600 uppercase tracking-wider mb-4">Action Items</h2>
+            <section className="bg-white border border-ink-200 shadow-sm rounded-2xl p-6">
+              <h2 className="text-xs font-bold text-brand-600 uppercase tracking-wider mb-4">Action Items</h2>
               <ActionItemList
                 items={actionItems}
                 onToggle={handleToggleTask}

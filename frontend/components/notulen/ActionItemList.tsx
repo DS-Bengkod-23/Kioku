@@ -26,8 +26,8 @@ interface ActionItemListProps {
 
 const PRIORITY_STYLE = {
   Tinggi: "bg-red-50 text-red-700 border-red-200",
-  Sedang: "bg-indigo-50 text-indigo-700 border-indigo-200",
-  Rendah: "bg-slate-50 text-slate-500 border-slate-200",
+  Sedang: "bg-brand-50 text-brand-700 border-brand-200",
+  Rendah: "bg-ink-50 text-ink-500 border-ink-200",
 };
 
 export default function ActionItemList({ items, onToggle, participants, onAssign, onAdd, onSetDueDate }: ActionItemListProps) {
@@ -56,8 +56,8 @@ export default function ActionItemList({ items, onToggle, participants, onAssign
         <div
           key={item.id}
           className={cn(
-            "flex items-start gap-3.5 p-4 border border-slate-200 rounded-xl transition bg-white",
-            item.status === "Selesai" ? "bg-slate-50 opacity-50" : "hover:border-slate-300"
+            "flex items-start gap-3.5 p-4 border border-ink-200 rounded-xl transition bg-white",
+            item.status === "Selesai" ? "bg-ink-50 opacity-50" : "hover:border-ink-300"
           )}
         >
           <button
@@ -72,7 +72,7 @@ export default function ActionItemList({ items, onToggle, participants, onAssign
               <Square
                 className={cn(
                   "transition",
-                  item.status === "Terlambat" ? "text-rose-400/40 hover:text-rose-500" : "text-indigo-600/40 hover:text-indigo-600"
+                  item.status === "Terlambat" ? "text-rose-400/40 hover:text-rose-500" : "text-brand-600/40 hover:text-brand-600"
                 )}
                 size={18}
               />
@@ -80,17 +80,17 @@ export default function ActionItemList({ items, onToggle, participants, onAssign
           </button>
 
           <div className="flex-1 min-w-0">
-            <p className={cn("text-xs font-semibold text-slate-900 truncate", item.status === "Selesai" && "line-through text-slate-500")}>
+            <p className={cn("text-xs font-semibold text-ink-900 truncate", item.status === "Selesai" && "line-through text-ink-500")}>
               {item.task}
             </p>
-            <div className="flex items-center gap-3.5 mt-2 text-sm text-slate-500">
+            <div className="flex items-center gap-3.5 mt-2 text-sm text-ink-500">
               {onAssign ? (
                 <span className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                   <Users size={15} />
                   <select
                     value={item.assigneeId ?? ""}
                     onChange={(e) => onAssign(item.id, e.target.value)}
-                    className="bg-transparent text-sm text-slate-500 border-none focus:outline-none cursor-pointer"
+                    className="bg-transparent text-sm text-ink-500 border-none focus:outline-none cursor-pointer"
                   >
                     <option value="">Belum di-assign</option>
                     {participants?.map((p) => (
@@ -108,7 +108,7 @@ export default function ActionItemList({ items, onToggle, participants, onAssign
                   variant="badge"
                 />
               ) : item.dueDate ? (
-                <span className="flex items-center gap-1.5 text-slate-500">
+                <span className="flex items-center gap-1.5 text-ink-500">
                   <Clock size={15} /> {formatShortDate(item.dueDate)}
                 </span>
               ) : null}
@@ -134,14 +134,14 @@ export default function ActionItemList({ items, onToggle, participants, onAssign
           <form
             onSubmit={handleSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="border border-indigo-200 bg-indigo-50/40 rounded-xl p-4 space-y-3"
+            className="border border-brand-200 bg-brand-50/40 rounded-xl p-4 space-y-3"
           >
             <input
               type="text"
               placeholder="Nama tugas..."
               value={newTask}
               onChange={(e) => setNewTask(e.target.value)}
-              className="w-full text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-indigo-400"
+              className="w-full text-xs px-3 py-2 rounded-lg border border-ink-200 bg-white focus:outline-none focus:border-brand-400"
               autoFocus
               required
             />
@@ -150,7 +150,7 @@ export default function ActionItemList({ items, onToggle, participants, onAssign
                 <select
                   value={newAssignee}
                   onChange={(e) => setNewAssignee(e.target.value)}
-                  className="flex-1 text-xs px-3 py-2 rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-indigo-400 text-slate-600"
+                  className="flex-1 text-xs px-3 py-2 rounded-lg border border-ink-200 bg-white focus:outline-none focus:border-brand-400 text-ink-600"
                 >
                   <option value="">Assign ke... (opsional)</option>
                   {participants.map((p) => (
@@ -164,14 +164,14 @@ export default function ActionItemList({ items, onToggle, participants, onAssign
               <button
                 type="button"
                 onClick={() => { setShowForm(false); setNewTask(""); setNewAssignee(""); setNewDueDate(""); }}
-                className="flex items-center gap-1 text-[11px] text-slate-500 hover:text-slate-700 px-3 py-1.5 rounded-lg border border-slate-200 bg-white transition"
+                className="flex items-center gap-1 text-[11px] text-ink-500 hover:text-ink-700 px-3 py-1.5 rounded-lg border border-ink-200 bg-white transition"
               >
                  Batal
               </button>
               <button
                 type="submit"
                 disabled={!newTask.trim()}
-                className="flex items-center gap-1 text-[11px] text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-lg transition disabled:opacity-50"
+                className="flex items-center gap-1 text-[11px] text-white bg-brand-900 hover:bg-brand-800 px-3 py-1.5 rounded-lg transition disabled:opacity-50"
               >
                  Tambah
               </button>
@@ -180,7 +180,7 @@ export default function ActionItemList({ items, onToggle, participants, onAssign
         ) : (
           <button
             onClick={() => setShowForm(true)}
-            className="w-full flex items-center justify-center gap-1.5 text-[11px] text-slate-400 hover:text-indigo-600 hover:border-indigo-300 border border-dashed border-slate-200 rounded-xl py-3 transition"
+            className="w-full flex items-center justify-center gap-1.5 text-[11px] text-ink-400 hover:text-brand-600 hover:border-brand-300 border border-dashed border-ink-200 rounded-xl py-3 transition"
           >
             <Plus size={13} /> Tambah action item manual
           </button>

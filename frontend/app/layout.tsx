@@ -35,7 +35,16 @@ export default function RootLayout({
     <html lang="id" className={cn("font-sans", inter.variable, sora.variable)}>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <Providers>
-          <Toaster theme="light" position="top-center" richColors closeButton />
+          {/* Notifikasi muncul dari kanan atas, tepat di bawah header (h-14 = 56px),
+              supaya tidak menutupi navigasi. Tampilannya diatur di globals.css. */}
+          <Toaster
+            theme="light"
+            position="top-right"
+            offset={{ top: 68, right: 20 }}
+            mobileOffset={{ top: 64, left: 12, right: 12 }}
+            closeButton
+            duration={3500}
+          />
           {children}
         </Providers>
       </body>

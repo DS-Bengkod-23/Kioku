@@ -16,30 +16,76 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
   --font-display: var(--font-display);
+
+  /* ── Palet Kioku: "Tinta & Stempel" ─────────────────────────────────────
+     Satu-satunya tempat warna brand didefinisikan. Komponen memakai kelas
+     brand-*, seal-*, dan ink-* — jangan menulis hex/indigo/slate langsung.
+     Nilai inti: brand-900 #1F2A44 (tinta), brand-600 #3D5A80, seal-500
+     #D9472B (merah cap), paper #F6F1E7 (kertas). */
+
+  /* Navy tinta — warna utama (teks penting, tombol, tautan) */
+  --color-brand-50: #EFF3F8;
+  --color-brand-100: #DCE4EF;
+  --color-brand-200: #BACAE0;
+  --color-brand-300: #91A9C9;
+  --color-brand-400: #6886AE;
+  --color-brand-500: #4B6993;
+  --color-brand-600: #3D5A80;
+  --color-brand-700: #31496A;
+  --color-brand-800: #283B57;
+  --color-brand-900: #1F2A44;
+  --color-brand-950: #151D30;
+
+  /* Merah cap — aksen, dipakai hemat (bintang, sorotan, notifikasi penting) */
+  --color-seal-50: #FDF2EF;
+  --color-seal-100: #FBE1DA;
+  --color-seal-200: #F5C0B2;
+  --color-seal-300: #EE9680;
+  --color-seal-400: #E46A50;
+  --color-seal-500: #D9472B;
+  --color-seal-600: #BF3A21;
+  --color-seal-700: #9E2F1B;
+  --color-seal-800: #7F2718;
+  --color-seal-900: #672216;
+
+  /* Netral hangat (kertas → tinta) — teks, garis, latar */
+  --color-ink-50: #FAF8F4;
+  --color-ink-100: #F2EEE6;
+  --color-ink-200: #E4DED3;
+  --color-ink-300: #CDC6B9;
+  --color-ink-400: #A19B91;
+  --color-ink-500: #77736D;
+  --color-ink-600: #5A5853;
+  --color-ink-700: #45464A;
+  --color-ink-800: #2E3240;
+  --color-ink-900: #1F2433;
+  --color-ink-950: #141824;
+
+  --color-paper: #F6F1E7;
 }
 
 :root {
-  /* Clarity Blue — Professional light theme */
-  --background: 0 0% 100%;
-  --foreground: 222 47% 11%;
+  /* Tema shadcn, diselaraskan dengan palet Kioku di atas (format HSL). */
+  --background: 40 33% 97%;          /* ink-50 */
+  --foreground: 225 24% 16%;         /* ink-900 */
   --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
+  --card-foreground: 225 24% 16%;
   --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
-  --primary: 221 71% 40%;
+  --popover-foreground: 225 24% 16%;
+  --primary: 222 37% 19%;            /* brand-900 */
   --primary-foreground: 0 0% 100%;
-  --secondary: 210 40% 96%;
-  --secondary-foreground: 222 47% 11%;
-  --muted: 210 40% 96%;
-  --muted-foreground: 215 16% 47%;
-  --accent: 214 100% 97%;
-  --accent-foreground: 221 71% 40%;
+  --secondary: 40 32% 93%;           /* ink-100 */
+  --secondary-foreground: 225 24% 16%;
+  --muted: 40 32% 93%;               /* ink-100 */
+  --muted-foreground: 36 4% 45%;     /* ink-500 */
+  --accent: 213 39% 95%;             /* brand-50 */
+  --accent-foreground: 222 37% 19%;
   --destructive: 0 84.2% 60.2%;
   --destructive-foreground: 0 0% 98%;
-  --border: 214 32% 91%;
-  --input: 214 32% 91%;
-  --ring: 217 91% 60%;
-  --chart-1: 221 71% 40%;
+  --border: 39 24% 86%;              /* ink-200 */
+  --input: 39 24% 86%;
+  --ring: 215 32% 44%;               /* brand-500 */
+  --chart-1: 222 37% 19%;
   --chart-2: 160 60% 40%;
   --chart-3: 30 80% 55%;
   --chart-4: 280 65% 55%;
@@ -197,4 +243,45 @@
   .animate-flow-dot-y {
     display: none;
   }
+}
+/* ── Notifikasi (sonner) mengikuti palet Kioku ─────────────────────────────
+   Kartu putih, garis kertas tipis, aksen di kiri sesuai jenis notifikasi. */
+[data-sonner-toaster] [data-sonner-toast] {
+  font-family: var(--font-sans);
+  border-radius: 14px;
+  border: 1px solid var(--color-ink-200);
+  border-left-width: 4px;
+  background: #ffffff;
+  color: var(--color-ink-900);
+  box-shadow: 0 10px 28px -12px rgb(31 36 51 / 0.22);
+  padding: 12px 14px;
+  gap: 10px;
+}
+[data-sonner-toaster] [data-sonner-toast] [data-title] {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink-900);
+}
+[data-sonner-toaster] [data-sonner-toast] [data-description] {
+  font-size: 12px;
+  color: var(--color-ink-500);
+}
+[data-sonner-toaster] [data-sonner-toast][data-type="success"] { border-left-color: #059669; }
+[data-sonner-toaster] [data-sonner-toast][data-type="success"] [data-icon] { color: #059669; }
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] { border-left-color: var(--color-seal-500); }
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] [data-icon] { color: var(--color-seal-500); }
+[data-sonner-toaster] [data-sonner-toast][data-type="warning"] { border-left-color: #d97706; }
+[data-sonner-toaster] [data-sonner-toast][data-type="warning"] [data-icon] { color: #d97706; }
+[data-sonner-toaster] [data-sonner-toast][data-type="info"],
+[data-sonner-toaster] [data-sonner-toast][data-type="default"],
+[data-sonner-toaster] [data-sonner-toast][data-type="loading"] { border-left-color: var(--color-brand-600); }
+[data-sonner-toaster] [data-sonner-toast][data-type="info"] [data-icon] { color: var(--color-brand-600); }
+[data-sonner-toaster] [data-sonner-toast] [data-close-button] {
+  background: #ffffff;
+  border-color: var(--color-ink-200);
+  color: var(--color-ink-500);
+}
+[data-sonner-toaster] [data-sonner-toast] [data-close-button]:hover {
+  background: var(--color-ink-100);
+  color: var(--color-ink-900);
 }

@@ -12,12 +12,13 @@
 // tampil di halaman yang sama.
 
 export const KIOKU_COLORS = {
-  primary: "#4C3BBA",
-  secondary: "#7B61FF",
-  accent: "#BFAFFF",
-  background: "#EDE9FF",
-  surface: "#FFFFFF",
-  star: "#F5C542",
+  primary: "#1F2A44",    // tinta (brand-900)
+  secondary: "#3D5A80",  // brand-600
+  accent: "#D9472B",     // merah cap (seal-500)
+  background: "#F6F1E7", // kertas (paper)
+  surface: "#FFFDF8",
+  sheet: "#E5DCCB",      // lembaran kertas (sisi terang lipatan)
+  star: "#D9472B",       // bintang = cap merah
 } as const;
 
 interface Props {
@@ -43,10 +44,10 @@ export default function KiokuMark({
   title = "Kioku",
 }: Props) {
   const light = tone === "light";
-  const stem = light ? ["#B9A8FF", "#E4DDFF"] : [KIOKU_COLORS.primary, KIOKU_COLORS.secondary];
-  const leg = light ? ["#C9BCFF", "#8E78FF"] : [KIOKU_COLORS.secondary, KIOKU_COLORS.primary];
-  const sheet = light ? ["#FFFFFF", "#EDE9FF"] : ["#FFFFFF", KIOKU_COLORS.accent];
-  const crease = light ? "#5B49C9" : "#2E2380";
+  const stem = light ? ["#91A9C9", "#DCE4EF"] : [KIOKU_COLORS.primary, KIOKU_COLORS.secondary];
+  const leg = light ? ["#BACAE0", "#6886AE"] : [KIOKU_COLORS.secondary, KIOKU_COLORS.primary];
+  const sheet = light ? ["#FFFFFF", KIOKU_COLORS.sheet] : ["#FFFDF8", KIOKU_COLORS.sheet];
+  const crease = light ? "#283B57" : "#141B2D";
   const id = (n: string) => `${idPrefix}-${tone}-${n}`;
   const paint = (n: string) => ({ fill: `url(#${id(n)})`, stroke: `url(#${id(n)})`, ...ROUND });
 

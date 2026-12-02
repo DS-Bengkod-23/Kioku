@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  Video,
   CheckCircle2,
   ArrowRight,
   AlertCircle,
@@ -17,6 +16,7 @@ import {
 import { toast } from "sonner";
 import { getCheckin, confirmCheckin, updateCheckinActionItem, downloadCheckinNotulenPdf } from "@/lib/api";
 import { extractApiError } from "@/lib/utils";
+import KiokuLogo from "@/components/brand/KiokuLogo";
 
 interface CheckInPageProps {
   params: { token: string };
@@ -162,17 +162,12 @@ export default function CheckInPage({ params }: CheckInPageProps) {
   const notulenReady = meetingInfo?.processing_status === "completed";
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col">
+    <div className="min-h-screen bg-ink-50 text-ink-900 font-sans flex flex-col">
       {/* Header */}
-      <header className="bg-white border-b border-slate-100 sticky top-0 z-10">
+      <header className="bg-white border-b border-ink-100 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="h-7 w-7 rounded-lg bg-indigo-600 flex items-center justify-center">
-              <Video size={13} className="text-white" />
-            </div>
-            <span className="font-bold text-sm text-slate-900 tracking-wide">Kioku</span>
-          </div>
-          <span className="text-xs text-slate-400 font-medium">Portal Peserta</span>
+          <KiokuLogo />
+          <span className="text-xs text-ink-400 font-medium">Portal Peserta</span>
         </div>
       </header>
 
@@ -181,21 +176,21 @@ export default function CheckInPage({ params }: CheckInPageProps) {
 
         {/* Loading */}
         {initialLoading && (
-          <div className="flex flex-col items-center py-24 gap-3 text-slate-400">
-            <Loader2 size={28} className="animate-spin text-indigo-400" />
+          <div className="flex flex-col items-center py-24 gap-3 text-ink-400">
+            <Loader2 size={28} className="animate-spin text-brand-400" />
             <p className="text-sm">Memvalidasi undangan...</p>
           </div>
         )}
 
         {/* Token error */}
         {!initialLoading && tokenError && (
-          <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center flex flex-col items-center gap-3 shadow-sm">
+          <div className="bg-white border border-ink-200 rounded-2xl p-10 text-center flex flex-col items-center gap-3 shadow-sm">
             <div className="h-14 w-14 rounded-full bg-rose-50 text-rose-400 flex items-center justify-center">
               <AlertCircle size={28} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900 mb-1">Link Tidak Valid</h2>
-              <p className="text-sm text-slate-400">Link undangan ini sudah tidak berlaku atau tidak ditemukan.</p>
+              <h2 className="text-base font-bold text-ink-900 mb-1">Link Tidak Valid</h2>
+              <p className="text-sm text-ink-400">Link undangan ini sudah tidak berlaku atau tidak ditemukan.</p>
             </div>
           </div>
         )}
@@ -204,25 +199,25 @@ export default function CheckInPage({ params }: CheckInPageProps) {
         {!initialLoading && !tokenError && meetingInfo && (
           <>
             {/* Meeting hero card */}
-            <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-6 md:p-8">
+            <div className="bg-white border border-ink-200 shadow-sm rounded-2xl p-6 md:p-8">
               <div className="space-y-3">
-                <p className="text-indigo-600 text-xs font-semibold uppercase tracking-widest">Undangan Rapat</p>
-                <h1 className="font-display text-xl font-bold leading-snug text-slate-900">{meetingInfo.meeting_title}</h1>
-                <div className="flex flex-col gap-1.5 text-sm text-slate-500">
+                <p className="text-brand-600 text-xs font-semibold uppercase tracking-widest">Undangan Rapat</p>
+                <h1 className="font-display text-xl font-bold leading-snug text-ink-900">{meetingInfo.meeting_title}</h1>
+                <div className="flex flex-col gap-1.5 text-sm text-ink-500">
                   <span className="flex items-center gap-2">
-                    <Clock size={13} className="shrink-0 text-indigo-400" />
+                    <Clock size={13} className="shrink-0 text-brand-400" />
                     {formatDate(meetingInfo.scheduled_at)}
                   </span>
                   {meetingInfo.location && (
                     <span className="flex items-center gap-2">
-                      <MapPin size={13} className="shrink-0 text-indigo-400" />
+                      <MapPin size={13} className="shrink-0 text-brand-400" />
                       {meetingInfo.location}
                     </span>
                   )}
                 </div>
-                <div className="pt-2 border-t border-slate-100">
-                  <p className="text-sm text-slate-600">
-                    Halo, <span className="font-bold text-slate-900">{meetingInfo.participant_name}</span>! 👋
+                <div className="pt-2 border-t border-ink-100">
+                  <p className="text-sm text-ink-600">
+                    Halo, <span className="font-bold text-ink-900">{meetingInfo.participant_name}</span>!
                   </p>
                 </div>
               </div>
@@ -232,10 +227,10 @@ export default function CheckInPage({ params }: CheckInPageProps) {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-1 space-y-6">
             {/* KARTU 1: PRESENSI */}
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2">
-                <CheckCircle2 size={14} className="text-indigo-500" />
-                <h2 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Presensi</h2>
+            <div className="bg-white border border-ink-200 rounded-2xl shadow-sm overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-ink-100 flex items-center gap-2">
+                <CheckCircle2 size={14} className="text-brand-500" />
+                <h2 className="text-xs font-bold text-ink-700 uppercase tracking-wider">Presensi</h2>
               </div>
               <div className="p-5">
                 {checkedIn ? (
@@ -262,7 +257,7 @@ export default function CheckInPage({ params }: CheckInPageProps) {
                   <button
                     onClick={handleCheckIn}
                     disabled={loading}
-                    className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-semibold text-sm py-3.5 px-4 rounded-xl transition-all flex items-center justify-center gap-2"
+                    className="w-full bg-brand-900 hover:bg-brand-800 disabled:opacity-60 text-white font-semibold text-sm py-3.5 px-4 rounded-xl transition-all flex items-center justify-center gap-2"
                   >
                     {loading ? (
                       <Loader2 size={16} className="animate-spin" />
@@ -277,17 +272,17 @@ export default function CheckInPage({ params }: CheckInPageProps) {
 
               <div className="lg:col-span-2 space-y-6">
             {/* KARTU 2: NOTULEN */}
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <div className="bg-white border border-ink-200 rounded-2xl shadow-sm overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-ink-100 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <FileText size={14} className="text-indigo-500" />
-                  <h2 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Notulen</h2>
+                  <FileText size={14} className="text-brand-500" />
+                  <h2 className="text-xs font-bold text-ink-700 uppercase tracking-wider">Notulen</h2>
                 </div>
                 {notulenReady && meetingInfo.summary && (
                   <button
                     onClick={handleDownloadPdf}
                     disabled={pdfDownloading}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 disabled:opacity-50 px-3 py-1.5 rounded-lg transition"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 disabled:opacity-50 px-3 py-1.5 rounded-lg transition"
                   >
                     {pdfDownloading ? <Loader2 size={11} className="animate-spin" /> : <Download size={11} />}
                     {pdfDownloading ? "Mengunduh..." : "Unduh PDF"}
@@ -296,16 +291,16 @@ export default function CheckInPage({ params }: CheckInPageProps) {
               </div>
               <div className="p-5">
                 {!meetingInfo.processing_status ? (
-                  <div className="text-center py-6 text-slate-400">
+                  <div className="text-center py-6 text-ink-400">
                     <FileText size={28} className="mx-auto mb-2 opacity-30" />
                     <p className="text-sm">Rekaman rapat belum diupload.</p>
                   </div>
                 ) : IN_PROGRESS_STATUSES.includes(meetingInfo.processing_status) ? (
-                  <div className="flex items-center gap-3 bg-indigo-50 border border-indigo-100 rounded-xl p-4">
-                    <Loader2 size={18} className="animate-spin text-indigo-500 shrink-0" />
+                  <div className="flex items-center gap-3 bg-brand-50 border border-brand-100 rounded-xl p-4">
+                    <Loader2 size={18} className="animate-spin text-brand-500 shrink-0" />
                     <div>
-                      <p className="text-sm font-medium text-indigo-700">Sedang Diproses</p>
-                      <p className="text-xs text-indigo-500 mt-0.5">{PROCESSING_LABEL[meetingInfo.processing_status] ?? "Sedang diproses..."}</p>
+                      <p className="text-sm font-medium text-brand-700">Sedang Diproses</p>
+                      <p className="text-xs text-brand-500 mt-0.5">{PROCESSING_LABEL[meetingInfo.processing_status] ?? "Sedang diproses..."}</p>
                     </div>
                   </div>
                 ) : meetingInfo.processing_status === "failed" ? (
@@ -315,17 +310,17 @@ export default function CheckInPage({ params }: CheckInPageProps) {
                   </div>
                 ) : meetingInfo.summary ? (
                   <div className="space-y-4">
-                    <div className="bg-slate-50 rounded-xl p-4">
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Ringkasan</p>
-                      <p className="text-sm text-slate-700 leading-relaxed">{meetingInfo.summary.tldr}</p>
+                    <div className="bg-ink-50 rounded-xl p-4">
+                      <p className="text-[10px] font-bold text-ink-400 uppercase tracking-widest mb-2">Ringkasan</p>
+                      <p className="text-sm text-ink-700 leading-relaxed">{meetingInfo.summary.tldr}</p>
                     </div>
                     {meetingInfo.summary.decisions.length > 0 && (
                       <div>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Keputusan</p>
+                        <p className="text-[10px] font-bold text-ink-400 uppercase tracking-widest mb-2">Keputusan</p>
                         <ul className="space-y-1.5">
                           {meetingInfo.summary.decisions.map((d, i) => (
-                            <li key={i} className="text-sm text-slate-700 flex gap-2">
-                              <span className="text-indigo-400 shrink-0 mt-0.5">•</span> {d}
+                            <li key={i} className="text-sm text-ink-700 flex gap-2">
+                              <span className="text-brand-400 shrink-0 mt-0.5">•</span> {d}
                             </li>
                           ))}
                         </ul>
@@ -333,17 +328,17 @@ export default function CheckInPage({ params }: CheckInPageProps) {
                     )}
                     {meetingInfo.summary.topics.length > 0 && (
                       <div>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Topik</p>
+                        <p className="text-[10px] font-bold text-ink-400 uppercase tracking-widest mb-2">Topik</p>
                         <div className="flex flex-wrap gap-1.5">
                           {meetingInfo.summary.topics.map((t, i) => (
-                            <span key={i} className="px-2.5 py-1 bg-indigo-50 text-indigo-600 border border-indigo-100 rounded-full text-xs font-medium">{t}</span>
+                            <span key={i} className="px-2.5 py-1 bg-brand-50 text-brand-600 border border-brand-100 rounded-full text-xs font-medium">{t}</span>
                           ))}
                         </div>
                       </div>
                     )}
                   </div>
                 ) : (
-                  <div className="text-center py-6 text-slate-400">
+                  <div className="text-center py-6 text-ink-400">
                     <FileText size={28} className="mx-auto mb-2 opacity-30" />
                     <p className="text-sm">Notulen belum tersedia.</p>
                   </div>
@@ -352,19 +347,19 @@ export default function CheckInPage({ params }: CheckInPageProps) {
             </div>
 
             {/* KARTU 3: ACTION ITEMS */}
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2">
-                <ListChecks size={14} className="text-indigo-500" />
-                <h2 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Action Items Saya</h2>
+            <div className="bg-white border border-ink-200 rounded-2xl shadow-sm overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-ink-100 flex items-center gap-2">
+                <ListChecks size={14} className="text-brand-500" />
+                <h2 className="text-xs font-bold text-ink-700 uppercase tracking-wider">Action Items Saya</h2>
                 {actionItems.length > 0 && (
-                  <span className="ml-auto text-[10px] font-bold bg-indigo-50 text-indigo-600 border border-indigo-100 px-2 py-0.5 rounded-full">
+                  <span className="ml-auto text-[10px] font-bold bg-brand-50 text-brand-600 border border-brand-100 px-2 py-0.5 rounded-full">
                     {actionItems.filter(a => a.status === "done").length}/{actionItems.length} selesai
                   </span>
                 )}
               </div>
               <div className="p-5">
                 {actionItems.length === 0 ? (
-                  <div className="text-center py-6 text-slate-400">
+                  <div className="text-center py-6 text-ink-400">
                     <ListChecks size={28} className="mx-auto mb-2 opacity-30" />
                     <p className="text-sm">Tidak ada action item untuk Anda.</p>
                   </div>
@@ -377,7 +372,7 @@ export default function CheckInPage({ params }: CheckInPageProps) {
                         <li
                           key={item.id}
                           className={`flex items-start gap-3 p-3 rounded-xl border transition-all duration-200 ${
-                            isDone ? "bg-slate-50 border-slate-100" : "bg-white border-slate-200 hover:border-indigo-200"
+                            isDone ? "bg-ink-50 border-ink-100" : "bg-white border-ink-200 hover:border-brand-200"
                           }`}
                         >
                           <button
@@ -388,7 +383,7 @@ export default function CheckInPage({ params }: CheckInPageProps) {
                               isToggling ? "opacity-50 cursor-wait" : "cursor-pointer"
                             } ${isDone
                               ? "bg-emerald-500 border-emerald-500 text-white focus:ring-emerald-400"
-                              : "border-slate-300 hover:border-indigo-400 focus:ring-indigo-400"
+                              : "border-ink-300 hover:border-brand-400 focus:ring-brand-400"
                             }`}
                           >
                             {isToggling ? (
@@ -402,12 +397,12 @@ export default function CheckInPage({ params }: CheckInPageProps) {
 
                           <div className="flex-1 min-w-0">
                             <p className={`text-sm leading-snug transition-all duration-200 ${
-                              isDone ? "line-through text-slate-400" : "text-slate-700 font-medium"
+                              isDone ? "line-through text-ink-400" : "text-ink-700 font-medium"
                             }`}>
                               {item.task}
                             </p>
                             {item.due_date && (
-                              <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-1">
+                              <p className="text-xs text-ink-400 mt-0.5 flex items-center gap-1">
                                 <Clock size={10} />
                                 {new Date(item.due_date).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
                               </p>
@@ -421,7 +416,7 @@ export default function CheckInPage({ params }: CheckInPageProps) {
                               isToggling ? "opacity-50 cursor-wait" : "cursor-pointer"
                             } ${isDone
                               ? "bg-emerald-50 text-emerald-600 border-emerald-200"
-                              : "bg-slate-50 text-slate-500 border-slate-200 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-200"
+                              : "bg-ink-50 text-ink-500 border-ink-200 hover:bg-brand-50 hover:text-brand-600 hover:border-brand-200"
                             }`}
                           >
                             {isDone ? "✓ Selesai" : "Open"}
@@ -439,7 +434,7 @@ export default function CheckInPage({ params }: CheckInPageProps) {
         )}
       </main>
 
-      <footer className="py-5 text-center text-[11px] text-slate-400 border-t border-slate-100 bg-white">
+      <footer className="py-5 text-center text-[11px] text-ink-400 border-t border-ink-100 bg-white">
         © {new Date().getFullYear()} Kioku Platform
       </footer>
     </div>

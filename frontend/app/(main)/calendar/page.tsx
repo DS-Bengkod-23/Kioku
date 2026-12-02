@@ -10,7 +10,7 @@ import { getGoogleCalendarConnectUrl } from "@/lib/api";
 import type { MeetingListItem, MeetingStatus } from "@/types";
 
 const STATUS_DOT: Record<MeetingStatus, string> = {
-  scheduled: "bg-indigo-500",
+  scheduled: "bg-brand-500",
   completed: "bg-emerald-600",
   cancelled: "bg-red-400",
 };
@@ -88,28 +88,28 @@ export default function CalendarPage() {
   const handleNextMonth = () => setCurrentMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1));
 
   return (
-    <div className="w-full min-h-screen bg-slate-50 text-slate-900 font-sans pb-16">
-      <main className="max-w-7xl mx-auto px-6 pt-8 space-y-8">
+    <div className="w-full min-h-screen bg-ink-50 text-ink-900 font-sans pb-16">
+      <main className="max-w-7xl mx-auto px-6 pt-6 space-y-6">
         {/* HERO */}
-        <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 animate-in fade-in-0 slide-in-from-bottom-3 duration-300">
+        <div className="bg-white border border-ink-200 shadow-sm rounded-2xl p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 animate-in fade-in-0 slide-in-from-bottom-3 duration-300">
           <div>
-            <h1 className="font-display text-2xl font-bold text-slate-900 flex items-center gap-2.5">
-              <CalendarIcon className="text-indigo-600" size={24} /> Kalender Rapat
+            <h1 className="font-display text-2xl font-bold text-ink-900 flex items-center gap-2.5">
+              <CalendarIcon className="text-brand-600" size={24} /> Kalender Rapat
             </h1>
-            <p className="text-slate-500 text-sm mt-1">Lihat jadwal rapat kamu dalam tampilan bulanan.</p>
+            <p className="text-ink-500 text-sm mt-1">Lihat jadwal rapat kamu dalam tampilan bulanan.</p>
           </div>
 
           <div className="flex items-center gap-3">
             <button
               onClick={handlePrevMonth}
-              className="p-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-900 transition shadow-sm"
+              className="p-2 rounded-xl bg-white border border-ink-200 text-ink-500 hover:text-ink-900 transition shadow-sm"
             >
               <ChevronLeft size={16} />
             </button>
-            <span className="font-display text-sm font-bold text-slate-900 w-32 text-center capitalize">{monthLabel}</span>
+            <span className="font-display text-sm font-bold text-ink-900 w-32 text-center capitalize">{monthLabel}</span>
             <button
               onClick={handleNextMonth}
-              className="p-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-900 transition shadow-sm"
+              className="p-2 rounded-xl bg-white border border-ink-200 text-ink-500 hover:text-ink-900 transition shadow-sm"
             >
               <ChevronRight size={16} />
             </button>
@@ -118,19 +118,19 @@ export default function CalendarPage() {
 
         {/* Banner ajakan hubungkan Google Calendar — cuma muncul kalau belum connect */}
         {showConnectCalendarBanner && (
-          <div className="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 md:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in-0 slide-in-from-bottom-2 duration-300">
+          <div className="bg-brand-50 border border-brand-100 rounded-2xl p-4 md:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in-0 slide-in-from-bottom-2 duration-300">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-white text-indigo-600 shrink-0">
+              <div className="p-2.5 rounded-xl bg-white text-brand-600 shrink-0">
                 <CalendarCheck size={18} />
               </div>
               <div>
-                <p className="text-sm font-bold text-slate-900">Rapatmu belum otomatis masuk ke Google Calendar</p>
-                <p className="text-xs text-slate-500 mt-0.5">Hubungkan sekali, semua rapat berikutnya otomatis tersinkron.</p>
+                <p className="text-sm font-bold text-ink-900">Rapatmu belum otomatis masuk ke Google Calendar</p>
+                <p className="text-xs text-ink-500 mt-0.5">Hubungkan sekali, semua rapat berikutnya otomatis tersinkron.</p>
               </div>
             </div>
             <button
               onClick={() => { window.location.href = getGoogleCalendarConnectUrl(); }}
-              className="shrink-0 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm"
+              className="shrink-0 px-4 py-2 rounded-xl text-xs font-bold bg-brand-900 text-white hover:bg-brand-800 transition shadow-sm"
             >
               Hubungkan
             </button>
@@ -140,10 +140,10 @@ export default function CalendarPage() {
         {/* GRID + SELECTED DAY LIST */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-in fade-in-0 slide-in-from-bottom-2 duration-300">
           {/* CALENDAR GRID */}
-          <div className="lg:col-span-2 bg-white border border-slate-200 shadow-sm rounded-2xl p-4">
+          <div className="lg:col-span-2 bg-white border border-ink-200 shadow-sm rounded-2xl p-4">
             <div className="grid grid-cols-7 gap-1 mb-1">
               {dayHeaders.map((label) => (
-                <div key={label} className="text-center text-[10px] font-bold text-slate-400 uppercase py-1.5">
+                <div key={label} className="text-center text-[10px] font-bold text-ink-400 uppercase py-1.5">
                   {label}
                 </div>
               ))}
@@ -161,10 +161,10 @@ export default function CalendarPage() {
                     onClick={() => setSelectedDate(d)}
                     className={cn(
                       "h-11 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition",
-                      !inMonth && "text-slate-300",
-                      inMonth && !isSelected && "text-slate-700 hover:bg-slate-50",
-                      isSelected && "bg-indigo-600 text-white",
-                      isToday && !isSelected && "ring-1 ring-indigo-400 text-indigo-700"
+                      !inMonth && "text-ink-300",
+                      inMonth && !isSelected && "text-ink-700 hover:bg-ink-50",
+                      isSelected && "bg-brand-600 text-white",
+                      isToday && !isSelected && "ring-1 ring-brand-400 text-brand-700"
                     )}
                   >
                     <span>{d.getDate()}</span>
@@ -188,15 +188,15 @@ export default function CalendarPage() {
           </div>
 
           {/* SELECTED DAY MEETING LIST */}
-          <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-4">
-            <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-3">
+          <div className="bg-white border border-ink-200 shadow-sm rounded-2xl p-4">
+            <h2 className="text-xs font-bold text-ink-500 uppercase tracking-wide mb-3">
               {selectedDate.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
             </h2>
 
             {isLoading ? (
               <div className="space-y-2">
                 {[...Array(2)].map((_, i) => (
-                  <div key={i} className="h-14 rounded-xl bg-slate-100 animate-pulse" />
+                  <div key={i} className="h-14 rounded-xl bg-ink-100 animate-pulse" />
                 ))}
               </div>
             ) : isError ? (
@@ -207,10 +207,10 @@ export default function CalendarPage() {
                   <Link
                     key={m.id}
                     href={`/meetings/${m.id}`}
-                    className="block border border-slate-200 rounded-xl p-2.5 hover:border-indigo-300 hover:bg-indigo-50/30 transition"
+                    className="block border border-ink-200 rounded-xl p-2.5 hover:border-brand-300 hover:bg-brand-50/30 transition"
                   >
-                    <p className="text-sm font-bold text-slate-900 line-clamp-1">{m.title}</p>
-                    <div className="flex items-center gap-3 mt-1.5 text-[11px] text-slate-500">
+                    <p className="text-sm font-bold text-ink-900 line-clamp-1">{m.title}</p>
+                    <div className="flex items-center gap-3 mt-1.5 text-[11px] text-ink-500">
                       <span className="flex items-center gap-1">
                         <Clock size={11} />
                         {new Date(m.scheduled_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}
@@ -225,7 +225,7 @@ export default function CalendarPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-slate-400 text-xs italic py-6 text-center">Tidak ada rapat di tanggal ini.</p>
+              <p className="text-ink-400 text-xs italic py-6 text-center">Tidak ada rapat di tanggal ini.</p>
             )}
           </div>
         </div>

@@ -8,6 +8,7 @@ import { logoutUser } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import ReminderBell from "@/components/ReminderBell";
 import ProfileSetupModal from "@/components/ProfileSetupModal";
+import KiokuLogo from "@/components/brand/KiokuLogo";
 import { useProfile } from "@/hooks/useProfile";
 
 const PROFILE_SETUP_PROMPTED_KEY = "profile_setup_prompted";
@@ -77,27 +78,24 @@ export default function MainDashboardLayout({
     }, []);
 
     return (
-        <div className="w-full min-h-screen flex flex-col bg-slate-50 overflow-x-hidden">
-            <header className="w-full border-b border-slate-200 bg-white sticky top-0 z-50">
-                <div className="max-w-7xl mx-auto px-6 h-16 grid grid-cols-3 items-center">
+        <div className="w-full min-h-screen flex flex-col bg-ink-50 overflow-x-hidden">
+            <header className="w-full border-b border-ink-200 bg-white sticky top-0 z-50">
+                <div className="max-w-7xl mx-auto px-6 h-14 grid grid-cols-3 items-center">
 
                     {/* Logo */}
-                    <div className="flex items-center justify-start gap-2.5">
-                        <div className="h-8 w-8 rounded-lg bg-indigo-600 flex items-center justify-center rotate-3">
-                            <Video size={15} className="text-white" />
-                        </div>
-                        <span className="font-display font-bold text-lg tracking-tight text-slate-900">Kioku</span>
-                    </div>
+                    <Link href="/" className="flex items-center justify-start" aria-label="Kioku — ke halaman utama">
+                        <KiokuLogo />
+                    </Link>
 
                     {/* Navigasi */}
                     <nav className="hidden md:flex items-center justify-center gap-1 text-sm font-medium">
                         <Link
                             href="/meetings"
                             className={cn(
-                                "flex items-center gap-2 px-4 py-2 rounded-lg border-b-2 transition-all",
+                                "flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors",
                                 isActive("/meetings")
-                                    ? "text-indigo-700 font-bold border-indigo-600"
-                                    : "text-slate-400 hover:text-slate-700 border-transparent"
+                                    ? "bg-brand-50 text-brand-900 font-semibold"
+                                    : "text-ink-500 hover:text-ink-900 hover:bg-ink-100"
                             )}
                         >
                             <Video size={15} /> Rapat
@@ -105,10 +103,10 @@ export default function MainDashboardLayout({
                         <Link
                             href="/calendar"
                             className={cn(
-                                "flex items-center gap-2 px-4 py-2 rounded-lg border-b-2 transition-all",
+                                "flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors",
                                 isActive("/calendar")
-                                    ? "text-indigo-700 font-bold border-indigo-600"
-                                    : "text-slate-400 hover:text-slate-700 border-transparent"
+                                    ? "bg-brand-50 text-brand-900 font-semibold"
+                                    : "text-ink-500 hover:text-ink-900 hover:bg-ink-100"
                             )}
                         >
                             <Calendar size={15} /> Kalender
@@ -116,10 +114,10 @@ export default function MainDashboardLayout({
                         <Link
                             href="/action-items"
                             className={cn(
-                                "flex items-center gap-2 px-4 py-2 rounded-lg border-b-2 transition-all",
+                                "flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors",
                                 isActive("/action-items")
-                                    ? "text-indigo-700 font-bold border-indigo-600"
-                                    : "text-slate-400 hover:text-slate-700 border-transparent"
+                                    ? "bg-brand-50 text-brand-900 font-semibold"
+                                    : "text-ink-500 hover:text-ink-900 hover:bg-ink-100"
                             )}
                         >
                             <CheckSquare size={15} /> Tugas Saya
@@ -129,10 +127,10 @@ export default function MainDashboardLayout({
                             <Link
                                 href="/admin"
                                 className={cn(
-                                    "flex items-center gap-2 px-4 py-2 rounded-lg border-b-2 transition-all",
+                                    "flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors",
                                     isActive("/admin")
-                                        ? "text-indigo-700 font-bold border-indigo-600"
-                                        : "text-slate-400 hover:text-slate-700 border-transparent"
+                                        ? "bg-brand-50 text-brand-900 font-semibold"
+                                        : "text-ink-500 hover:text-ink-900 hover:bg-ink-100"
                                 )}
                             >
                                 <ShieldCheck size={15} /> Admin
@@ -145,24 +143,24 @@ export default function MainDashboardLayout({
                         <ReminderBell />
                         <button
                             onClick={() => setIsOpen(!isOpen)}
-                            className="flex items-center gap-2.5 bg-slate-50 border border-slate-200 hover:border-indigo-300 px-3 py-1.5 rounded-full transition-all cursor-pointer"
+                            className="flex items-center gap-2.5 bg-ink-50 border border-ink-200 hover:border-brand-300 px-3 py-1.5 rounded-full transition-all cursor-pointer"
                         >
-                            <div className="h-6 w-6 rounded-full bg-indigo-600 text-[10px] font-bold flex items-center justify-center text-white">
+                            <div className="h-6 w-6 rounded-full bg-brand-600 text-[10px] font-bold flex items-center justify-center text-white">
                                 {getInitials(profileName)}
                             </div>
-                            <span className="text-xs font-semibold text-slate-700 hidden sm:inline">{profileName}</span>
+                            <span className="text-xs font-semibold text-ink-700 hidden sm:inline">{profileName}</span>
                         </button>
 
                         {isOpen && (
-                            <div className="absolute top-full right-0 mt-2 w-44 bg-white border border-slate-200 rounded-xl shadow-xl shadow-slate-200/60 overflow-hidden animate-in fade-in zoom-in duration-150">
+                            <div className="absolute top-full right-0 mt-2 w-44 bg-white border border-ink-200 rounded-xl shadow-xl shadow-ink-200/60 overflow-hidden animate-in fade-in zoom-in duration-150">
                                 <Link
                                     href="/profile"
                                     onClick={() => setIsOpen(false)}
-                                    className="flex items-center gap-3 px-4 py-3 text-xs text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition"
+                                    className="flex items-center gap-3 px-4 py-3 text-xs text-ink-600 hover:bg-ink-50 hover:text-ink-900 transition"
                                 >
                                     <User size={14} /> Personal Info
                                 </Link>
-                                <div className="mx-3 border-t border-slate-100" />
+                                <div className="mx-3 border-t border-ink-100" />
                                 <button
                                     onClick={() => logoutUser()}
                                     className="flex items-center gap-3 px-4 py-3 text-xs text-rose-500 hover:bg-rose-50 w-full transition"
