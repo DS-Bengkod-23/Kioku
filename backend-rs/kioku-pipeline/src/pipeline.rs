@@ -1,11 +1,13 @@
 //! Satu percobaan memproses satu rekaman, langkah demi langkah seperti
 //! backend/app/tasks/process_recording.py + ml/transcribe.py + ml/extract.py
-//! + notulen_service.save_ai_results. Pesan error disusun sama dengan Python.
+//! + notulen_service.save_ai_results. Awalan pesan error disusun sama dengan Python
+//! (ekor dari library — error SDK, parser JSON, Pydantic — tidak ditiru persis).
 
 use crate::config::Config;
 use crate::db::{self, ActionItemRow, Job, Results};
 use crate::duration::audio_duration;
 use crate::errors::{py_prefix, ErrorKind, PipelineError};
+use crate::guards::Cleanup;
 use crate::gemini::{file_part, http_kind, text_part, CallError, FileInfo, Gemini, Generated};
 use crate::pycompat::{fromisoformat, normalize_newlines, py_format, py_strip, round2, FormatError};
 use crate::storage::{temp_path_for, Storage};
@@ -14,11 +16,10 @@ use sqlx::PgPool;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+use tokio_util::task::TaskTracker;
 use uuid::Uuid;
 
 const SUPPORTED: [&str; 7] = [".mp3", ".mp4", ".wav", ".m4a", ".flac", ".ogg", ".webm"];
-const PROCESSING_WAIT_LIMIT_SECS: u64 = 120;
-const PROCESSING_POLL_SECS: u64 = 2;
 
 pub struct Prompts {
     pub transcribe: String,
@@ -43,6 +44,8 @@ pub struct Ctx {
     pub storage: Storage,
     pub gemini: Gemini,
     pub prompts: Prompts,
+    /// Pembersihan latar yang ditinggalkan percobaan yang dibatalkan (lihat `guards::Cleanup`).
+    pub cleanup: TaskTracker,
 }
 
 /// Menghapus file sementara saat keluar dari scope — juga kalau percobaan dibatalkan timeout.
@@ -119,25 +122,34 @@ fn stt_error(e: CallError) -> PipelineError {
 async fn gemini_transcribe_raw(ctx: &Ctx, audio: &Path) -> Result<String, PipelineError> {
     let timeout = ctx.cfg.transcribe_timeout;
     let file: FileInfo = ctx.gemini.upload_file(audio, mime_for(audio), timeout).await.map_err(stt_error)?;
-    // finally: file Gemini selalu dihapus setelah upload berhasil, apa pun hasilnya.
-    let outcome = transcribe_uploaded(ctx, file.clone(), timeout).await;
-    if let Err(e) = ctx.gemini.delete_file(&file.name, timeout).await {
-        tracing::warn!(file = %file.name, error = %e.text(), "Gagal menghapus file Gemini setelah transcribe");
-    }
+    // finally: file Gemini selalu dihapus setelah upload berhasil, apa pun hasilnya. Lewat
+    // Cleanup supaya tetap terhapus walau percobaan dibatalkan (batas waktu, worker
+    // berhenti) atau panik sebelum sampai ke baris `run()`.
+    let delete = {
+        let (gemini, name) = (ctx.gemini.clone(), file.name.clone());
+        async move {
+            if let Err(e) = gemini.delete_file(&name, timeout).await {
+                tracing::warn!(file = %name, error = %e.text(), "Gagal menghapus file Gemini setelah transcribe");
+            }
+        }
+    };
+    let delete = Cleanup::new(&ctx.cleanup, delete);
+    let outcome = transcribe_uploaded(ctx, file, timeout).await;
+    delete.run().await;
     outcome
 }
 
 async fn transcribe_uploaded(ctx: &Ctx, mut file: FileInfo, timeout: Duration) -> Result<String, PipelineError> {
-    let mut waited = 0;
+    let mut waited = Duration::ZERO;
     while file.state == "PROCESSING" {
-        if waited >= PROCESSING_WAIT_LIMIT_SECS {
+        if waited >= ctx.cfg.file_processing_timeout {
             return Err(PipelineError::new(
                 ErrorKind::ProviderFailed,
                 "Gemini STT gagal: Timeout menunggu file selesai diproses Gemini",
             ));
         }
-        tokio::time::sleep(Duration::from_secs(PROCESSING_POLL_SECS)).await;
-        waited += PROCESSING_POLL_SECS;
+        tokio::time::sleep(ctx.cfg.file_poll_interval).await;
+        waited += ctx.cfg.file_poll_interval;
         file = ctx.gemini.get_file(&file.name, timeout).await.map_err(stt_error)?;
     }
     if file.state == "FAILED" {
@@ -171,28 +183,33 @@ fn speaker_texts(raw: &Value) -> Result<Vec<(String, String)>, PipelineError> {
         Value::Object(_) | Value::String(_) => return Err(bad("'str' object has no attribute 'get'")),
         other => return Err(bad(format!("'{}' object is not iterable", py_type(other)))),
     };
-    let mut out = Vec::new();
+    // Langkah 1 (list comprehension): `(seg.get("speaker") or "SPEAKER_00", seg.get("text", "").strip())`.
+    let mut pairs: Vec<(Value, String)> = Vec::with_capacity(items.len());
     for seg in &items {
         let Value::Object(obj) = seg else {
             return Err(bad(format!("'{}' object has no attribute 'get'", py_type(seg))));
         };
         let speaker = match obj.get("speaker") {
-            Some(v) if py_truthy(v) => match v {
-                Value::String(s) => s.clone(),
-                _ => return Err(bad("1 validation error for TranscriptSegment\nspeaker\n  Input should be a valid string")),
-            },
-            _ => "SPEAKER_00".to_string(),
+            Some(v) if py_truthy(v) => v.clone(),
+            _ => Value::String("SPEAKER_00".into()),
         };
         let text = match obj.get("text") {
             None => String::new(),
             Some(Value::String(s)) => py_strip(s).to_string(),
             Some(other) => return Err(bad(format!("'{}' object has no attribute 'strip'", py_type(other)))),
         };
-        if !text.is_empty() {
-            out.push((speaker, text));
-        }
+        pairs.push((speaker, text));
     }
-    Ok(out)
+    // Langkah 2: buang text kosong. Langkah 3: TranscriptSegment memvalidasi speaker
+    // hanya untuk segmen yang tersisa.
+    pairs
+        .into_iter()
+        .filter(|(_, text)| !text.is_empty())
+        .map(|(speaker, text)| match speaker {
+            Value::String(s) => Ok((s, text)),
+            _ => Err(bad("1 validation error for TranscriptSegment\nspeaker\n  Input should be a valid string")),
+        })
+        .collect()
 }
 
 /// Timestamp sintetis: proporsional jumlah karakter, minimal 0,5 dtk, `round(x, 2)` Python.
@@ -458,6 +475,21 @@ mod tests {
             speaker_texts(&raw).unwrap(),
             vec![("SPEAKER_00".to_string(), "a".to_string()), ("SPEAKER_00".to_string(), "b".to_string())]
         );
+    }
+
+    #[test]
+    fn non_string_speaker_on_blank_text_is_dropped_before_validation() {
+        // Python membuang segmen bertext kosong dulu; TranscriptSegment (validasi speaker)
+        // hanya dibuat untuk segmen yang tersisa.
+        let raw = json!([{"speaker": 1, "text": "  "}, {"speaker": "SPEAKER_00", "text": "halo"}]);
+        assert_eq!(speaker_texts(&raw).unwrap(), vec![("SPEAKER_00".to_string(), "halo".to_string())]);
+    }
+
+    #[test]
+    fn non_string_speaker_on_kept_text_is_rejected() {
+        let raw = json!([{"speaker": 1, "text": "halo"}]);
+        let err = speaker_texts(&raw).unwrap_err();
+        assert!(err.message.starts_with("1 validation error for TranscriptSegment"), "{}", err.message);
     }
 
     #[test]

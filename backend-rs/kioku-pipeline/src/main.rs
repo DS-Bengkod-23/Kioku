@@ -10,6 +10,7 @@ mod db;
 mod duration;
 mod errors;
 mod gemini;
+mod guards;
 mod pipeline;
 mod pycompat;
 mod storage;
@@ -21,8 +22,11 @@ use pipeline::{Ctx, Prompts};
 use sqlx::postgres::PgPoolOptions;
 use std::sync::Arc;
 use std::time::Duration;
+use guards::Heartbeat;
 use tokio::sync::Semaphore;
+use tokio::task::JoinSet;
 use tokio_util::sync::CancellationToken;
+use tokio_util::task::TaskTracker;
 
 /// Berhenti saat SIGTERM (`docker stop`) atau SIGINT (Ctrl+C). Tanpa SIGTERM, Docker
 /// menunggu 10 dtk lalu mematikan paksa (exit 137) setiap restart.
@@ -64,11 +68,18 @@ async fn main() -> Result<()> {
         prompts: Prompts::load(&cfg.prompts_dir)?,
         pool,
         cfg,
+        cleanup: TaskTracker::new(),
     });
     tracing::info!(max_concurrent = ctx.cfg.max_concurrent, "worker Rust siap memproses rekaman");
 
     let slots = Arc::new(Semaphore::new(ctx.cfg.max_concurrent));
+    let mut jobs = JoinSet::new();
     loop {
+        while let Some(done) = jobs.try_join_next() {
+            if let Err(e) = done {
+                tracing::error!(error = %e, "tugas pemrosesan rekaman berhenti tidak normal (panik?)");
+            }
+        }
         let permit = tokio::select! {
             p = slots.clone().acquire_owned() => p?,
             _ = stop.cancelled() => break,
@@ -76,7 +87,7 @@ async fn main() -> Result<()> {
         match db::claim(&ctx.pool, ctx.cfg.lease_seconds).await {
             Ok(Some(job)) => {
                 let ctx = ctx.clone();
-                tokio::spawn(async move {
+                jobs.spawn(async move {
                     handle(&ctx, job).await;
                     drop(permit);
                 });
@@ -96,6 +107,11 @@ async fn main() -> Result<()> {
         }
     }
     tracing::info!("berhenti; rekaman yang sedang diproses akan diambil ulang setelah kuncinya habis");
+    // Batalkan percobaan yang sedang jalan, lalu tunggu pembersihan yang mereka tinggalkan
+    // (mis. menghapus file audio di Gemini) sebelum proses keluar.
+    jobs.shutdown().await;
+    ctx.cleanup.close();
+    ctx.cleanup.wait().await;
     Ok(())
 }
 
@@ -107,11 +123,12 @@ async fn handle(ctx: &Ctx, job: db::Job) {
         let pool = ctx.pool.clone();
         let lease = ctx.cfg.lease_seconds;
         let every = Duration::from_secs((lease / 3).max(1) as u64);
-        tokio::spawn(async move {
-            loop {
-                tokio::time::sleep(every).await;
-                if let Err(e) = db::extend_lease(&pool, id, lease).await {
-                    tracing::warn!(recording = %id, error = %e, "gagal memperpanjang kunci");
+        let job = job.clone();
+        Heartbeat::spawn(every, move || {
+            let (pool, job) = (pool.clone(), job.clone());
+            async move {
+                if let Err(e) = db::extend_lease(&pool, &job, lease).await {
+                    tracing::warn!(recording = %job.recording_id, error = %e, "gagal memperpanjang kunci");
                 }
             }
         })
@@ -134,12 +151,12 @@ async fn handle(ctx: &Ctx, job: db::Job) {
             )),
         }
     };
-    heartbeat.abort();
+    drop(heartbeat);
 
     let result = match outcome {
         Ok(()) => {
             tracing::info!(recording = %id, "rekaman selesai diproses");
-            db::release(&ctx.pool, id).await
+            db::release(&ctx.pool, &job).await
         }
         Err(err) => {
             // Python: is_final_attempt = permanen ATAU retries >= max_retries (retries = attempt − 1)
@@ -147,9 +164,9 @@ async fn handle(ctx: &Ctx, job: db::Job) {
             let final_attempt = ctx.cfg.llm_provider != "gemini" || is_permanent(&err.kind) || attempt > ctx.cfg.max_retries;
             tracing::error!(recording = %id, attempt, final_attempt, error = %err.message, "pemrosesan rekaman gagal");
             if final_attempt {
-                db::mark_failed(&ctx.pool, id, &err.message).await
+                db::mark_failed(&ctx.pool, &job, &err.message).await
             } else {
-                db::schedule_retry(&ctx.pool, id, ctx.cfg.retry_delay(attempt).as_secs()).await
+                db::schedule_retry(&ctx.pool, &job, ctx.cfg.retry_delay(attempt).as_secs()).await
             }
         }
     };

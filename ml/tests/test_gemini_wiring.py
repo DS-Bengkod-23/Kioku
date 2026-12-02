@@ -4,6 +4,8 @@ Dua hal ini dibutuhkan rewrite Rust Tahap 1: prompt harus satu sumber (dibaca
 Python dan Rust dari file yang sama), dan alamat API harus bisa diarahkan ke
 server tiruan supaya Python dan Rust diuji terhadap respons yang sama.
 """
+import types
+
 import pytest
 
 from ml import extract, transcribe
@@ -46,6 +48,8 @@ def captured_client_kwargs(monkeypatch):
     monkeypatch.setenv("GEMINI_BASE_URL", "http://mock-gemini:8090/")
     monkeypatch.setenv("LLM_TRANSCRIBE_TIMEOUT_SECONDS", "300")
     monkeypatch.setenv("LLM_EXTRACT_TIMEOUT_SECONDS", "120")
+    monkeypatch.setenv("GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS", "120")
+    monkeypatch.setenv("GEMINI_FILE_POLL_INTERVAL_SECONDS", "2")
     return captured
 
 
@@ -65,3 +69,41 @@ def test_extract_client_uses_gemini_base_url(captured_client_kwargs):
         extract._complete_gemini("prompt")
 
     assert captured_client_kwargs["http_options"].base_url == "http://mock-gemini:8090/"
+
+
+class _AlwaysProcessingClient:
+    """Client Gemini palsu: file yang diupload tidak pernah keluar dari PROCESSING."""
+
+    def __init__(self, **kwargs):
+        processing = types.SimpleNamespace(name="files/abc", state=types.SimpleNamespace(name="PROCESSING"))
+        self.files = types.SimpleNamespace(
+            upload=lambda **kw: processing,
+            get=lambda **kw: processing,
+            delete=lambda **kw: None,
+        )
+
+
+def test_file_processing_wait_follows_env(captured_client_kwargs, monkeypatch, tmp_path):
+    # Batas tunggu & jeda cek file Gemini dari .env, bukan angka tetap di kode.
+    monkeypatch.setattr(transcribe.genai, "Client", _AlwaysProcessingClient)
+    monkeypatch.setenv("GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS", "10")
+    monkeypatch.setenv("GEMINI_FILE_POLL_INTERVAL_SECONDS", "5")
+    sleeps = []
+    monkeypatch.setattr(transcribe.time, "sleep", sleeps.append)
+    audio = tmp_path / "a.m4a"
+    audio.write_bytes(b"x")
+
+    with pytest.raises(RuntimeError, match="Timeout menunggu file selesai diproses Gemini"):
+        transcribe._transcribe_gemini(str(audio))
+
+    assert sleeps == [5, 5]
+
+
+@pytest.mark.parametrize("missing", ["GEMINI_BASE_URL", "LLM_EXTRACT_TIMEOUT_SECONDS"])
+def test_extract_missing_setting_is_reported_as_config_error(captured_client_kwargs, monkeypatch, missing):
+    # .env lama (dibaca ml/evaluation/evaluate.py) tanpa setting baru: pesannya harus
+    # menunjuk setting yang kurang, bukan dibungkus jadi "Gemini tidak bisa diakses".
+    monkeypatch.delenv(missing)
+
+    with pytest.raises(RuntimeError, match=f"^{missing} tidak ditemukan di environment"):
+        extract._complete_gemini("prompt")

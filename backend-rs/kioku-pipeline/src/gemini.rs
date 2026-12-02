@@ -18,6 +18,7 @@ const API_VERSION: &str = "v1";
 const CHUNK_SIZE: usize = 8 * 1024 * 1024;
 const UPLOAD_STATUS_RETRIES: u32 = 3;
 
+#[derive(Clone)]
 pub struct Gemini {
     http: reqwest::Client,
     base: String,
@@ -38,7 +39,8 @@ pub struct FileInfo {
 /// dengan awalan Python yang berbeda.
 #[derive(Debug)]
 pub enum CallError {
-    /// HTTP error: `"{code} {status}. {body}"` seperti `str(APIError)` SDK.
+    /// HTTP error: `"{code} {status}. {body}"`. Awalannya sama dengan `str(APIError)` SDK;
+    /// body ditulis mentah (JSON), bukan repr dict Python seperti SDK.
     Http { code: u16, text: String },
     Network(String),
     Protocol(String),

@@ -60,15 +60,15 @@ def _complete_gemini(prompt: str) -> str:
         raise RuntimeError("GEMINI_API_KEY tidak ditemukan di environment")
 
     model_name = require_env("GEMINI_MODEL")
+    # Dibaca di luar try: setting yang kosong adalah salah konfigurasi, bukan
+    # "Gemini tidak bisa diakses" (yang di worker berarti dicoba ulang).
+    http_options = genai_types.HttpOptions(
+        base_url=require_env("GEMINI_BASE_URL"),
+        timeout=_llm_timeout_seconds() * 1000,
+    )
 
     try:
-        client = genai.Client(
-            api_key=api_key,
-            http_options=genai_types.HttpOptions(
-                base_url=require_env("GEMINI_BASE_URL"),
-                timeout=_llm_timeout_seconds() * 1000,
-            ),
-        )
+        client = genai.Client(api_key=api_key, http_options=http_options)
         response = client.models.generate_content(
             model=model_name,
             contents=prompt,

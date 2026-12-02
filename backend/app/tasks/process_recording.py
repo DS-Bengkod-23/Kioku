@@ -25,6 +25,8 @@ _ML_ENV_KEYS = (
     "GEMINI_API_KEY",
     "GEMINI_MODEL",
     "GEMINI_BASE_URL",
+    "GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS",
+    "GEMINI_FILE_POLL_INTERVAL_SECONDS",
     "OPENAI_API_KEY",
     "OPENAI_TRANSCRIBE_MODEL",
     "OPENAI_MODEL",
@@ -77,11 +79,20 @@ def process_recording_task(self, recording_id: str, meeting_id: str):
     tmp_path = None
 
     try:
+        # FOR UPDATE: baris dikunci sampai _set_step pertama commit. Worker Rust mengambil
+        # rekaman `queued` dengan FOR UPDATE SKIP LOCKED, jadi cek kepemilikan di bawah dan
+        # perpindahan ke `transcribing` terjadi atomik terhadap klaim worker Rust.
         recording = db.query(Recording).filter(
             Recording.id == uuid.UUID(recording_id)
-        ).first()
+        ).with_for_update().first()
         if not recording:
             logger.error("Recording %s not found", recording_id)
+            return
+        # Saklar PIPELINE_ENGINE dibalik python→rust selagi task ini masih antre di Redis:
+        # worker Rust sudah mengambil rekaman ini (pipeline_attempts > 0), jangan diproses dua kali.
+        if recording.pipeline_attempts > 0:
+            db.rollback()
+            logger.warning("Recording %s sudah diambil worker Rust; task Celery dilewati", recording_id)
             return
 
         # ml/ tidak boleh meng-import backend (lihat ml/env.py), jadi settings-nya

@@ -6,14 +6,14 @@ mengulang rumus implementasinya.
 """
 import json
 import re
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import pytest
 from sqlalchemy import select
 
 from app.models.action_item import ActionItem, ActionItemSource
-from app.models.meeting import Meeting, MeetingStatus
+from app.models.meeting import Meeting, MeetingStatus, NotulenStatus
 from app.models.notulen_version import NotulenVersion, NotulenVersionKind
 from app.models.participant import MeetingParticipant
 from app.models.recording import ProcessingStatus, Recording
@@ -166,6 +166,24 @@ def test_happy_path_stores_draft_notulen_exactly(db, mock, engine):
     assert len(mock.requests("delete_file")) == 1
 
 
+@pytest.mark.parametrize("previous_status", [None, NotulenStatus.published])
+def test_completed_recording_leaves_notulen_as_unedited_draft(db, mock, engine, previous_status):
+    # save_ai_results menandai notulen sebagai draft (tanpa ini organizer dapat 404 saat
+    # publish), juga saat notulen lama sudah pernah dipublikasikan lalu diproses ulang.
+    meeting = seed_meeting(db, MEMBERS)
+    meeting.notulen_status = previous_status
+    meeting.notulen_edited_at = datetime.now(timezone.utc) if previous_status else None
+    db.commit()
+    mock.reset({"generate": happy_generate()})
+    rec = seed_recording(db, meeting, "rapat.wav", wav_bytes(2.0))
+
+    run_engine(engine, rec)
+
+    assert _reload(db, Recording, rec.id).processing_status == ProcessingStatus.completed
+    meeting = _reload(db, Meeting, meeting.id)
+    assert (meeting.notulen_status, meeting.notulen_edited_at) == (NotulenStatus.draft, None)
+
+
 def test_file_still_processing_is_polled_until_active(db, mock, engine):
     meeting = seed_meeting(db, MEMBERS)
     mock.reset({"upload_state": "PROCESSING", "get_states": ["PROCESSING", "ACTIVE"], "generate": happy_generate()})
@@ -187,6 +205,22 @@ def test_action_items_as_top_level_list_is_accepted(db, mock, engine):
     assert _reload(db, Recording, rec.id).processing_status == ProcessingStatus.completed
     tasks = [i.task for i in db.scalars(select(ActionItem).where(ActionItem.meeting_id == meeting.id))]
     assert tasks == ["Kirim laporan keuangan"]
+
+
+def test_non_string_speaker_on_blank_text_is_dropped(db, mock, engine):
+    # Python membuang segmen bertext kosong SEBELUM speaker divalidasi TranscriptSegment,
+    # jadi speaker bukan-string di segmen kosong tidak menggagalkan rekaman.
+    meeting = seed_meeting(db, MEMBERS)
+    raw = [{"speaker": 1, "text": "  "}, {"speaker": "SPEAKER_00", "text": "halo"}]
+    mock.reset({"generate": happy_generate(transcribe=[ok(raw)])})
+    rec = seed_recording(db, meeting, "rapat.wav", wav_bytes(2.0))
+
+    run_engine(engine, rec)
+
+    rec = _reload(db, Recording, rec.id)
+    assert rec.processing_status == ProcessingStatus.completed, rec.error_message
+    (seg,) = db.scalars(select(Transcript).where(Transcript.meeting_id == meeting.id)).one().segments
+    assert (seg["speaker"], seg["text"]) == ("SPEAKER_00", "halo")
 
 
 def test_m4a_duration_comes_from_ffprobe(db, mock, engine):
@@ -307,6 +341,25 @@ def test_rate_limit_429_is_retried_by_rust_but_permanent_in_python(db, mock, eng
     else:
         assert rec.processing_status == ProcessingStatus.completed
         assert len(mock.requests("upload_start")) == 2
+
+
+def test_celery_skips_recording_already_claimed_by_rust(db, mock, engine):
+    # Saklar python→rust saat task Celery masih antre di Redis: worker Rust sudah
+    # mengambil rekamannya (pipeline_attempts > 0), jadi Celery tidak boleh ikut memproses.
+    if engine != "python":
+        pytest.skip("khusus task Celery")
+    meeting = seed_meeting(db, MEMBERS)
+    mock.reset({"generate": happy_generate()})
+    rec = seed_recording(db, meeting, "rapat.wav", wav_bytes(2.0))
+    rec.pipeline_attempts = 1
+    rec.processing_status = ProcessingStatus.transcribing
+    db.commit()
+
+    run_engine(engine, rec)
+
+    rec = _reload(db, Recording, rec.id)
+    assert (rec.processing_status, rec.processing_steps, rec.error_message) == (ProcessingStatus.transcribing, None, None)
+    assert mock.requests() == []
 
 
 # Pesan yang seluruhnya dibentuk kode Kioku (bukan teks library) → Rust wajib sama persis.

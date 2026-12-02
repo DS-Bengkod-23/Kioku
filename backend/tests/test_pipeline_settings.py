@@ -33,6 +33,12 @@ def test_pipeline_worker_defaults():
     assert _default("CELERY_WORKER_CONCURRENCY") == 2
 
 
+def test_gemini_file_processing_wait_defaults():
+    # Dulu angka tetap di ml/transcribe.py (tunggu maks 120 dtk, cek tiap 2 dtk).
+    assert _default("GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS") == 120
+    assert _default("GEMINI_FILE_POLL_INTERVAL_SECONDS") == 2
+
+
 def test_gemini_base_url_defaults_to_official_endpoint():
     assert _default("GEMINI_BASE_URL") == "https://generativelanguage.googleapis.com/"
 

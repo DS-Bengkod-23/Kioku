@@ -74,6 +74,10 @@ class Settings(BaseSettings):
     # Alamat API Gemini. Hanya diubah untuk test (server tiruan parity/mock_gemini);
     # dibaca ml/ Python dan worker Rust supaya keduanya diuji terhadap respons yang sama.
     GEMINI_BASE_URL: str = "https://generativelanguage.googleapis.com/"
+    # File audio yang diupload ke Gemini diproses dulu (state PROCESSING) sebelum bisa
+    # ditranskripsi: tunggu maks sekian detik, dicek ulang tiap POLL_INTERVAL detik.
+    GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS: int = 120
+    GEMINI_FILE_POLL_INTERVAL_SECONDS: int = 2
 
     # OpenAI (dipakai untuk transcribe, summary, dan action item extraction kalau LLM_PROVIDER=openai)
     OPENAI_API_KEY: str = ""

@@ -148,6 +148,8 @@ def _transcribe_gemini(audio_path: str) -> TranscriptResult:
         raise RuntimeError("GEMINI_API_KEY tidak ditemukan di environment")
 
     model_name = require_env("GEMINI_MODEL")
+    processing_timeout = int(require_env("GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS"))
+    poll_interval = int(require_env("GEMINI_FILE_POLL_INTERVAL_SECONDS"))
     client = genai.Client(
         api_key=api_key,
         http_options=types.HttpOptions(
@@ -168,10 +170,10 @@ def _transcribe_gemini(audio_path: str) -> TranscriptResult:
 
         waited = 0
         while audio_file.state.name == "PROCESSING":
-            if waited >= 120:
+            if waited >= processing_timeout:
                 raise RuntimeError("Timeout menunggu file selesai diproses Gemini")
-            time.sleep(2)
-            waited += 2
+            time.sleep(poll_interval)
+            waited += poll_interval
             audio_file = client.files.get(name=audio_file.name)
 
         if audio_file.state.name == "FAILED":
