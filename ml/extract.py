@@ -64,7 +64,10 @@ def _complete_gemini(prompt: str) -> str:
     try:
         client = genai.Client(
             api_key=api_key,
-            http_options=genai_types.HttpOptions(timeout=_llm_timeout_seconds() * 1000),
+            http_options=genai_types.HttpOptions(
+                base_url=require_env("GEMINI_BASE_URL"),
+                timeout=_llm_timeout_seconds() * 1000,
+            ),
         )
         response = client.models.generate_content(
             model=model_name,

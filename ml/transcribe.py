@@ -3,6 +3,8 @@ import logging
 import os
 import subprocess
 import time
+from pathlib import Path
+
 import soundfile as sf
 from openai import OpenAI, BadRequestError, AuthenticationError, PermissionDeniedError, NotFoundError
 from google import genai
@@ -22,6 +24,15 @@ except ImportError:
     from env import require_env
 
 logger = logging.getLogger(__name__)
+
+
+PROMPTS_DIR = Path(__file__).parent / "prompts"
+
+
+def _transcription_prompt() -> str:
+    # Satu sumber dengan worker Rust. read_text menyeragamkan akhir baris CRLF (checkout
+    # Windows) jadi "\n"; worker Rust wajib melakukan hal yang sama.
+    return (PROMPTS_DIR / "transcribe.txt").read_text(encoding="utf-8")
 
 
 def _llm_timeout_seconds() -> int:
@@ -139,7 +150,10 @@ def _transcribe_gemini(audio_path: str) -> TranscriptResult:
     model_name = require_env("GEMINI_MODEL")
     client = genai.Client(
         api_key=api_key,
-        http_options=types.HttpOptions(timeout=_llm_timeout_seconds() * 1000),
+        http_options=types.HttpOptions(
+            base_url=require_env("GEMINI_BASE_URL"),
+            timeout=_llm_timeout_seconds() * 1000,
+        ),
     )
     audio_file = None
 
@@ -167,16 +181,7 @@ def _transcribe_gemini(audio_path: str) -> TranscriptResult:
         # Diarization (label speaker per segmen) diminta langsung ke Gemini lewat
         # prompt ini — tidak lewat pyannote sama sekali kalau LLM_PROVIDER=gemini
         # (lihat diarize(), yang jadi no-op untuk provider ini).
-        prompt = (
-            "Transcribe this meeting recording accurately and completely, in the language spoken. "
-            "Identify each distinct speaker by their voice and label them consistently as "
-            "SPEAKER_00, SPEAKER_01, SPEAKER_02, etc. — the same person must keep the same label "
-            "everywhere they speak in the recording. "
-            "Split the transcript into segments, one segment per continuous utterance by a single speaker, "
-            "in chronological order. "
-            "Return ONLY a JSON array with this exact shape, nothing else:\n"
-            '[{"speaker": "SPEAKER_00", "text": "..."}, {"speaker": "SPEAKER_01", "text": "..."}]'
-        )
+        prompt = _transcription_prompt()
 
         response = client.models.generate_content(
             model=model_name,
