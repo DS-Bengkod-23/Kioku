@@ -1,0 +1,471 @@
+//! Satu percobaan memproses satu rekaman, langkah demi langkah seperti
+//! backend/app/tasks/process_recording.py + ml/transcribe.py + ml/extract.py
+//! + notulen_service.save_ai_results. Pesan error disusun sama dengan Python.
+
+use crate::config::Config;
+use crate::db::{self, ActionItemRow, Job, Results};
+use crate::duration::audio_duration;
+use crate::errors::{py_prefix, ErrorKind, PipelineError};
+use crate::gemini::{file_part, http_kind, text_part, CallError, FileInfo, Gemini, Generated};
+use crate::pycompat::{fromisoformat, normalize_newlines, py_format, py_strip, round2, FormatError};
+use crate::storage::{temp_path_for, Storage};
+use serde_json::{json, Map, Value};
+use sqlx::PgPool;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+use uuid::Uuid;
+
+const SUPPORTED: [&str; 7] = [".mp3", ".mp4", ".wav", ".m4a", ".flac", ".ogg", ".webm"];
+const PROCESSING_WAIT_LIMIT_SECS: u64 = 120;
+const PROCESSING_POLL_SECS: u64 = 2;
+
+pub struct Prompts {
+    pub transcribe: String,
+    pub summary: String,
+    pub action_items: String,
+}
+
+impl Prompts {
+    /// Dibaca seperti `Path.read_text(encoding="utf-8")` Python (CRLF/CR → LF).
+    pub fn load(dir: &str) -> anyhow::Result<Self> {
+        let read = |name: &str| -> anyhow::Result<String> {
+            let raw = std::fs::read_to_string(Path::new(dir).join(name))?;
+            Ok(normalize_newlines(&raw))
+        };
+        Ok(Self { transcribe: read("transcribe.txt")?, summary: read("summary.txt")?, action_items: read("action_items.txt")? })
+    }
+}
+
+pub struct Ctx {
+    pub cfg: Config,
+    pub pool: PgPool,
+    pub storage: Storage,
+    pub gemini: Gemini,
+    pub prompts: Prompts,
+}
+
+/// Menghapus file sementara saat keluar dari scope — juga kalau percobaan dibatalkan timeout.
+struct TempFile(PathBuf);
+
+impl Drop for TempFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+fn mime_for(path: &Path) -> &'static str {
+    match path.extension().and_then(|e| e.to_str()).map(str::to_lowercase).as_deref() {
+        Some("mp3") => "audio/mpeg",
+        Some("mp4") | Some("m4a") => "audio/mp4",
+        Some("wav") => "audio/wav",
+        Some("flac") => "audio/flac",
+        Some("ogg") => "audio/ogg",
+        Some("webm") => "audio/webm",
+        _ => "audio/mpeg",
+    }
+}
+
+/// Nama tipe Python untuk nilai JSON (dipakai menyusun pesan AttributeError/TypeError).
+fn py_type(v: &Value) -> &'static str {
+    match v {
+        Value::Null => "NoneType",
+        Value::Bool(_) => "bool",
+        Value::Number(n) if n.is_f64() => "float",
+        Value::Number(_) => "int",
+        Value::String(_) => "str",
+        Value::Array(_) => "list",
+        Value::Object(_) => "dict",
+    }
+}
+
+/// Truthiness Python untuk nilai JSON.
+fn py_truthy(v: &Value) -> bool {
+    match v {
+        Value::Null => false,
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_f64().map(|f| f != 0.0).unwrap_or(true),
+        Value::String(s) => !s.is_empty(),
+        Value::Array(a) => !a.is_empty(),
+        Value::Object(o) => !o.is_empty(),
+    }
+}
+
+fn bad(msg: impl Into<String>) -> PipelineError {
+    PipelineError::new(ErrorKind::BadOutput, msg)
+}
+
+fn format_err(e: FormatError) -> PipelineError {
+    let msg = match e {
+        FormatError::KeyError(name) => format!("'{name}'"),
+        FormatError::IndexError => "Replacement index 0 out of range for positional args tuple".into(),
+        FormatError::ValueError => "Single '}' encountered in format string".into(),
+    };
+    PipelineError::new(ErrorKind::Infra, msg)
+}
+
+// ------------------------------------------------------------------ transcribe
+
+/// Error di dalam blok `try` `_transcribe_gemini`: 4xx → "(permanen)", selain itu "Gemini STT gagal: …".
+fn stt_error(e: CallError) -> PipelineError {
+    let kind = http_kind(&e);
+    let msg = match kind {
+        ErrorKind::ProviderRejected { .. } => format!("Gemini STT gagal (permanen): {}", e.text()),
+        _ => format!("Gemini STT gagal: {}", e.text()),
+    };
+    PipelineError::new(kind, msg)
+}
+
+async fn gemini_transcribe_raw(ctx: &Ctx, audio: &Path) -> Result<String, PipelineError> {
+    let timeout = ctx.cfg.transcribe_timeout;
+    let file: FileInfo = ctx.gemini.upload_file(audio, mime_for(audio), timeout).await.map_err(stt_error)?;
+    // finally: file Gemini selalu dihapus setelah upload berhasil, apa pun hasilnya.
+    let outcome = transcribe_uploaded(ctx, file.clone(), timeout).await;
+    if let Err(e) = ctx.gemini.delete_file(&file.name, timeout).await {
+        tracing::warn!(file = %file.name, error = %e.text(), "Gagal menghapus file Gemini setelah transcribe");
+    }
+    outcome
+}
+
+async fn transcribe_uploaded(ctx: &Ctx, mut file: FileInfo, timeout: Duration) -> Result<String, PipelineError> {
+    let mut waited = 0;
+    while file.state == "PROCESSING" {
+        if waited >= PROCESSING_WAIT_LIMIT_SECS {
+            return Err(PipelineError::new(
+                ErrorKind::ProviderFailed,
+                "Gemini STT gagal: Timeout menunggu file selesai diproses Gemini",
+            ));
+        }
+        tokio::time::sleep(Duration::from_secs(PROCESSING_POLL_SECS)).await;
+        waited += PROCESSING_POLL_SECS;
+        file = ctx.gemini.get_file(&file.name, timeout).await.map_err(stt_error)?;
+    }
+    if file.state == "FAILED" {
+        let detail = file.error.as_ref().map(Value::to_string).unwrap_or_else(|| "None".into());
+        return Err(PipelineError::new(
+            ErrorKind::ProviderFailed,
+            format!("Gemini STT gagal: Gemini gagal memproses file audio yang diupload: {detail}"),
+        ));
+    }
+    let parts = vec![file_part(&file), text_part(&ctx.prompts.transcribe)];
+    match ctx.gemini.generate(parts, timeout).await.map_err(stt_error)? {
+        Generated::Text(t) => Ok(t),
+        Generated::Blocked(reason) => Err(PipelineError::new(
+            ErrorKind::ProviderNoText,
+            format!("Gemini tidak mengembalikan hasil (prompt diblokir: {reason})"),
+        )),
+        Generated::NoText(fr, fm) => Err(PipelineError::new(
+            ErrorKind::ProviderNoText,
+            format!("Gemini tidak mengembalikan teks transkrip (finish_reason={fr}, finish_message={fm})"),
+        )),
+    }
+}
+
+/// `raw_segments` → daftar (speaker, text) seperti list comprehension di `_transcribe_gemini`.
+fn speaker_texts(raw: &Value) -> Result<Vec<(String, String)>, PipelineError> {
+    let items: Vec<Value> = match raw {
+        Value::Array(a) => a.clone(),
+        // iterasi dict/str Python menghasilkan str → `.get` gagal; kosong = tanpa iterasi
+        Value::Object(o) if o.is_empty() => vec![],
+        Value::String(s) if s.is_empty() => vec![],
+        Value::Object(_) | Value::String(_) => return Err(bad("'str' object has no attribute 'get'")),
+        other => return Err(bad(format!("'{}' object is not iterable", py_type(other)))),
+    };
+    let mut out = Vec::new();
+    for seg in &items {
+        let Value::Object(obj) = seg else {
+            return Err(bad(format!("'{}' object has no attribute 'get'", py_type(seg))));
+        };
+        let speaker = match obj.get("speaker") {
+            Some(v) if py_truthy(v) => match v {
+                Value::String(s) => s.clone(),
+                _ => return Err(bad("1 validation error for TranscriptSegment\nspeaker\n  Input should be a valid string")),
+            },
+            _ => "SPEAKER_00".to_string(),
+        };
+        let text = match obj.get("text") {
+            None => String::new(),
+            Some(Value::String(s)) => py_strip(s).to_string(),
+            Some(other) => return Err(bad(format!("'{}' object has no attribute 'strip'", py_type(other)))),
+        };
+        if !text.is_empty() {
+            out.push((speaker, text));
+        }
+    }
+    Ok(out)
+}
+
+/// Timestamp sintetis: proporsional jumlah karakter, minimal 0,5 dtk, `round(x, 2)` Python.
+fn build_segments(texts: &[(String, String)], duration: f64) -> Value {
+    let total_chars: usize = texts.iter().map(|(_, t)| t.chars().count()).sum();
+    let mut current = 0.0_f64;
+    let mut segs = Vec::with_capacity(texts.len());
+    for (speaker, text) in texts {
+        let ratio = if total_chars > 0 {
+            text.chars().count() as f64 / total_chars as f64
+        } else {
+            1.0 / texts.len() as f64
+        };
+        let seg_duration = (duration * ratio).max(0.5);
+        segs.push(json!({
+            "speaker": speaker,
+            "start": round2(current),
+            "end": round2(current + seg_duration),
+            "text": text,
+        }));
+        current += seg_duration;
+    }
+    Value::Array(segs)
+}
+
+async fn transcribe(ctx: &Ctx, audio: &Path) -> Result<Value, PipelineError> {
+    if !audio.exists() {
+        return Err(PipelineError::new(ErrorKind::InputInvalid, format!("File audio tidak ditemukan: {}", audio.display())));
+    }
+    let lower = audio.to_string_lossy().to_lowercase();
+    if !SUPPORTED.iter().any(|ext| lower.ends_with(ext)) {
+        return Err(PipelineError::new(ErrorKind::InputInvalid, format!("Format file tidak didukung: {}", audio.display())));
+    }
+    if ctx.cfg.gemini_api_key.is_empty() {
+        return Err(PipelineError::new(ErrorKind::Infra, "GEMINI_API_KEY tidak ditemukan di environment"));
+    }
+    let raw_text = gemini_transcribe_raw(ctx, audio).await?;
+    let raw: Value = serde_json::from_str(py_strip(&raw_text))
+        .map_err(|e| bad(format!("Output Gemini bukan JSON valid: {e}")))?;
+    let duration = audio_duration(audio).await;
+    let texts = speaker_texts(&raw)?;
+    if texts.is_empty() {
+        return Err(bad("Gemini tidak mengembalikan segmen transkrip"));
+    }
+    Ok(build_segments(&texts, duration))
+}
+
+// ------------------------------------------------------------------ extract
+
+async fn complete(ctx: &Ctx, prompt: &str) -> Result<String, PipelineError> {
+    let res = ctx.gemini.generate(vec![text_part(prompt)], ctx.cfg.extract_timeout).await.map_err(|e| {
+        let kind = http_kind(&e);
+        let msg = match kind {
+            ErrorKind::ProviderRejected { .. } => format!("Gemini tidak bisa diakses (permanen): {}", e.text()),
+            _ => format!("Gemini tidak bisa diakses: {}", e.text()),
+        };
+        PipelineError::new(kind, msg)
+    })?;
+    match res {
+        Generated::Text(t) => Ok(py_strip(&t).to_string()),
+        Generated::Blocked(reason) => Err(PipelineError::new(
+            ErrorKind::ProviderNoText,
+            format!("Gemini tidak mengembalikan hasil (prompt diblokir: {reason})"),
+        )),
+        Generated::NoText(fr, fm) => Err(PipelineError::new(
+            ErrorKind::ProviderNoText,
+            format!("Gemini tidak mengembalikan teks (finish_reason={fr}, finish_message={fm})"),
+        )),
+    }
+}
+
+fn str_list(v: Option<&Value>) -> Option<Vec<String>> {
+    v?.as_array()?.iter().map(|x| x.as_str().map(str::to_string)).collect()
+}
+
+struct Summary {
+    tldr: String,
+    decisions: Vec<String>,
+    topics: Vec<String>,
+}
+
+async fn extract_summary(ctx: &Ctx, transcript_text: &str) -> Result<Summary, PipelineError> {
+    let prompt = py_format(&ctx.prompts.summary, &HashMap::from([("transcript", transcript_text)])).map_err(format_err)?;
+    let raw = complete(ctx, &prompt).await?;
+    let data: Value = serde_json::from_str(&raw).map_err(|e| bad(format!("Output LLM bukan JSON valid: {e}")))?;
+    let schema_err = |why: &str| bad(format!("Output LLM tidak sesuai skema SummaryResult: {why}\nRaw: {}", py_prefix(&raw, 500)));
+    let Value::Object(obj) = &data else {
+        return Err(schema_err(&format!("argument after ** must be a mapping, not {}", py_type(&data))));
+    };
+    let tldr = obj.get("tldr").and_then(Value::as_str).ok_or_else(|| schema_err("tldr: Input should be a valid string"))?;
+    let decisions = str_list(obj.get("decisions")).ok_or_else(|| schema_err("decisions: Input should be a valid list of strings"))?;
+    let topics = str_list(obj.get("topics")).ok_or_else(|| schema_err("topics: Input should be a valid list of strings"))?;
+    Ok(Summary { tldr: tldr.to_string(), decisions, topics })
+}
+
+struct AiItem {
+    task: String,
+    assignee_name: Option<String>,
+    /// nilai mentah (bisa null/bukan string) — disimpan apa adanya di NotulenVersion
+    due_date_text: Value,
+}
+
+async fn extract_action_items(ctx: &Ctx, transcript_text: &str, names: &[String]) -> Result<Vec<AiItem>, PipelineError> {
+    let names_str = if names.is_empty() { "tidak diketahui".to_string() } else { names.join(", ") };
+    let prompt = py_format(
+        &ctx.prompts.action_items,
+        &HashMap::from([("transcript", transcript_text), ("participant_names", names_str.as_str())]),
+    )
+    .map_err(format_err)?;
+    let raw = complete(ctx, &prompt).await?;
+    let data: Value = serde_json::from_str(&raw).map_err(|e| bad(format!("Output LLM bukan JSON valid: {e}")))?;
+    let items = match &data {
+        Value::Object(obj) => obj
+            .get("action_items")
+            .cloned()
+            .ok_or_else(|| bad(format!("Output LLM tidak punya key 'action_items': {}", py_prefix(&raw, 500))))?,
+        other => other.clone(),
+    };
+    let schema_err = |why: String| bad(format!("Output LLM tidak sesuai skema ActionItem: {why}\nRaw: {}", py_prefix(&raw, 500)));
+    let list = match &items {
+        Value::Array(a) => a.clone(),
+        Value::Object(o) if o.is_empty() => vec![],
+        Value::String(s) if s.is_empty() => vec![],
+        Value::Object(_) | Value::String(_) => return Err(schema_err("argument after ** must be a mapping, not str".into())),
+        other => return Err(schema_err(format!("'{}' object is not iterable", py_type(other)))),
+    };
+    let mut out = Vec::with_capacity(list.len());
+    for item in &list {
+        let Value::Object(obj) = item else {
+            return Err(schema_err(format!("argument after ** must be a mapping, not {}", py_type(item))));
+        };
+        let task = obj.get("task").and_then(Value::as_str).ok_or_else(|| schema_err("task: Input should be a valid string".into()))?;
+        let opt_str = |key: &str| -> Result<Value, PipelineError> {
+            match obj.get(key) {
+                None | Some(Value::Null) => Ok(Value::Null),
+                Some(Value::String(s)) => Ok(Value::String(s.clone())),
+                Some(_) => Err(schema_err(format!("{key}: Input should be a valid string"))),
+            }
+        };
+        let assignee = opt_str("assignee_name")?;
+        let due = opt_str("due_date_text")?;
+        out.push(AiItem {
+            task: task.to_string(),
+            // `item.assignee_name or getattr(item, "assignee", None)` → "" jadi None
+            assignee_name: assignee.as_str().filter(|s| !s.is_empty()).map(str::to_string),
+            due_date_text: due,
+        });
+    }
+    Ok(out)
+}
+
+// ------------------------------------------------------------------ simpan
+
+fn build_results(segments: Value, summary: Summary, items: Vec<AiItem>, participants: &[db::Participant]) -> Results {
+    // dict comprehension Python: nama dobel → yang terakhir menang
+    let mut by_name: HashMap<&str, Uuid> = HashMap::new();
+    for p in participants {
+        by_name.insert(p.display_name.as_str(), p.id);
+    }
+    let mut rows = Vec::with_capacity(items.len());
+    let mut ai_items = Vec::with_capacity(items.len());
+    for item in &items {
+        let participant = item.assignee_name.as_deref().and_then(|n| by_name.get(n).copied());
+        let ai_assignee_text = match (&item.assignee_name, participant) {
+            (Some(name), None) => Some(name.clone()),
+            _ => None,
+        };
+        let (mut due_date, mut ai_due_date_text) = (None, None);
+        if let Value::String(raw) = &item.due_date_text {
+            let stripped = py_strip(raw);
+            if !stripped.is_empty() {
+                match fromisoformat(stripped) {
+                    Some(d) => due_date = Some(d),
+                    None => ai_due_date_text = Some(raw.clone()),
+                }
+            }
+        }
+        rows.push(ActionItemRow {
+            task: item.task.clone(),
+            assignee_participant_id: participant,
+            due_date,
+            ai_assignee_text,
+            ai_due_date_text,
+        });
+        let mut ai = Map::new();
+        ai.insert("task".into(), json!(item.task));
+        ai.insert("assignee_name".into(), json!(item.assignee_name));
+        ai.insert("due_date_text".into(), item.due_date_text.clone());
+        ai_items.push(Value::Object(ai));
+    }
+    let ai_version_content = json!({
+        "tldr": summary.tldr,
+        "decisions": summary.decisions,
+        "topics": summary.topics,
+        "action_items": ai_items,
+    });
+    Results {
+        segments,
+        tldr: summary.tldr,
+        decisions: json!(summary.decisions),
+        topics: json!(summary.topics),
+        action_items: rows,
+        ai_version_content,
+    }
+}
+
+// ------------------------------------------------------------------ satu percobaan
+
+pub async fn run_attempt(ctx: &Ctx, job: &Job) -> Result<(), PipelineError> {
+    let id = job.recording_id;
+    db::set_step(&ctx.pool, id, "upload", "transcribing").await?;
+
+    let tmp = TempFile(temp_path_for(&job.file_url));
+    ctx.storage.download(&job.file_url, &tmp.0).await?;
+    let segments = transcribe(ctx, &tmp.0).await?;
+    db::set_step(&ctx.pool, id, "transcribe", "diarizing").await?;
+    // LLM_PROVIDER=gemini: diarize() = [] dan merge mengembalikan transkrip apa adanya.
+    db::set_step(&ctx.pool, id, "diarize", "extracting").await?;
+
+    let participants = db::participants(&ctx.pool, job.meeting_id).await?;
+    let names: Vec<String> = participants.iter().map(|p| p.display_name.clone()).collect();
+    let transcript_text = segments
+        .as_array()
+        .map(|segs| {
+            segs.iter()
+                .map(|s| format!("{}: {}", s["speaker"].as_str().unwrap_or_default(), s["text"].as_str().unwrap_or_default()))
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .unwrap_or_default();
+    let summary = extract_summary(ctx, &transcript_text).await?;
+    let items = extract_action_items(ctx, &transcript_text, &names).await?;
+
+    let results = build_results(segments, summary, items, &participants);
+    db::save_results(&ctx.pool, job.meeting_id, &results).await?;
+    db::complete_meeting(&ctx.pool, job.meeting_id).await?;
+    db::set_step(&ctx.pool, id, "extract", "completed").await?;
+    drop(tmp);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn segments_match_python_example() {
+        // contoh dari parity/tests/test_pipeline.py (dihitung manual)
+        let texts = vec![
+            ("SPEAKER_00".to_string(), "Selamat pagi semua, kita mulai.".to_string()),
+            ("SPEAKER_00".to_string(), "Saya setuju dengan rencana {anggaran} é—ok.".to_string()),
+            ("SPEAKER_02".to_string(), "Ani akan kirim laporan.".to_string()),
+        ];
+        let segs = build_segments(&texts, 2.0);
+        let se: Vec<(f64, f64)> = segs.as_array().unwrap().iter().map(|s| (s["start"].as_f64().unwrap(), s["end"].as_f64().unwrap())).collect();
+        assert_eq!(se, vec![(0.0, 0.64), (0.64, 1.53), (1.53, 2.03)]);
+    }
+
+    #[test]
+    fn speaker_falls_back_and_blank_text_is_dropped() {
+        let raw = json!([{"speaker": "", "text": " a "}, {"text": "   "}, {"speaker": null, "text": "b"}]);
+        assert_eq!(
+            speaker_texts(&raw).unwrap(),
+            vec![("SPEAKER_00".to_string(), "a".to_string()), ("SPEAKER_00".to_string(), "b".to_string())]
+        );
+    }
+
+    #[test]
+    fn empty_string_assignee_is_treated_as_none() {
+        let p = vec![db::Participant { id: Uuid::nil(), display_name: String::new() }];
+        let items = vec![AiItem { task: "t".into(), assignee_name: None, due_date_text: json!("  ") }];
+        let r = build_results(json!([]), Summary { tldr: "x".into(), decisions: vec![], topics: vec![] }, items, &p);
+        assert_eq!(r.action_items[0].assignee_participant_id, None);
+        assert_eq!(r.action_items[0].ai_due_date_text, None);
+    }
+}

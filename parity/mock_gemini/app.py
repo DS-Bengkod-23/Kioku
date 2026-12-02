@@ -85,6 +85,8 @@ async def upload_start(request: Request):
         protocol=request.headers.get("x-goog-upload-protocol"),
         command=request.headers.get("x-goog-upload-command"),
         api_key=request.headers.get("x-goog-api-key"),
+        body=body,
+        content_type=request.headers.get("content-type"),
     )
     upload_url = f"{request.base_url}_upload/{file_id}"
     return JSONResponse({}, headers={"x-goog-upload-url": upload_url})

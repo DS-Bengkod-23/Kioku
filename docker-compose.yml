@@ -84,6 +84,24 @@ services:
       redis:
         condition: service_healthy
 
+  # Worker Rust pemroses rekaman (rewrite Tahap 1). Hanya bekerja kalau
+  # PIPELINE_ENGINE=rust di .env; kalau "python" ia menganggur (±beberapa MB RAM).
+  pipeline-worker:
+    build:
+      context: .
+      dockerfile: backend-rs/Dockerfile
+      target: runtime
+    container_name: meetmate_pipeline_worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql://meetmate:${POSTGRES_PASSWORD:-meetmate}@postgres:5432/meetmate
+      - MINIO_ENDPOINT=minio:9000
+    depends_on:
+      backend-api:
+        condition: service_started
+
   # ---- Test paritas pipeline rekaman (rewrite Rust). Hanya jalan dengan
   # `--profile parity` (lihat `make parity`); tidak ikut `make up`. Memakai
   # database meetmate_parity + bucket kioku-parity, dan Gemini tiruan.
@@ -118,6 +136,35 @@ services:
       - ./ml:/app/ml
       - ./parity:/app/parity
     command: ["python", "-m", "pytest", "-p", "no:cacheprovider", "/app/parity/tests"]
+    depends_on:
+      - mock-gemini
+      - postgres
+      - minio
+
+  # Worker Rust dengan setting test paritas. Jangan jalan bersamaan dengan run
+  # engine python (ia akan ikut mengambil rekaman `queued`); `make parity` mengaturnya.
+  parity-rust:
+    build:
+      context: .
+      dockerfile: backend-rs/Dockerfile
+      target: runtime
+    profiles: ["parity"]
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql://meetmate:${POSTGRES_PASSWORD:-meetmate}@postgres:5432/meetmate_parity
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_BUCKET=kioku-parity
+      - LLM_PROVIDER=gemini
+      - GEMINI_API_KEY=parity-key
+      - GEMINI_MODEL=parity-model
+      - GEMINI_BASE_URL=http://mock-gemini:8090/
+      - PIPELINE_ENGINE=rust
+      - PIPELINE_MAX_RETRIES=3
+      - PIPELINE_RETRY_BACKOFF_SECONDS=1
+      - PIPELINE_RETRY_BACKOFF_MAX_SECONDS=2
+      - PIPELINE_POLL_INTERVAL_SECONDS=1
+      - PIPELINE_LEASE_SECONDS=30
     depends_on:
       - mock-gemini
       - postgres

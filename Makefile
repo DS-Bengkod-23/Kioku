@@ -55,10 +55,15 @@ test:
 	docker compose exec backend-api python -m pytest
 
 # Test paritas pipeline rekaman (rewrite Rust): Gemini tiruan + database meetmate_parity.
-# PARITY_ENGINES=python (default) atau python,rust setelah worker Rust ada.
+# Skenario yang sama dijalankan ke engine Python, lalu ke worker Rust (bergantian,
+# supaya worker Rust tidak ikut mengambil rekaman milik run Python).
 parity:
 	docker compose --profile parity up -d --build mock-gemini
-	docker compose --profile parity run --rm --build parity-tests
+	docker compose --profile parity stop parity-rust
+	PARITY_ENGINES=python docker compose --profile parity run --rm --build parity-tests
+	docker compose --profile parity up -d --build parity-rust
+	PARITY_ENGINES=rust docker compose --profile parity run --rm parity-tests
+	docker compose --profile parity stop parity-rust
 
 # [Hybrid mode] Jalankan infrastruktur + celery-worker sekaligus
 infra:

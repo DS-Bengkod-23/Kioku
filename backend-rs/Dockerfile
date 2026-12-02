@@ -7,9 +7,13 @@ WORKDIR /repo/backend-rs
 
 FROM dev AS builder
 COPY backend-rs/ /repo/backend-rs/
+# touch: cargo memakai waktu modifikasi file; dengan cache target, source yang diedit
+# SEBELUM build terakhir selesai bisa dianggap "sudah dikompilasi" → binary basi.
+# Paksa crate Kioku selalu dikompilasi ulang (dependensi tetap dari cache).
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/repo/backend-rs/target \
-    cargo build --release -p kioku-pipeline && cp target/release/kioku-pipeline /usr/local/bin/
+    find kioku-pipeline/src -name '*.rs' -exec touch {} + \
+    && cargo build --release -p kioku-pipeline && cp target/release/kioku-pipeline /usr/local/bin/
 
 FROM debian:trixie-slim AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends libsndfile1 ffmpeg ca-certificates \

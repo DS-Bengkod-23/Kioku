@@ -135,6 +135,9 @@ def test_happy_path_stores_draft_notulen_exactly(db, mock, engine):
     assert [(r["mime_type"], r["declared_size"], r["protocol"], r["command"]) for r in starts] == [
         ("audio/wav", str(len(audio)), "resumable", "start")
     ]
+    # body pembuka upload persis seperti SDK Python (snake_case, ukuran berupa angka)
+    assert starts[0]["body"] == {"file": {"mime_type": "audio/wav", "size_bytes": len(audio)}}
+    assert starts[0]["content_type"].startswith("application/json")
     assert sum(r["size"] for r in mock.requests("upload_chunk")) == len(audio)
     assert mock.requests("upload_chunk")[-1]["command"] == "upload, finalize"
 
@@ -284,6 +287,26 @@ def test_failure_is_recorded_with_message(db, mock, engine, case):
     # gagal tidak boleh meninggalkan hasil setengah jadi
     assert db.scalars(select(Summary).where(Summary.meeting_id == meeting.id)).first() is None
     assert _reload(db, Meeting, meeting.id).status != MeetingStatus.completed
+
+
+def test_rate_limit_429_is_retried_by_rust_but_permanent_in_python(db, mock, engine):
+    # PERUBAHAN DISENGAJA (keputusan user 2026-12-02): Python menganggap 429 permanen,
+    # worker Rust mencoba ulang karena batas per menit bisa pulih sendiri.
+    meeting = seed_meeting(db, MEMBERS)
+    err = {"status": 429, "error": {"code": 429, "message": "quota", "status": "RESOURCE_EXHAUSTED"}}
+    mock.reset({"generate": happy_generate(transcribe=[err, ok(TRANSCRIPT_JSON)])})
+    rec = seed_recording(db, meeting, "rapat.wav", wav_bytes(2.0))
+
+    run_engine(engine, rec)
+
+    rec = _reload(db, Recording, rec.id)
+    if engine == "python":
+        assert rec.processing_status == ProcessingStatus.failed
+        assert rec.error_message.startswith("Gemini STT gagal (permanen): 429 RESOURCE_EXHAUSTED")
+        assert len(mock.requests("upload_start")) == 1
+    else:
+        assert rec.processing_status == ProcessingStatus.completed
+        assert len(mock.requests("upload_start")) == 2
 
 
 # Pesan yang seluruhnya dibentuk kode Kioku (bukan teks library) → Rust wajib sama persis.
