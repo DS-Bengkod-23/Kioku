@@ -218,8 +218,11 @@ def store_recording_result(
     if old_file_url:
         storage.delete_file(old_file_url)  # best-effort, sudah menelan ClientError di dalamnya
 
-    from app.tasks.process_recording import process_recording_task  # noqa: PLC0415
-    process_recording_task.delay(str(recording.id), str(meeting_id))
+    # PIPELINE_ENGINE=rust: worker Rust mengambil rekaman `queued` langsung dari tabel
+    # recordings, jadi Celery tidak boleh ikut memprosesnya.
+    if settings.PIPELINE_ENGINE == "python":
+        from app.tasks.process_recording import process_recording_task  # noqa: PLC0415
+        process_recording_task.delay(str(recording.id), str(meeting_id))
 
     return recording
 

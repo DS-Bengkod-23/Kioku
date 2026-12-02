@@ -373,3 +373,23 @@ def test_simultaneous_upload_losing_the_unique_constraint_is_409_and_cleans_up(
     assert len(fake_storage.deleted_keys) == 1
     assert fake_storage.deleted_keys[0] not in fake_storage.objects
     assert delays == []
+
+
+def test_upload_with_rust_engine_leaves_recording_queued_for_the_rust_worker(
+    client, db_session, organizer_meeting, auth_headers, fake_storage, delays, monkeypatch
+):
+    # PIPELINE_ENGINE=rust: worker Rust mengambil rekaman `queued` langsung dari tabel,
+    # jadi Celery TIDAK boleh ikut memprosesnya (kalau dua-duanya jalan, hasil AI ditulis dua kali).
+    monkeypatch.setattr(settings, "PIPELINE_ENGINE", "rust")
+    organizer, meeting = organizer_meeting
+
+    response = _upload(client, auth_headers(organizer), meeting.id, "rapat.wav", _wav(1))
+
+    assert response.status_code == 202
+    assert response.json()["processing_status"] == "queued"
+    assert delays == []
+    recording = _recording_of(db_session, meeting.id)
+    assert recording.processing_status == ProcessingStatus.queued
+    assert recording.pipeline_attempts == 0
+    assert recording.pipeline_next_attempt_at is None
+    assert recording.pipeline_locked_until is None
