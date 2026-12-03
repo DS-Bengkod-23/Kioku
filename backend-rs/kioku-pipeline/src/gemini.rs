@@ -15,6 +15,10 @@ use std::time::Duration;
 use tokio::io::AsyncReadExt;
 
 const API_VERSION: &str = "v1";
+// Salinan konstanta internal SDK google-genai (`_api_client.py`: CHUNK_SIZE,
+// MAX_RETRY_COUNT, INITIAL_RETRY_DELAY=1 × DELAY_MULTIPLIER=2^n) yang dipakai engine
+// Python saat upload. Sengaja BUKAN setting `.env`: nilainya harus sama dengan SDK supaya
+// kedua engine berperilaku sama (test paritas). Ubah hanya bersama versi SDK.
 const CHUNK_SIZE: usize = 8 * 1024 * 1024;
 const UPLOAD_STATUS_RETRIES: u32 = 3;
 

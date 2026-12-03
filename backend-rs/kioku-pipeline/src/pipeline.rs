@@ -419,15 +419,14 @@ fn build_results(segments: Value, summary: Summary, items: Vec<AiItem>, particip
 // ------------------------------------------------------------------ satu percobaan
 
 pub async fn run_attempt(ctx: &Ctx, job: &Job) -> Result<(), PipelineError> {
-    let id = job.recording_id;
-    db::set_step(&ctx.pool, id, "upload", "transcribing").await?;
+    db::set_step(&ctx.pool, job, "upload", "transcribing").await?;
 
     let tmp = TempFile(temp_path_for(&job.file_url));
     ctx.storage.download(&job.file_url, &tmp.0).await?;
     let segments = transcribe(ctx, &tmp.0).await?;
-    db::set_step(&ctx.pool, id, "transcribe", "diarizing").await?;
+    db::set_step(&ctx.pool, job, "transcribe", "diarizing").await?;
     // LLM_PROVIDER=gemini: diarize() = [] dan merge mengembalikan transkrip apa adanya.
-    db::set_step(&ctx.pool, id, "diarize", "extracting").await?;
+    db::set_step(&ctx.pool, job, "diarize", "extracting").await?;
 
     let participants = db::participants(&ctx.pool, job.meeting_id).await?;
     let names: Vec<String> = participants.iter().map(|p| p.display_name.clone()).collect();
@@ -444,9 +443,8 @@ pub async fn run_attempt(ctx: &Ctx, job: &Job) -> Result<(), PipelineError> {
     let items = extract_action_items(ctx, &transcript_text, &names).await?;
 
     let results = build_results(segments, summary, items, &participants);
-    db::save_results(&ctx.pool, job.meeting_id, &results).await?;
-    db::complete_meeting(&ctx.pool, job.meeting_id).await?;
-    db::set_step(&ctx.pool, id, "extract", "completed").await?;
+    db::save_results(&ctx.pool, job, &results).await?;
+    db::set_step(&ctx.pool, job, "extract", "completed").await?;
     drop(tmp);
     Ok(())
 }

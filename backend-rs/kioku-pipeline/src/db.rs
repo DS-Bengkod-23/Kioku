@@ -21,12 +21,32 @@ pub struct Job {
     pub attempt: i32,
 }
 
+/// Pesan untuk rekaman yang percobaan terakhirnya berhenti di tengah jalan.
+const ATTEMPTS_EXHAUSTED: &str =
+    "Pemrosesan terhenti di tengah jalan berulang kali (worker mati atau di-restart) sampai batas PIPELINE_MAX_RETRIES habis.";
+
 /// Ambil satu rekaman siap proses dan kunci selama `lease_seconds`.
 ///
 /// Hanya rekaman `queued`, atau rekaman yang sebelumnya sudah dipegang worker Rust
 /// (`pipeline_attempts > 0`). Rekaman yang sedang dikerjakan Celery (status aktif,
 /// attempts 0) tidak pernah diambil, jadi pindah saklar tidak membuat proses ganda.
-pub async fn claim(pool: &PgPool, lease_seconds: i64) -> Result<Option<Job>, PipelineError> {
+///
+/// Percobaan ke-`max_retries + 1` adalah yang terakhir. Kalau percobaan itu sudah dimulai
+/// lalu kuncinya habis tanpa hasil (worker mati, mis. kehabisan memori), rekamannya
+/// ditandai `failed` di sini, bukan diambil lagi tanpa akhir.
+pub async fn claim(pool: &PgPool, lease_seconds: i64, max_retries: u32) -> Result<Option<Job>, PipelineError> {
+    sqlx::query(
+        "UPDATE recordings SET processing_status = 'failed', error_message = $2,
+                pipeline_locked_until = NULL, pipeline_next_attempt_at = NULL
+          WHERE pipeline_attempts > $1
+            AND processing_status IN ('queued', 'transcribing', 'diarizing', 'extracting')
+            AND (pipeline_locked_until IS NULL OR pipeline_locked_until < now())",
+    )
+    .bind(max_retries as i32)
+    .bind(ATTEMPTS_EXHAUSTED)
+    .execute(pool)
+    .await
+    .map_err(infra)?;
     let row = sqlx::query(
         "UPDATE recordings SET pipeline_attempts = pipeline_attempts + 1,
                 pipeline_locked_until = now() + make_interval(secs => $1),
@@ -38,12 +58,14 @@ pub async fn claim(pool: &PgPool, lease_seconds: i64) -> Result<Option<Job>, Pip
                             AND processing_status IN ('transcribing', 'diarizing', 'extracting')))
                    AND (pipeline_locked_until IS NULL OR pipeline_locked_until < now())
                    AND (pipeline_next_attempt_at IS NULL OR pipeline_next_attempt_at <= now())
+                   AND pipeline_attempts <= $2
                  ORDER BY uploaded_at
                  FOR UPDATE SKIP LOCKED
                  LIMIT 1)
       RETURNING id, meeting_id, file_url, pipeline_attempts",
     )
     .bind(lease_seconds as f64)
+    .bind(max_retries as i32)
     .fetch_optional(pool)
     .await
     .map_err(infra)?;
@@ -63,31 +85,57 @@ const OWNED: &str = "id = $1 AND pipeline_attempts = $2";
 /// Perpanjang kunci selama percobaan berjalan. `pipeline_locked_until IS NOT NULL`: UPDATE
 /// heartbeat yang terlambat tiba setelah hasil dicatat (kunci sudah dilepas) tidak
 /// mengunci ulang rekamannya.
-pub async fn extend_lease(pool: &PgPool, job: &Job, lease_seconds: i64) -> Result<(), PipelineError> {
-    sqlx::query(&format!(
+/// `false` = kunci sudah bukan milik percobaan ini (diambil percobaan lain), percobaan
+/// harus berhenti.
+pub async fn extend_lease(pool: &PgPool, job: &Job, lease_seconds: i64) -> Result<bool, PipelineError> {
+    let done = sqlx::query(&format!(
         "UPDATE recordings SET pipeline_locked_until = now() + make_interval(secs => $3)
           WHERE {OWNED} AND pipeline_locked_until IS NOT NULL"
     ))
-        .bind(job.recording_id)
-        .bind(job.attempt)
-        .bind(lease_seconds as f64)
-        .execute(pool)
-        .await
-        .map_err(infra)?;
+    .bind(job.recording_id)
+    .bind(job.attempt)
+    .bind(lease_seconds as f64)
+    .execute(pool)
+    .await
+    .map_err(infra)?;
+    Ok(done.rows_affected() > 0)
+}
+
+fn lease_lost() -> PipelineError {
+    PipelineError::new(ErrorKind::LeaseLost, "Kunci rekaman sudah diambil percobaan lain; percobaan ini dihentikan")
+}
+
+/// `_set_step`: tandai langkah selesai lalu pindah status (commit sendiri). Hanya untuk
+/// pemilik kunci; percobaan basi mendapat `LeaseLost`.
+pub async fn set_step(pool: &PgPool, job: &Job, step: &str, status_after: &str) -> Result<(), PipelineError> {
+    let done = sqlx::query(&format!(
+        "UPDATE recordings
+            SET processing_steps = COALESCE(processing_steps, '{{}}'::jsonb) || jsonb_build_object($3::text, 'completed'),
+                processing_status = $4::processingstatus
+          WHERE {OWNED}"
+    ))
+    .bind(job.recording_id)
+    .bind(job.attempt)
+    .bind(step)
+    .bind(status_after)
+    .execute(pool)
+    .await
+    .map_err(infra)?;
+    if done.rows_affected() == 0 {
+        return Err(lease_lost());
+    }
     Ok(())
 }
 
-/// `_set_step`: tandai langkah selesai lalu pindah status (commit sendiri).
-pub async fn set_step(pool: &PgPool, id: Uuid, step: &str, status_after: &str) -> Result<(), PipelineError> {
-    sqlx::query(
-        "UPDATE recordings
-            SET processing_steps = COALESCE(processing_steps, '{}'::jsonb) || jsonb_build_object($2::text, 'completed'),
-                processing_status = $3::processingstatus
-          WHERE id = $1",
-    )
-    .bind(id)
-    .bind(step)
-    .bind(status_after)
+/// Shutdown (SIGTERM) memotong percobaan: kembalikan rekamannya tanpa memakai jatah
+/// retry, supaya restart saat deploy tidak menghabiskan `PIPELINE_MAX_RETRIES`.
+pub async fn give_back(pool: &PgPool, job: &Job) -> Result<(), PipelineError> {
+    sqlx::query(&format!(
+        "UPDATE recordings SET pipeline_attempts = pipeline_attempts - 1, pipeline_locked_until = NULL
+          WHERE {OWNED}"
+    ))
+    .bind(job.recording_id)
+    .bind(job.attempt)
     .execute(pool)
     .await
     .map_err(infra)?;
@@ -177,10 +225,24 @@ pub struct Results {
     pub ai_version_content: Value,
 }
 
-/// Langkah 8 process_recording.py dalam SATU transaksi: Transcript baru, lalu
-/// save_ai_results (hapus Summary & action item AI lama; item manual dipertahankan).
-pub async fn save_results(pool: &PgPool, meeting_id: Uuid, r: &Results) -> Result<(), PipelineError> {
+/// Langkah 8 + 9 process_recording.py dalam SATU transaksi: Transcript baru, save_ai_results
+/// (hapus Summary & action item AI lama; item manual dipertahankan), lalu absensi dikunci
+/// dan rapat `completed`. Python meng-commit langkah 9 terpisah; hasil akhirnya sama.
+///
+/// Baris rekaman dikunci dulu (`FOR UPDATE` + fencing): percobaan basi mendapat
+/// `LeaseLost` tanpa menyentuh apa pun, dan klaim baru menunggu sampai transaksi ini selesai.
+pub async fn save_results(pool: &PgPool, job: &Job, r: &Results) -> Result<(), PipelineError> {
+    let meeting_id = job.meeting_id;
     let mut tx = pool.begin().await.map_err(infra)?;
+    let owned = sqlx::query(&format!("SELECT 1 FROM recordings WHERE {OWNED} FOR UPDATE"))
+        .bind(job.recording_id)
+        .bind(job.attempt)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(infra)?;
+    if owned.is_none() {
+        return Err(lease_lost());
+    }
     sqlx::query("DELETE FROM transcripts WHERE meeting_id = $1").bind(meeting_id).execute(&mut *tx).await.map_err(infra)?;
     sqlx::query("INSERT INTO transcripts (id, meeting_id, segments) VALUES ($1, $2, $3)")
         .bind(Uuid::new_v4())
@@ -238,17 +300,13 @@ pub async fn save_results(pool: &PgPool, meeting_id: Uuid, r: &Results) -> Resul
         .execute(&mut *tx)
         .await
         .map_err(infra)?;
-    tx.commit().await.map_err(infra)
-}
-
-/// Langkah 9: kunci absensi + rapat selesai (commit sendiri, seperti Python).
-pub async fn complete_meeting(pool: &PgPool, meeting_id: Uuid) -> Result<(), PipelineError> {
+    // Langkah 9: kunci absensi + rapat selesai.
     sqlx::query("UPDATE meetings SET attendance_locked = true, status = 'completed' WHERE id = $1")
         .bind(meeting_id)
-        .execute(pool)
+        .execute(&mut *tx)
         .await
         .map_err(infra)?;
-    Ok(())
+    tx.commit().await.map_err(infra)
 }
 
 /// Test yang butuh Postgres (skema dari Alembic). Dijalankan dengan
@@ -341,6 +399,118 @@ mod tests {
         let after = lease_state(&pool, &stale).await;
         cleanup(&pool, &stale).await;
         assert_eq!(after, before);
+    }
+
+    fn sample_results() -> Results {
+        Results {
+            segments: serde_json::json!([{"speaker": "A", "text": "halo", "start": 0.0, "end": 1.0}]),
+            tldr: "ringkas".into(),
+            decisions: serde_json::json!([]),
+            topics: serde_json::json!([]),
+            action_items: vec![],
+            ai_version_content: serde_json::json!({}),
+        }
+    }
+
+    async fn meeting_state(pool: &PgPool, job: &Job) -> (String, bool, i64, Option<Value>) {
+        let m = sqlx::query("SELECT status::text AS status, attendance_locked FROM meetings WHERE id = $1")
+            .bind(job.meeting_id)
+            .fetch_one(pool)
+            .await
+            .unwrap();
+        let summaries: i64 = sqlx::query_scalar("SELECT count(*) FROM summaries WHERE meeting_id = $1")
+            .bind(job.meeting_id)
+            .fetch_one(pool)
+            .await
+            .unwrap();
+        let steps: Option<Value> = sqlx::query_scalar("SELECT processing_steps FROM recordings WHERE id = $1")
+            .bind(job.recording_id)
+            .fetch_one(pool)
+            .await
+            .unwrap();
+        (m.get("status"), m.get("attendance_locked"), summaries, steps)
+    }
+
+    #[tokio::test]
+    #[ignore = "butuh Postgres: TEST_DATABASE_URL"]
+    async fn stale_attempt_cannot_write_results() {
+        let pool = test_pool().await;
+        let stale = held_recording(&pool, 1).await;
+        sqlx::query("UPDATE recordings SET pipeline_attempts = 2 WHERE id = $1")
+            .bind(stale.recording_id)
+            .execute(&pool)
+            .await
+            .unwrap();
+        let before = meeting_state(&pool, &stale).await;
+
+        let step = set_step(&pool, &stale, "transcribe", "diarizing").await;
+        let save = save_results(&pool, &stale, &sample_results()).await;
+        let alive = extend_lease(&pool, &stale, 300).await.unwrap();
+
+        let after = meeting_state(&pool, &stale).await;
+        sqlx::query("DELETE FROM notulen_versions WHERE meeting_id = $1").bind(stale.meeting_id).execute(&pool).await.unwrap();
+        cleanup(&pool, &stale).await;
+        assert_eq!(step.unwrap_err().kind, ErrorKind::LeaseLost);
+        assert_eq!(save.unwrap_err().kind, ErrorKind::LeaseLost);
+        assert!(!alive, "heartbeat percobaan basi harus tahu kuncinya hilang");
+        assert_eq!(after, before);
+    }
+
+    #[tokio::test]
+    #[ignore = "butuh Postgres: TEST_DATABASE_URL"]
+    async fn owner_writes_results_and_completes_meeting() {
+        let pool = test_pool().await;
+        let job = held_recording(&pool, 1).await;
+        set_step(&pool, &job, "upload", "transcribing").await.unwrap();
+        save_results(&pool, &job, &sample_results()).await.unwrap();
+        let (status, locked, summaries, steps) = meeting_state(&pool, &job).await;
+        sqlx::query("DELETE FROM summaries WHERE meeting_id = $1").bind(job.meeting_id).execute(&pool).await.unwrap();
+        sqlx::query("DELETE FROM transcripts WHERE meeting_id = $1").bind(job.meeting_id).execute(&pool).await.unwrap();
+        sqlx::query("DELETE FROM notulen_versions WHERE meeting_id = $1").bind(job.meeting_id).execute(&pool).await.unwrap();
+        cleanup(&pool, &job).await;
+        assert_eq!((status.as_str(), locked, summaries), ("completed", true, 1));
+        assert_eq!(steps, Some(serde_json::json!({"upload": "completed"})));
+    }
+
+    #[tokio::test]
+    #[ignore = "butuh Postgres: TEST_DATABASE_URL"]
+    async fn claim_fails_recording_whose_final_attempt_died() {
+        let pool = test_pool().await;
+        // max_retries 3 → percobaan ke-4 adalah yang terakhir; ia mati (kunci habis).
+        let dead = held_recording(&pool, 4).await;
+        sqlx::query("UPDATE recordings SET pipeline_locked_until = now() - interval '1 second' WHERE id = $1")
+            .bind(dead.recording_id)
+            .execute(&pool)
+            .await
+            .unwrap();
+        // Rekaman lain di database paritas boleh ikut terambil; yang dicek hanya rekaman ini.
+        let _ = claim(&pool, 300, 3).await.unwrap();
+        let (status, error, locked, _) = lease_state(&pool, &dead).await;
+        let attempts: i32 = sqlx::query_scalar("SELECT pipeline_attempts FROM recordings WHERE id = $1")
+            .bind(dead.recording_id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        cleanup(&pool, &dead).await;
+        assert_eq!(status, "failed");
+        assert!(error.unwrap_or_default().contains("PIPELINE_MAX_RETRIES"));
+        assert_eq!((locked, attempts), (None, 4));
+    }
+
+    #[tokio::test]
+    #[ignore = "butuh Postgres: TEST_DATABASE_URL"]
+    async fn give_back_does_not_use_up_a_retry() {
+        let pool = test_pool().await;
+        let job = held_recording(&pool, 2).await;
+        give_back(&pool, &job).await.unwrap();
+        let (status, _, locked, _) = lease_state(&pool, &job).await;
+        let attempts: i32 = sqlx::query_scalar("SELECT pipeline_attempts FROM recordings WHERE id = $1")
+            .bind(job.recording_id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        cleanup(&pool, &job).await;
+        assert_eq!((status.as_str(), locked, attempts), ("transcribing", None, 1));
     }
 
     #[tokio::test]

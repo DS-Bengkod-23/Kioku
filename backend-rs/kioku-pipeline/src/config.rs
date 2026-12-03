@@ -61,6 +61,14 @@ pub struct Config {
 
 const ENV: Env = Env { defaults: DEFAULTS };
 
+/// Detik yang wajib ≥ 1 (`Field(ge=1)` di config.py).
+fn positive_secs(name: &str) -> Result<Duration> {
+    match ENV.parse::<u64>(name)? {
+        0 => Err(anyhow!("{name} harus minimal 1")),
+        secs => Ok(Duration::from_secs(secs)),
+    }
+}
+
 impl Config {
     pub fn from_env() -> Result<Self> {
         let engine = ENV.required("PIPELINE_ENGINE")?;
@@ -79,7 +87,7 @@ impl Config {
             gemini_model: ENV.required("GEMINI_MODEL")?,
             gemini_base_url: ENV.required("GEMINI_BASE_URL")?,
             file_processing_timeout: Duration::from_secs(ENV.parse("GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS")?),
-            file_poll_interval: Duration::from_secs(ENV.parse("GEMINI_FILE_POLL_INTERVAL_SECONDS")?),
+            file_poll_interval: positive_secs("GEMINI_FILE_POLL_INTERVAL_SECONDS")?,
             transcribe_timeout: Duration::from_secs(ENV.parse("LLM_TRANSCRIBE_TIMEOUT_SECONDS")?),
             extract_timeout: Duration::from_secs(ENV.parse("LLM_EXTRACT_TIMEOUT_SECONDS")?),
             max_retries: ENV.parse("PIPELINE_MAX_RETRIES")?,
@@ -138,6 +146,16 @@ mod tests {
             poll_interval: Duration::ZERO,
             prompts_dir: String::new(),
         }
+    }
+
+    #[test]
+    fn zero_file_poll_interval_is_rejected() {
+        // Sama dengan Field(ge=1) di config.py: dengan 0 loop tunggu file Gemini tidak pernah maju.
+        std::env::set_var("GEMINI_FILE_POLL_INTERVAL_SECONDS", "0");
+        let err = positive_secs("GEMINI_FILE_POLL_INTERVAL_SECONDS").unwrap_err();
+        std::env::remove_var("GEMINI_FILE_POLL_INTERVAL_SECONDS");
+        assert!(err.to_string().contains("GEMINI_FILE_POLL_INTERVAL_SECONDS"), "{err}");
+        assert_eq!(positive_secs("GEMINI_FILE_POLL_INTERVAL_SECONDS").unwrap(), Duration::from_secs(2));
     }
 
     #[test]

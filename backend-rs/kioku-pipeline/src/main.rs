@@ -83,11 +83,11 @@ async fn main() -> Result<()> {
             p = slots.clone().acquire_owned() => p?,
             _ = stop.cancelled() => break,
         };
-        match db::claim(&ctx.pool, ctx.cfg.lease_seconds).await {
+        match db::claim(&ctx.pool, ctx.cfg.lease_seconds, ctx.cfg.max_retries).await {
             Ok(Some(job)) => {
-                let ctx = ctx.clone();
+                let (ctx, stop) = (ctx.clone(), stop.clone());
                 jobs.spawn(async move {
-                    handle(&ctx, job).await;
+                    handle(&ctx, job, &stop).await;
                     drop(permit);
                 });
             }
@@ -101,38 +101,62 @@ async fn main() -> Result<()> {
             Err(e) => {
                 drop(permit);
                 tracing::error!(error = %e, "gagal mengambil antrean");
-                tokio::time::sleep(ctx.cfg.poll_interval).await;
+                tokio::select! {
+                    _ = tokio::time::sleep(ctx.cfg.poll_interval) => {}
+                    _ = stop.cancelled() => break,
+                }
             }
         }
     }
-    tracing::info!("berhenti; rekaman yang sedang diproses akan diambil ulang setelah kuncinya habis");
-    // Batalkan percobaan yang sedang jalan, lalu tunggu pembersihan yang mereka tinggalkan
-    // (mis. menghapus file audio di Gemini) sebelum proses keluar.
-    jobs.shutdown().await;
+    tracing::info!("berhenti; rekaman yang sedang diproses dikembalikan ke antrean");
+    // Percobaan yang sedang jalan melihat `stop` sendiri dan mengembalikan rekamannya
+    // (lihat handle). Tunggu sampai semuanya selesai, lalu pembersihan yang mereka
+    // tinggalkan (mis. menghapus file audio di Gemini) sebelum proses keluar. Kalau ada
+    // yang macet (mis. database tak bisa dihubungi), Docker mematikan paksa setelah 10 dtk.
+    while jobs.join_next().await.is_some() {}
     ctx.cleanup.close();
     ctx.cleanup.wait().await;
     Ok(())
 }
 
-async fn handle(ctx: &Ctx, job: db::Job) {
+/// Perpanjang kunci tiap sepertiga masa berlakunya: dua heartbeat boleh gagal (jaringan
+/// putus sesaat) sebelum kunci habis. Rasio tetap, bukan setting: yang diatur di `.env`
+/// adalah lama kuncinya (`PIPELINE_LEASE_SECONDS`).
+fn heartbeat_every(lease_seconds: i64) -> Duration {
+    Duration::from_secs((lease_seconds / 3).max(1) as u64)
+}
+
+async fn handle(ctx: &Ctx, job: db::Job, stop: &CancellationToken) {
     let id = job.recording_id;
     tracing::info!(recording = %id, attempt = job.attempt, "mulai memproses rekaman");
 
+    // Dibatalkan heartbeat kalau kunci ternyata sudah diambil percobaan lain.
+    let lost = CancellationToken::new();
     let heartbeat = {
         let pool = ctx.pool.clone();
         let lease = ctx.cfg.lease_seconds;
-        let every = Duration::from_secs((lease / 3).max(1) as u64);
-        let job = job.clone();
-        Heartbeat::spawn(every, move || {
-            let (pool, job) = (pool.clone(), job.clone());
+        let (job, lost) = (job.clone(), lost.clone());
+        Heartbeat::spawn(heartbeat_every(lease), move || {
+            let (pool, job, lost) = (pool.clone(), job.clone(), lost.clone());
             async move {
-                if let Err(e) = db::extend_lease(&pool, &job, lease).await {
-                    tracing::warn!(recording = %job.recording_id, error = %e, "gagal memperpanjang kunci");
+                match db::extend_lease(&pool, &job, lease).await {
+                    Ok(true) => {}
+                    Ok(false) => lost.cancel(),
+                    Err(e) => tracing::warn!(recording = %job.recording_id, error = %e, "gagal memperpanjang kunci"),
                 }
             }
         })
     };
 
+    let attempt = async {
+        match tokio::time::timeout(ctx.cfg.time_limit, pipeline::run_attempt(ctx, &job)).await {
+            Ok(r) => r,
+            Err(_) => Err(PipelineError::new(
+                errors::ErrorKind::TimeLimit,
+                "Batas waktu pemrosesan terlampaui (PIPELINE_SOFT_TIME_LIMIT_SECONDS)",
+            )),
+        }
+    };
     let outcome = if ctx.cfg.llm_provider != "gemini" {
         Err(PipelineError::new(
             errors::ErrorKind::InputInvalid,
@@ -142,17 +166,27 @@ async fn handle(ctx: &Ctx, job: db::Job) {
             ),
         ))
     } else {
-        match tokio::time::timeout(ctx.cfg.time_limit, pipeline::run_attempt(ctx, &job)).await {
-            Ok(r) => r,
-            Err(_) => Err(PipelineError::new(
-                errors::ErrorKind::TimeLimit,
-                "Batas waktu pemrosesan terlampaui (PIPELINE_SOFT_TIME_LIMIT_SECONDS)",
-            )),
+        tokio::select! {
+            r = attempt => r,
+            _ = lost.cancelled() => Err(PipelineError::new(errors::ErrorKind::LeaseLost, "kunci diambil percobaan lain")),
+            _ = stop.cancelled() => {
+                drop(heartbeat);
+                tracing::info!(recording = %id, "worker berhenti; rekaman dikembalikan ke antrean tanpa memakai jatah retry");
+                if let Err(e) = db::give_back(&ctx.pool, &job).await {
+                    tracing::error!(recording = %id, error = %e, "gagal mengembalikan rekaman; diambil ulang setelah kuncinya habis");
+                }
+                return;
+            }
         }
     };
     drop(heartbeat);
 
     let result = match outcome {
+        // Percobaan lain sudah memegang rekaman ini: jangan menulis apa pun.
+        Err(err) if err.kind == errors::ErrorKind::LeaseLost => {
+            tracing::warn!(recording = %id, attempt = job.attempt, "kunci rekaman hilang; percobaan dihentikan tanpa menulis hasil");
+            return;
+        }
         Ok(()) => {
             tracing::info!(recording = %id, "rekaman selesai diproses");
             db::release(&ctx.pool, &job).await

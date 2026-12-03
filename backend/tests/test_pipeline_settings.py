@@ -48,3 +48,11 @@ def test_celery_worker_uses_configured_concurrency():
     from app.worker import celery_app
 
     assert celery_app.conf.worker_concurrency == settings.CELERY_WORKER_CONCURRENCY
+
+
+def test_gemini_file_poll_interval_must_be_positive(monkeypatch):
+    # 0 membuat loop tunggu file Gemini (PROCESSING) berputar tanpa jeda dan tanpa
+    # pernah mencapai GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS.
+    monkeypatch.setenv("GEMINI_FILE_POLL_INTERVAL_SECONDS", "0")
+    with pytest.raises(ValidationError):
+        Settings()

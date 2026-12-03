@@ -30,6 +30,9 @@ pub enum ErrorKind {
     Infra,
     /// Satu percobaan melewati `PIPELINE_SOFT_TIME_LIMIT_SECONDS`. (Python: SoftTimeLimitExceeded.)
     TimeLimit,
+    /// Kunci rekaman sudah diambil percobaan lain (kunci sempat habis, mis. laptop tidur).
+    /// Percobaan ini berhenti tanpa menulis apa pun; tidak ada padanan di Python.
+    LeaseLost,
 }
 
 #[derive(Debug, Clone)]

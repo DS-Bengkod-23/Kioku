@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # .env lives at the repo root, two levels up from this file (app/config.py → app/ → backend/ → root)
@@ -77,7 +78,8 @@ class Settings(BaseSettings):
     # File audio yang diupload ke Gemini diproses dulu (state PROCESSING) sebelum bisa
     # ditranskripsi: tunggu maks sekian detik, dicek ulang tiap POLL_INTERVAL detik.
     GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS: int = 120
-    GEMINI_FILE_POLL_INTERVAL_SECONDS: int = 2
+    # Minimal 1: dengan 0 loop tunggu tidak pernah maju ke batas waktu di atas.
+    GEMINI_FILE_POLL_INTERVAL_SECONDS: int = Field(default=2, ge=1)
 
     # OpenAI (dipakai untuk transcribe, summary, dan action item extraction kalau LLM_PROVIDER=openai)
     OPENAI_API_KEY: str = ""
