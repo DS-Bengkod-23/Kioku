@@ -168,6 +168,212 @@ def url_cases() -> dict:
     }
 
 
+JWT_TEST_SECRET = "oracle-secret"
+
+
+def jwt_cases() -> dict:
+    """python-jose 3.5: token yang dibuat backend (byte persis) dan hasil jwt.decode untuk token aneh.
+    `exp` dibuat jauh dari batas (±10^9 / -10^4 detik dari sekarang) supaya hasilnya stabil kapan pun test jalan."""
+    import base64 as b64
+    import hashlib
+    import hmac
+    import time
+    from datetime import datetime, timezone
+
+    from jose import ExpiredSignatureError, JWTError, jwt
+
+    sub = "6f1c2d3e-4a5b-4c6d-8e7f-0123456789ab"
+    encode = []
+    for exp in [1700000000, 2000000000, 1764763512]:
+        dt = datetime.fromtimestamp(exp, timezone.utc)
+        encode.append({"kind": "access", "sub": sub, "exp": exp,
+                       "token": jwt.encode({"sub": sub, "exp": dt}, JWT_TEST_SECRET, algorithm="HS256")})
+        encode.append({"kind": "password_reset", "sub": sub, "exp": exp,
+                       "token": jwt.encode({"sub": sub, "purpose": "password_reset", "exp": dt}, JWT_TEST_SECRET,
+                                           algorithm="HS256")})
+
+    now = int(time.time())
+    future, past = now + 10**9, now - 10**4
+
+    def enc(claims, secret=JWT_TEST_SECRET, alg="HS256"):
+        return jwt.encode(claims, secret, algorithm=alg)
+
+    def raw(header: bytes, payload: bytes, secret=JWT_TEST_SECRET):
+        h = b64.urlsafe_b64encode(header).rstrip(b"=")
+        p = b64.urlsafe_b64encode(payload).rstrip(b"=")
+        sig = hmac.new(secret.encode(), h + b"." + p, hashlib.sha256).digest()
+        return (h + b"." + p + b"." + b64.urlsafe_b64encode(sig).rstrip(b"=")).decode()
+
+    good = enc({"sub": sub, "exp": future})
+    tokens = [
+        good, enc({"sub": sub}), enc({"sub": sub, "exp": past}), enc({"sub": sub, "exp": str(future)}),
+        enc({"sub": sub, "exp": "soon"}), enc({"sub": sub, "exp": float(future) + 0.5}), enc({"sub": sub, "exp": None}),
+        enc({"sub": sub, "exp": [1]}), enc({"sub": sub, "exp": True}), enc({"sub": sub, "exp": future, "nbf": future}),
+        enc({"sub": sub, "exp": future, "nbf": past}), enc({"sub": sub, "exp": future, "nbf": "x"}),
+        enc({"sub": sub, "exp": future, "iat": "x"}), enc({"sub": sub, "exp": future, "iat": None}),
+        enc({"sub": sub, "exp": future, "iat": future}), enc({"sub": sub, "exp": future, "aud": "x"}),
+        enc({"sub": 123, "exp": future}), enc({"exp": future}), enc({"sub": sub, "exp": future, "jti": 5}),
+        enc({"sub": sub, "exp": future, "at_hash": "x"}), enc({"sub": sub, "exp": future, "iss": "anyone"}),
+        enc({"sub": sub, "exp": future, "purpose": "password_reset"}), enc({"sub": sub, "exp": future}, secret="other"),
+        enc({"sub": sub, "exp": future}, alg="HS512"), enc({"sub": sub, "exp": future, "exp2": " 5 "}),
+        enc({"sub": sub, "exp": f" {future} "}), enc({"sub": sub, "exp": f"{future}_0"}),
+        raw(b'{"alg":"none","typ":"JWT"}', b'{"sub":"x"}'), raw(b'{"typ":"JWT"}', b'{"sub":"x"}'),
+        raw(b'{"alg":"HS256"}', b'[1,2]'), raw(b'[1]', b'{}'), raw(b'{"alg":"HS256"}', b'not json'),
+        raw(b'{"alg":"HS256"}', b'{"sub":"x","sub":"y"}'), raw(b'{"alg":"HS256"}', b'{"exp":1e400}'),
+        raw(b'{"alg":"HS256"}', b'{"exp":NaN}'), raw(b'{"alg":"HS256","kid":"k"}', b'{"sub":"x"}'),
+        good + "=", good + "==", good[:-1], good.replace(".", "..", 1), "a.b", "abc", "", "a.b.c.d",
+        good.rsplit(".", 1)[0] + ".", good + "x", good.upper(),
+    ]
+    decode = []
+    for t in tokens:
+        try:
+            claims = jwt.decode(t, JWT_TEST_SECRET, algorithms=["HS256"])
+            decode.append({"token": t, "result": "ok", "claims": _canon(claims)})
+        except ExpiredSignatureError:
+            decode.append({"token": t, "result": "expired"})
+        except JWTError:
+            decode.append({"token": t, "result": "invalid"})
+        except Exception as e:  # noqa: BLE001 — di _decode_user_token jadi 500
+            decode.append({"token": t, "result": "fatal", "exc": type(e).__name__})
+    return {"secret": JWT_TEST_SECRET, "encode": encode, "decode": decode}
+
+
+def bcrypt_cases() -> dict:
+    """passlib CryptContext(schemes=["bcrypt"]) dengan bcrypt 4.0.1, persis seperti services/auth.py."""
+    from passlib.context import CryptContext
+
+    ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
+    pwds = ["rahasia123", "pässwörd-日本", "a" * 72, "a" * 80, "😀" * 20, "", " spasi "]
+    hashes = [[p, ctx.hash(p)] for p in pwds]
+    verify = []
+    for p, h in hashes:
+        verify.append([p, h, ctx.verify(p, h)])
+        verify.append([p + "x", h, ctx.verify(p + "x", h)])
+    # password >72 byte: hanya 72 byte pertama yang dihitung
+    verify.append(["a" * 72 + "beda", hashes[3][1], ctx.verify("a" * 72 + "beda", hashes[3][1])])
+    oddballs = [
+        ("pw", "x"), ("pw", ""), ("pw", "$2x$12$" + "a" * 53), ("pw", "$2b$12$short"),
+        ("pw", hashes[0][1].replace("$2b$", "$2a$", 1)), ("rahasia123", hashes[0][1].replace("$2b$", "$2a$", 1)),
+        ("rahasia123", hashes[0][1].replace("$2b$", "$2y$", 1)), ("a\x00b", hashes[0][1]),
+        ("rahasia123", hashes[0][1][:-1]), ("rahasia123", hashes[0][1] + "x"), ("pw", "$2b$4$" + "a" * 53),
+        ("pw", "$2b$03$" + "a" * 53),
+    ]
+    for p, h in oddballs:
+        try:
+            verify.append([p, h, ctx.verify(p, h)])
+        except Exception as e:  # noqa: BLE001
+            verify.append([p, h, {"error": type(e).__name__}])
+    try:
+        ctx.hash("a\x00b")
+        nul_hash = "ok"
+    except Exception as e:  # noqa: BLE001
+        nul_hash = type(e).__name__
+    h = ctx.handler("bcrypt")
+    return {"verify": verify, "nul_hash": nul_hash, "default_rounds": h.default_rounds, "ident": h.default_ident}
+
+
+GOOGLE_KEY = Path(__file__).with_name("google_test_key.pem")
+GOOGLE_CERT = Path(__file__).with_name("google_test_cert.pem")
+GOOGLE_KID = "parity-kid-1"
+GOOGLE_CLIENT = "parity-client.apps.googleusercontent.com"
+
+
+def _google_test_keypair():
+    """Kunci RSA + sertifikat self-signed KHUSUS TEST (dipakai oracle dan server tiruan paritas).
+    Dibuat sekali lalu di-commit supaya token di oracle tetap sah."""
+    from datetime import datetime, timedelta, timezone
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.x509.oid import NameOID
+
+    if not GOOGLE_KEY.exists():
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "kioku-parity-google-test")])
+        now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+                .serial_number(1).not_valid_before(now).not_valid_after(now + timedelta(days=36500))
+                .sign(key, hashes.SHA256()))
+        GOOGLE_KEY.write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                                 serialization.NoEncryption()))
+        GOOGLE_CERT.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    return GOOGLE_KEY.read_bytes(), GOOGLE_CERT.read_text()
+
+
+def google_cases() -> dict:
+    """google-auth 2.35: jwt.decode(token, certs, audience) + cek issuer, persis langkah verify_token setelah
+    sertifikat diambil. Token ditandatangani kunci uji; iat/exp jauh dari batas supaya stabil."""
+    import base64 as b64
+    import time
+
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+    from google.auth import exceptions as gexc
+    from google.auth import jwt as gjwt
+    from google.oauth2 import id_token as gid
+
+    key_pem, cert_pem = _google_test_keypair()
+    key = serialization.load_pem_private_key(key_pem, password=None)
+    now = int(time.time())
+    future, past = now + 10**9, now - 10**4
+
+    def seg(obj) -> bytes:
+        raw = obj if isinstance(obj, bytes) else json.dumps(obj, separators=(",", ":")).encode()
+        return b64.urlsafe_b64encode(raw).rstrip(b"=")
+
+    def sign(header, payload, signer=key) -> str:
+        signed = seg(header) + b"." + seg(payload)
+        sig = signer.sign(signed, padding.PKCS1v15(), hashes.SHA256())
+        return (signed + b"." + b64.urlsafe_b64encode(sig).rstrip(b"=")).decode()
+
+    other_key = __import__("cryptography.hazmat.primitives.asymmetric.rsa", fromlist=["rsa"]).generate_private_key(
+        public_exponent=65537, key_size=2048)
+    h = {"alg": "RS256", "kid": GOOGLE_KID, "typ": "JWT"}
+    base = {"iss": "https://accounts.google.com", "aud": GOOGLE_CLIENT, "sub": "1234567890", "email": "a@b.c",
+            "email_verified": True, "name": "Budi", "iat": past, "exp": future}
+    variants = [
+        ("valid", h, base), ("iss_plain", h, {**base, "iss": "accounts.google.com"}),
+        ("iss_wrong", h, {**base, "iss": "https://evil.example"}), ("iss_missing", h, {k: v for k, v in base.items() if k != "iss"}),
+        ("iss_list", h, {**base, "iss": ["accounts.google.com"]}),
+        ("aud_wrong", h, {**base, "aud": "other"}), ("aud_list", h, {**base, "aud": [GOOGLE_CLIENT]}),
+        ("aud_missing", h, {k: v for k, v in base.items() if k != "aud"}),
+        ("expired", h, {**base, "exp": past}), ("iat_future", h, {**base, "iat": future}),
+        ("iat_missing", h, {k: v for k, v in base.items() if k != "iat"}),
+        ("exp_missing", h, {k: v for k, v in base.items() if k != "exp"}),
+        ("iat_string", h, {**base, "iat": "1"}), ("exp_float", h, {**base, "exp": future + 0.5}),
+        ("kid_unknown", {**h, "kid": "nope"}, base), ("kid_absent", {"alg": "RS256", "typ": "JWT"}, base),
+        ("kid_empty", {**h, "kid": ""}, base), ("alg_hs256", {**h, "alg": "HS256"}, base),
+        ("alg_missing", {"kid": GOOGLE_KID}, base), ("header_list", [1], base), ("payload_list", h, [1]),
+    ]
+    tokens = [(name, sign(hd, pl)) for name, hd, pl in variants]
+    tokens.append(("wrong_key", sign(h, base, other_key)))
+    good = tokens[0][1]
+    tokens += [("tampered", good[:-6] + ("AAAAAA" if not good.endswith("AAAAAA") else "BBBBBB")),
+               ("two_segments", good.rsplit(".", 1)[0]), ("four_segments", good + ".x"),
+               ("padded", good + "=="), ("garbage", "a.b.c"), ("empty", "")]
+    certs = {GOOGLE_KID: cert_pem}
+    out = []
+    for audience in [GOOGLE_CLIENT, ""]:
+        for name, tok in tokens:
+            try:
+                info = gjwt.decode(tok, certs=certs, audience=audience, clock_skew_in_seconds=0)
+                if info["iss"] not in gid._GOOGLE_ISSUERS:
+                    raise gexc.GoogleAuthError("Wrong issuer")
+                out.append({"name": name, "audience": audience, "token": tok, "result": "ok", "claims": _canon(info)})
+            except (ValueError, gexc.GoogleAuthError):
+                out.append({"name": name, "audience": audience, "token": tok, "result": "invalid"})
+            except Exception as e:  # noqa: BLE001 — di authenticate_google jadi 500
+                out.append({"name": name, "audience": audience, "token": tok, "result": "fatal", "exc": type(e).__name__})
+    return {"kid": GOOGLE_KID, "cert": cert_pem, "cases": out}
+
+
+def limits_text() -> str:
+    from limits import parse
+
+    return str(parse("10/minute"))
+
+
 def content_type_cases() -> list:
     """Aturan FastAPI memilih parse JSON: email.message.Message().get_content_maintype/subtype."""
     import email.message
@@ -330,6 +536,10 @@ if __name__ == "__main__":
                 "isoformat": isoformat_cases(),
                 "content_type": content_type_cases(),
                 "url": url_cases(),
+                "jwt": jwt_cases(),
+                "bcrypt": bcrypt_cases(),
+                "limits_text": limits_text(),
+                "google": google_cases(),
                 "fastapi_validation": fastapi_validation_cases(),
                 "settings_defaults": settings_defaults(),
             },

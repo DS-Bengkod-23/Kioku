@@ -4,3 +4,4 @@
 //! 4xx/422/429/500. Modul `fastapi` meniru cara FastAPI 0.115 + Pydantic 2 memproses request.
 
 pub mod fastapi;
+pub mod security;

@@ -58,14 +58,27 @@ const MAX_DEPTH: usize = 900;
 
 pub fn loads(bytes: &[u8]) -> Result<PyValue, LoadError> {
     let s = decode(bytes)?;
-    let mut sc = Scanner { s: &s, depth: 0 };
-    let start = skip_ws(&s, 0);
+    scan_document(&s)
+}
+
+/// `json.loads(str)`: tanpa deteksi encoding, dan BOM di awal ditolak.
+pub fn loads_str(text: &str) -> Result<PyValue, LoadError> {
+    if text.starts_with('\u{FEFF}') {
+        return Err(json_err("Unexpected UTF-8 BOM (decode using utf-8-sig)", 0));
+    }
+    let s: Vec<u32> = text.chars().map(|c| c as u32).collect();
+    scan_document(&s)
+}
+
+fn scan_document(s: &[u32]) -> Result<PyValue, LoadError> {
+    let mut sc = Scanner { s, depth: 0 };
+    let start = skip_ws(s, 0);
     let (value, end) = match sc.scan_once(start) {
         Ok(v) => v,
         Err(ScanErr::Stop(pos)) => return Err(json_err("Expecting value", pos)),
         Err(ScanErr::Load(e)) => return Err(e),
     };
-    let end = skip_ws(&s, end);
+    let end = skip_ws(s, end);
     if end != s.len() {
         return Err(json_err("Extra data", end));
     }
