@@ -7,7 +7,7 @@
 
 use crate::client_ip::{resolve_client, ClientInfo};
 use crate::config::Config;
-use crate::cors::{cors_preflight, is_preflight};
+use crate::cors::{cors_preflight, cors_simple, is_preflight};
 use crate::native::respond;
 use crate::routes::{decide, Decision};
 use axum::body::Body;
@@ -26,6 +26,8 @@ pub type Upstream = hyper_util::client::legacy::Client<HttpConnector, Body>;
 pub struct AppState {
     pub cfg: Arc<Config>,
     pub upstream: Upstream,
+    /// Handler `kioku-api`; `Some` hanya kalau ada kelompok auth/profile/admin di `GATEWAY_RUST_ROUTES`.
+    pub api: Option<Arc<kioku_api::ApiState>>,
 }
 
 const BAD_GATEWAY_BODY: &str = r#"{"detail":"Server sedang tidak bisa dihubungi. Coba lagi sebentar lagi."}"#;
@@ -111,8 +113,18 @@ async fn handle(State(state): State<AppState>, ConnectInfo(peer): ConnectInfo<So
     let preflight = is_preflight(req.headers());
     match decide(req.method(), req.uri().path(), preflight, &state.cfg.rust_routes) {
         Decision::Native(route) => respond(route, &state.cfg, req.headers()),
-        Decision::Preflight(_) => cors_preflight(&state.cfg.cors_origins, req.headers()),
-        Decision::Proxy => {
+        Decision::Preflight(_) | Decision::ApiPreflight => cors_preflight(&state.cfg.cors_origins, req.headers()),
+        Decision::Api(m) if state.api.is_some() => {
+            let api = state.api.as_ref().unwrap();
+            let client = resolve_client(peer.ip(), req.headers(), &state.cfg.trusted_proxies);
+            let req_headers = req.headers().clone();
+            let (mut resp, cors) = kioku_api::handle(api, m, req, client.ip).await;
+            if cors {
+                cors_simple(&state.cfg.cors_origins, &req_headers, resp.headers_mut());
+            }
+            resp
+        }
+        Decision::Api(_) | Decision::Proxy => {
             let client = resolve_client(peer.ip(), req.headers(), &state.cfg.trusted_proxies);
             forward(&state.upstream, &state.cfg.upstream_url, req, &client).await
         }

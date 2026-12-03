@@ -50,7 +50,7 @@ async fn serve(router: Router) -> SocketAddr {
 
 async fn spawn_gateway(cfg: Config) -> SocketAddr {
     let upstream = build_upstream(&cfg);
-    serve(app(AppState { cfg: Arc::new(cfg), upstream })).await
+    serve(app(AppState { cfg: Arc::new(cfg), upstream, api: None })).await
 }
 
 fn client() -> reqwest::Client {

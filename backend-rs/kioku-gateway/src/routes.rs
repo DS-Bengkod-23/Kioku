@@ -2,11 +2,29 @@
 
 use std::str::FromStr;
 
+use kioku_api::routes::{match_path_any_method, match_route, Group, Matched};
+use kioku_common::pycompat::py_unquote;
+
 /// Kelompok rute yang bisa dipindah ke Rust lewat `GATEWAY_RUST_ROUTES`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum RouteGroup {
     Health,
     Config,
+    Auth,
+    Profile,
+    Admin,
+}
+
+impl RouteGroup {
+    /// Kelompok `kioku-api`, kalau ini salah satunya.
+    pub fn api_group(self) -> Option<Group> {
+        match self {
+            RouteGroup::Auth => Some(Group::Auth),
+            RouteGroup::Profile => Some(Group::Profile),
+            RouteGroup::Admin => Some(Group::Admin),
+            RouteGroup::Health | RouteGroup::Config => None,
+        }
+    }
 }
 
 impl FromStr for RouteGroup {
@@ -16,7 +34,10 @@ impl FromStr for RouteGroup {
         match s {
             "health" => Ok(Self::Health),
             "config" => Ok(Self::Config),
-            other => Err(format!("kelompok rute tidak dikenal: {other:?} (yang ada: health, config)")),
+            "auth" => Ok(Self::Auth),
+            "profile" => Ok(Self::Profile),
+            "admin" => Ok(Self::Admin),
+            other => Err(format!("kelompok rute tidak dikenal: {other:?} (yang ada: health, config, auth, profile, admin)")),
         }
     }
 }
@@ -28,12 +49,20 @@ pub enum NativeRoute {
     PublicConfig,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Decision {
     Native(NativeRoute),
     /// Preflight CORS (`OPTIONS` + `Access-Control-Request-Method`) untuk path native.
     Preflight(NativeRoute),
+    /// Rute `kioku-api` (auth/profile/admin) yang kelompoknya aktif.
+    Api(Matched),
+    /// Preflight CORS untuk path milik kelompok `kioku-api` yang aktif.
+    ApiPreflight,
     Proxy,
+}
+
+fn api_enabled(group: Group, enabled: &[RouteGroup]) -> bool {
+    enabled.iter().any(|g| g.api_group() == Some(group))
 }
 
 /// Path dicocokkan persis (tanpa query, tanpa normalisasi) dan hanya `GET` yang native.
@@ -45,7 +74,7 @@ pub fn decide(method: &http::Method, path: &str, is_preflight: bool, enabled: &[
     let (group, route) = match path {
         "/health" => (RouteGroup::Health, NativeRoute::Health),
         "/api/v1/config" => (RouteGroup::Config, NativeRoute::PublicConfig),
-        _ => return Decision::Proxy,
+        _ => return decide_api(method, path, is_preflight, enabled),
     };
     if !enabled.contains(&group) {
         return Decision::Proxy;
@@ -53,6 +82,22 @@ pub fn decide(method: &http::Method, path: &str, is_preflight: bool, enabled: &[
     match *method {
         http::Method::GET => Decision::Native(route),
         http::Method::OPTIONS if is_preflight => Decision::Preflight(route),
+        _ => Decision::Proxy,
+    }
+}
+
+/// Rute `kioku-api`: dicocokkan pada path yang sudah di-decode seperti uvicorn (`unquote`), jadi
+/// `%7B...%7D` di segmen parameter sampai ke validasi UUID seperti di FastAPI.
+fn decide_api(method: &http::Method, raw_path: &str, is_preflight: bool, enabled: &[RouteGroup]) -> Decision {
+    let path = py_unquote(raw_path);
+    if *method == http::Method::OPTIONS && is_preflight {
+        return match match_path_any_method(&path) {
+            Some(g) if api_enabled(g, enabled) => Decision::ApiPreflight,
+            _ => Decision::Proxy,
+        };
+    }
+    match match_route(method, &path) {
+        Some(m) if api_enabled(m.group, enabled) => Decision::Api(m),
         _ => Decision::Proxy,
     }
 }
@@ -87,7 +132,42 @@ mod tests {
             (Method::OPTIONS, "/api/v1/meetings", true, &both, Decision::Proxy),
         ];
         for (method, path, acr, groups, want) in cases {
-            assert_eq!(decide(method, path, *acr, groups), *want, "{method} {path} acr={acr} groups={groups:?}");
+            assert_eq!(decide(method, path, *acr, groups), want.clone(), "{method} {path} acr={acr} groups={groups:?}");
         }
+    }
+
+    #[test]
+    fn decide_api_groups() {
+        use kioku_api::routes::ApiRoute;
+        use RouteGroup::{Admin, Auth, Profile};
+        let all = [Auth, Profile, Admin];
+        let api = |m: Method, p: &str, groups: &[RouteGroup]| decide(&m, p, false, groups);
+        let route = |d: Decision| match d {
+            Decision::Api(m) => Some((m.route, m.params)),
+            _ => None,
+        };
+        assert_eq!(route(api(Method::POST, "/api/v1/auth/login", &[Auth])), Some((ApiRoute::Login, vec![])));
+        assert_eq!(api(Method::POST, "/api/v1/auth/login", &[Profile, Admin]), Decision::Proxy);
+        assert_eq!(route(api(Method::GET, "/api/v1/auth/me", &[Profile])), Some((ApiRoute::MeGet, vec![])));
+        assert_eq!(api(Method::GET, "/api/v1/auth/me", &[Auth]), Decision::Proxy);
+        assert_eq!(api(Method::HEAD, "/api/v1/auth/me", &all), Decision::Proxy);
+        assert_eq!(api(Method::PUT, "/api/v1/auth/me", &all), Decision::Proxy);
+        assert_eq!(api(Method::GET, "/api/v1/auth/me/", &all), Decision::Proxy);
+        assert_eq!(api(Method::GET, "/API/v1/auth/me", &all), Decision::Proxy);
+        assert_eq!(api(Method::GET, "/api/v1/auth/google/calendar/connect", &all), Decision::Proxy);
+        assert_eq!(api(Method::GET, "/api/v1/me/calendar-status", &all), Decision::Proxy);
+        assert_eq!(api(Method::DELETE, "/api/v1/auth/google/calendar", &all), Decision::Proxy);
+        assert_eq!(
+            route(api(Method::PATCH, "/api/v1/admin/users/%7Babc%7D/suspend", &[Admin])),
+            Some((ApiRoute::Suspend, vec!["{abc}".to_string()]))
+        );
+        assert_eq!(api(Method::PATCH, "/api/v1/admin/users/a%2Fb/suspend", &all), Decision::Proxy);
+        assert_eq!(api(Method::GET, "/api/v1/admin/users", &[Auth, Profile]), Decision::Proxy);
+        assert_eq!(decide(&Method::OPTIONS, "/api/v1/admin/users/x/role", true, &[Admin]), Decision::ApiPreflight);
+        assert_eq!(decide(&Method::OPTIONS, "/api/v1/admin/users/x/role", true, &[Auth]), Decision::Proxy);
+        assert_eq!(decide(&Method::OPTIONS, "/api/v1/admin/users/x/role", false, &[Admin]), Decision::Proxy);
+        assert_eq!(decide(&Method::OPTIONS, "/api/v1/meetings", true, &all), Decision::Proxy);
+        assert_eq!("profile".parse::<RouteGroup>(), Ok(Profile));
+        assert!("Admin".parse::<RouteGroup>().is_err());
     }
 }

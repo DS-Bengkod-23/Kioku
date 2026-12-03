@@ -2,7 +2,6 @@
 
 use crate::config::Config;
 use crate::errors::{ErrorKind, PipelineError};
-use aws_sdk_s3::config::{BehaviorVersion, Credentials, Region};
 use std::path::{Path, PathBuf};
 
 pub struct Storage {
@@ -12,15 +11,8 @@ pub struct Storage {
 
 impl Storage {
     pub fn new(cfg: &Config) -> Self {
-        let scheme = if cfg.minio_secure { "https" } else { "http" };
-        let conf = aws_sdk_s3::config::Builder::new()
-            .behavior_version(BehaviorVersion::latest())
-            .endpoint_url(format!("{scheme}://{}", cfg.minio_endpoint))
-            .region(Region::new("us-east-1"))
-            .credentials_provider(Credentials::new(&cfg.minio_access_key, &cfg.minio_secret_key, None, None, "kioku-env"))
-            .force_path_style(true)
-            .build();
-        Self { client: aws_sdk_s3::Client::from_conf(conf), bucket: cfg.minio_bucket.clone() }
+        let client = kioku_common::s3::client(&cfg.minio_endpoint, cfg.minio_secure, &cfg.minio_access_key, &cfg.minio_secret_key);
+        Self { client, bucket: cfg.minio_bucket.clone() }
     }
 
     /// Salin objek `key` ke `dest`.

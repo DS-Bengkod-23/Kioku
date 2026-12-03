@@ -368,6 +368,39 @@ def google_cases() -> dict:
     return {"kid": GOOGLE_KID, "cert": cert_pem, "cases": out}
 
 
+def reset_email_case() -> dict:
+    """Email reset password asli dari services/email.py, ditangkap tanpa SMTP (koneksi diganti tiruan)."""
+    import email
+    from unittest.mock import patch
+
+    from app.services import email as email_service
+
+    sent = {}
+
+    class FakeSMTP:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def sendmail(self, from_addr, to_addrs, msg):
+            sent.update(from_addr=from_addr, to=to_addrs, raw=msg)
+
+    with patch.object(email_service, "_smtp_connection", lambda: FakeSMTP()), \
+            patch.object(email_service.settings, "APP_BASE_URL", "http://app.test"), \
+            patch.object(email_service.settings, "PASSWORD_RESET_TOKEN_EXPIRE_MINUTES", 30):
+        email_service.send_password_reset_email("budi@example.com", "Budi <Santoso> & co", "tok.en-123")
+    msg = email.message_from_string(sent["raw"])
+    part = msg.get_payload()[0]
+    return {
+        "name": "Budi <Santoso> & co", "token": "tok.en-123", "app_base_url": "http://app.test", "minutes": 30,
+        "subject": msg["Subject"], "content_type": msg.get_content_type(), "part_type": part.get_content_type(),
+        "part_charset": part.get_content_charset(), "part_cte": part["Content-Transfer-Encoding"],
+        "html": part.get_payload(decode=True).decode("utf-8"), "rcpt": sent["to"],
+    }
+
+
 def limits_text() -> str:
     from limits import parse
 
@@ -511,6 +544,10 @@ RUST_SETTINGS = [
     "GATEWAY_UPSTREAM_POOL_IDLE_SECONDS", "GATEWAY_TRUSTED_PROXIES", "APP_ENV", "CORS_ORIGINS",
     "MAX_UPLOAD_SIZE_MB", "ALLOWED_AUDIO_FORMATS", "AVATAR_MAX_SIZE_MB", "RECORDING_POLL_INTERVAL_SECONDS",
     "RECORDING_POLL_MAX_MINUTES", "RECORDING_CHUNK_SECONDS", "MAX_AUDIO_DURATION_HOURS",
+    # kioku-api (Tahap 3)
+    "JWT_EXPIRE_MINUTES", "PASSWORD_RESET_TOKEN_EXPIRE_MINUTES", "AUTH_RATE_LIMIT_PER_MINUTE", "GOOGLE_CLIENT_ID",
+    "GOOGLE_SSO_ENABLED", "GOOGLE_ID_TOKEN_CERTS_URL", "SMTP_USER", "SMTP_PASSWORD", "SMTP_USE_TLS", "APP_BASE_URL",
+    "MINIO_PUBLIC_ENDPOINT", "GATEWAY_DB_MAX_CONNECTIONS",
 ]
 
 
@@ -540,6 +577,7 @@ if __name__ == "__main__":
                 "bcrypt": bcrypt_cases(),
                 "limits_text": limits_text(),
                 "google": google_cases(),
+                "reset_email": reset_email_case(),
                 "fastapi_validation": fastapi_validation_cases(),
                 "settings_defaults": settings_defaults(),
             },

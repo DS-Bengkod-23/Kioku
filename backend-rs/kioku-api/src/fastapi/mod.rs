@@ -8,6 +8,7 @@
 //! 4. rate limit slowapi (hanya endpoint yang memakainya);
 //! 5. logika endpoint.
 
+pub mod auth;
 pub mod body;
 pub mod error;
 pub mod validate;

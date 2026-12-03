@@ -1,0 +1,5 @@
+//! Koneksi ke luar: Postgres, MinIO/R2, SMTP.
+
+pub mod db;
+pub mod mail;
+pub mod storage;

@@ -31,9 +31,14 @@ async fn main() -> Result<()> {
         cfg.rust_routes,
         cfg.upstream_url
     );
+    let api_groups: Vec<_> = cfg.rust_routes.iter().filter_map(|g| g.api_group()).collect();
+    let api = match kioku_api::ApiConfig::from_env(&api_groups)? {
+        Some(api_cfg) => Some(Arc::new(kioku_api::ApiState::new(api_cfg)?)),
+        None => None,
+    };
     let upstream = build_upstream(&cfg);
     let listener = tokio::net::TcpListener::bind(LISTEN).await.with_context(|| format!("bind {LISTEN}"))?;
-    axum::serve(listener, app(AppState { cfg: Arc::new(cfg), upstream }).into_make_service_with_connect_info::<SocketAddr>())
+    axum::serve(listener, app(AppState { cfg: Arc::new(cfg), upstream, api }).into_make_service_with_connect_info::<SocketAddr>())
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     tracing::info!("gateway berhenti");
