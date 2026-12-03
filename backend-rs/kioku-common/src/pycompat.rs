@@ -4,7 +4,7 @@
 //! oleh Python asli (`parity/oracle/gen_oracle.py`). Jangan "memperbaiki" perilakunya:
 //! tujuannya sama dengan Python, termasuk keanehannya.
 
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate, Timelike, Utc};
 use std::collections::HashMap;
 
 /// `round(x, 2)` Python: dibulatkan dari nilai biner yang TEPAT, setengah-ke-genap.
@@ -179,6 +179,14 @@ pub fn normalize_newlines(s: &str) -> String {
     s.replace("\r\n", "\n").replace('\r', "\n")
 }
 
+/// Datetime ber-timezone UTC seperti serializer JSON Pydantic 2: `2026-12-03T04:05:12.858123Z`,
+/// bagian mikrodetik hanya muncul kalau bukan 0 (selalu 6 digit).
+pub fn py_isoformat_utc(dt: DateTime<Utc>) -> String {
+    let micros = dt.nanosecond() / 1000 % 1_000_000;
+    let base = dt.format("%Y-%m-%dT%H:%M:%S");
+    if micros == 0 { format!("{base}Z") } else { format!("{base}.{micros:06}Z") }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -244,6 +252,17 @@ mod tests {
                 }
                 _ => unreachable!(),
             }
+        }
+    }
+
+    #[test]
+    fn isoformat_matches_pydantic() {
+        use chrono::TimeZone;
+        for c in cases("isoformat") {
+            let p: Vec<u32> = c[0].as_array().unwrap().iter().map(|x| x.as_u64().unwrap() as u32).collect();
+            let dt = Utc.with_ymd_and_hms(p[0] as i32, p[1], p[2], p[3], p[4], p[5]).unwrap()
+                + chrono::Duration::microseconds(p[6] as i64);
+            assert_eq!(py_isoformat_utc(dt), c[1].as_str().unwrap());
         }
     }
 

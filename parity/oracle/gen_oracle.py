@@ -5,6 +5,7 @@ Jalankan di image celery-worker (Python yang sama dengan production):
         python /app/parity/oracle/gen_oracle.py
 Hasilnya di-commit; test Rust (pycompat) membacanya.
 """
+import base64
 import json
 import random
 import tempfile
@@ -75,6 +76,85 @@ def newline_cases() -> list:
     return out
 
 
+def _canon(v):
+    """Bentuk netral nilai hasil json.loads, supaya Rust bisa membandingkan tipe Python persis
+    (int vs float, urutan & duplikat key). Lone surrogate diganti U+FFFD + tanda `sur`,
+    karena oracle.json (dibaca serde_json) tidak boleh berisi surrogate tunggal."""
+    if v is None or isinstance(v, bool):
+        return v
+    if isinstance(v, int):
+        return {"int": str(v)}
+    if isinstance(v, float):
+        return {"float": repr(v)}
+    if isinstance(v, str):
+        sur = any(0xD800 <= ord(c) <= 0xDFFF for c in v)
+        return {"str": "".join("�" if 0xD800 <= ord(c) <= 0xDFFF else c for c in v), "sur": sur}
+    if isinstance(v, list):
+        return [_canon(x) for x in v]
+    return {"dict": [[_canon(k), _canon(x)] for k, x in v.items()]}
+
+
+def json_loads_cases() -> list:
+    """json.loads(bytes) seperti Starlette `request.json()`, lalu json.dumps seperti JSONResponse."""
+    docs = [
+        b'{"email":"a@b.c","password":"x"}', b'{"email": "a@b.c",}', b"", b"   ", b"[]", b"{}", b'"s"',
+        b"NaN", b"[NaN, Infinity, -Infinity]", b"-Infinit", b"Infinit", b"Na", b"1e400", b"-1e400", b"-0",
+        b"-0.0", b"1.0", b"1E5", b"1e5", b"1e", b"1e+", b"1.", b".5", b"01", b"-", b"-a", b"+1", b"9" * 4300,
+        b"9" * 4301, b"-" + b"9" * 4301, b'{"a":1,"a":2,"b":3}', b'\xef\xbb\xbf{"a":1}', b'\xef\xbb\xbf\xef\xbb\xbf{}',
+        '{"a":"é"}'.encode("utf-16-le"), '{"a":"é"}'.encode("utf-16-be"), '{"a":"é"}'.encode("utf-16"),
+        '{"a":"é"}'.encode("utf-32"), '{"a":"é"}'.encode("utf-32-le"), '{"a":"é"}'.encode("utf-32-be"),
+        '"😀"'.encode("utf-16-le"), b"\x7b\x00\x00", b"{\x00", b'{"a":"\xff"}', b'"\xc3"', b'"\xc0\xaf"',
+        b'"\xed\xa0\x80"', b'"\xed\xa0\xbd\xed\xb8\x80"', b'"\xf4\x90\x80\x80"', b'"\\ud800"', b'"\\ud83d\\ude00"',
+        b'"\\uD83D\\uDE00"', b'"\\ud800\\u0041"', b'"\\ud800\\x"', b'"\\ud800\\', b'"\\ud800\\u00"', b'"\\ud800\\u00g1"',
+        b'"\\uDFFF"', b'"a\x01b"', b'"a\x1fb"', b'"a\x7fb"', b'"a\\qb"', b'"a\\', b'"\\u12"', b'"\\u1234"', b'"\\u12g4"',
+        b'"\\u0041"x', b'"abc', b'"', b'{"a" 1}', b'{"a":1 "b":2}', b"{a:1}", b'{"a":}', b'{"a":', b'{"a"', b"{",
+        b"[", b"[1,]", b"[1 2]", b"[1,", b'{"a":1,}', b'{"a":1}x', b'{"a":1} ', b'{"a":1}}', b"[1]]", b"1 2",
+        b'\t\n\r {"a":[1,{"b":null}]} \r\n', b"\x0c{}", b"[" * 50 + b"]" * 50, b"[" * 100000, b'{"a":' * 100000,
+        b"tru", b"true", b"nul", b"null", b"fals", b"[true,false,null]", b'"\\/\\b\\f\\n\\r\\t\\"\\\\"',
+        b'"\x7f\xc2\x80\xe2\x80\xa8"', '"日本語 😀"'.encode(), b'{"":0}', b"1.5e-10", b"123456789012345678901234567890",
+        b"0.1", b"-1e-7", b"1E+2", b"1e-2", b"0e0", b"1.5E", b'{"email":1}', b'{"x":[1.0,2.50,-0.0,1e16,1e-5]}',
+        b'{"a":"\\u0000\\u001f\\u007f"}', b'{"\xc3\xa9":"\\u00e9"}', b'{"a":1, "b" : [ 1 , 2 ] }',
+    ]
+    out = []
+    for doc in docs:
+        try:
+            v = json.loads(doc)
+        except json.JSONDecodeError as e:
+            out.append({"in": base64.b64encode(doc).decode(), "error": e.msg, "pos": e.pos})
+            continue
+        except (ValueError, RecursionError) as e:  # UnicodeDecodeError, batas digit int, nesting terlalu dalam
+            out.append({"in": base64.b64encode(doc).decode(), "fatal": type(e).__name__})
+            continue
+        try:
+            dumped = json.dumps(v, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+            dumped.encode("utf-8")
+        except (ValueError, UnicodeEncodeError):
+            dumped = None
+        out.append({"in": base64.b64encode(doc).decode(), "value": _canon(v), "dumps": dumped})
+    return out
+
+
+def float_repr_cases() -> list:
+    xs = [0.0, -0.0, 1.0, -1.0, 0.1, 0.5, 2.5, 100.0, 1e-05, 0.0001, 0.00012, 1e-4 * 3, 1e16, 1e15, 9999999999999998.0,
+          123456789012345680.0, 5e-324, 1.7976931348623157e308, 1 / 3, 2 / 3, 1e22, 1e21, 1.5e-10, 12345.678,
+          0.1 + 0.2, 9007199254740993.0, 1234567890123456.7, 0.001, -2.5e-7, 3.0e100, 7199.99, 2.0, 1.25e-5]
+    return [repr(x) for x in xs]
+
+
+def isoformat_cases() -> list:
+    from datetime import datetime, timezone
+    from pydantic import TypeAdapter
+
+    ta = TypeAdapter(datetime)
+    stamps = [(2026, 12, 3, 4, 5, 12, 858123), (2026, 12, 3, 4, 5, 12, 0), (2026, 1, 9, 0, 0, 0, 400000),
+              (1999, 12, 31, 23, 59, 59, 5), (2026, 12, 3, 4, 5, 12, 120)]
+    out = []
+    for s in stamps:
+        dt = datetime(*s, tzinfo=timezone.utc)
+        out.append([list(s), ta.dump_python(dt, mode="json")])
+    return out
+
+
 RUST_SETTINGS = [
     "MINIO_SECURE", "LLM_PROVIDER", "GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_BASE_URL",
     "GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS", "GEMINI_FILE_POLL_INTERVAL_SECONDS",
@@ -106,6 +186,9 @@ if __name__ == "__main__":
                 "format": format_cases(),
                 "format_kwargs": {"a": "A{b}", "b": "B}}"},
                 "read_text_newlines": newline_cases(),
+                "json_loads": json_loads_cases(),
+                "float_repr": float_repr_cases(),
+                "isoformat": isoformat_cases(),
                 "settings_defaults": settings_defaults(),
             },
             ensure_ascii=True,

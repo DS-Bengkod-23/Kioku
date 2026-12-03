@@ -8,3 +8,7 @@ description = "Kode bersama crate Rust Kioku: tiruan perilaku Python, pembaca se
 anyhow = "1"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
+stacker = "0.1"
+
+[dev-dependencies]
+base64 = "0.22"

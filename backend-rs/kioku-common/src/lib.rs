@@ -3,3 +3,4 @@
 pub mod env;
 pub mod oracle;
 pub mod pycompat;
+pub mod pyjson;
