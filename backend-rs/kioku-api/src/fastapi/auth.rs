@@ -212,7 +212,7 @@ mod tests {
             (Some(format!("BEARER {ok}")), (200, "", false)),
             (Some(format!("Bearer  {ok}")), (401, INVALID_TOKEN, true)),
             (Some(format!("Bearer {ok}x")), (401, INVALID_TOKEN, true)),
-            (Some(format!("Bearer {}", password_reset_token(id, "s", 10, now_secs()))), (401, INVALID_TOKEN, true)),
+            (Some(format!("Bearer {}", password_reset_token(id, "h", "s", 10, now_secs()))), (401, INVALID_TOKEN, true)),
             (Some(format!("Bearer {}", access_token(id, "s", -10, now_secs()))), (401, INVALID_TOKEN, true)),
             (Some(format!("Bearer {}", access_token(Uuid::new_v4(), "s", 10, now_secs()))), (401, INVALID_TOKEN, true)),
         ];

@@ -169,6 +169,7 @@ def url_cases() -> dict:
 
 
 JWT_TEST_SECRET = "oracle-secret"
+SAMPLE_HASH = "$2b$12$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234"
 
 
 def jwt_cases() -> dict:
@@ -182,15 +183,18 @@ def jwt_cases() -> dict:
 
     from jose import ExpiredSignatureError, JWTError, jwt
 
+    from app.services.auth import password_fingerprint
+
     sub = "6f1c2d3e-4a5b-4c6d-8e7f-0123456789ab"
     encode = []
     for exp in [1700000000, 2000000000, 1764763512]:
         dt = datetime.fromtimestamp(exp, timezone.utc)
         encode.append({"kind": "access", "sub": sub, "exp": exp,
                        "token": jwt.encode({"sub": sub, "exp": dt}, JWT_TEST_SECRET, algorithm="HS256")})
-        encode.append({"kind": "password_reset", "sub": sub, "exp": exp,
-                       "token": jwt.encode({"sub": sub, "purpose": "password_reset", "exp": dt}, JWT_TEST_SECRET,
-                                           algorithm="HS256")})
+        encode.append({"kind": "password_reset", "sub": sub, "exp": exp, "password_hash": SAMPLE_HASH,
+                       "token": jwt.encode({"sub": sub, "purpose": "password_reset",
+                                            "pwd": password_fingerprint(SAMPLE_HASH), "exp": dt},
+                                           JWT_TEST_SECRET, algorithm="HS256")})
 
     now = int(time.time())
     future, past = now + 10**9, now - 10**4
@@ -235,7 +239,8 @@ def jwt_cases() -> dict:
             decode.append({"token": t, "result": "invalid"})
         except Exception as e:  # noqa: BLE001 — di _decode_user_token jadi 500
             decode.append({"token": t, "result": "fatal", "exc": type(e).__name__})
-    return {"secret": JWT_TEST_SECRET, "encode": encode, "decode": decode}
+    fingerprints = [[h, password_fingerprint(h)] for h in [SAMPLE_HASH, "", "x", "pässwörd-日本"]]
+    return {"secret": JWT_TEST_SECRET, "encode": encode, "decode": decode, "fingerprints": fingerprints}
 
 
 def bcrypt_cases() -> dict:

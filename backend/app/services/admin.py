@@ -226,7 +226,7 @@ def trigger_password_reset(db: Session, actor: User, target_user_id: uuid.UUID) 
 
     # Superadmin never sees or sets the new password — the token only lets
     # the account owner themselves choose it via the confirm endpoint.
-    token = create_password_reset_token(target.id)
+    token = create_password_reset_token(target.id, target.password_hash)
     send_password_reset_email(target.email, target.name, token)
 
     db.add(

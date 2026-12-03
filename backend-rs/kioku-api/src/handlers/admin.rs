@@ -161,13 +161,13 @@ pub async fn reset_password(st: &ApiState, m: Matched, req: Request<Body>) -> Re
     let actor = superadmin(st, req.headers()).await?;
     let id = one_uuid(&m, "user_id")?;
     let target = user_or_404(st, id).await?;
-    if target.password_hash.is_none() {
+    let Some(current_hash) = target.password_hash.as_deref() else {
         return Err(ApiError::detail(
             StatusCode::BAD_REQUEST,
             "User ini tidak punya password lokal (akun Google SSO) \u{2014} tidak ada yang bisa direset",
         ));
-    }
-    let token = password_reset_token(id, &st.cfg.jwt_secret, st.cfg.password_reset_expire_minutes, now_secs());
+    };
+    let token = password_reset_token(id, current_hash, &st.cfg.jwt_secret, st.cfg.password_reset_expire_minutes, now_secs());
     let mailer = st.mailer.as_ref().ok_or_else(|| ApiError::internal("mailer tidak dikonfigurasi (kelompok admin)"))?;
     mailer.send_password_reset(&target.email, &target.name, &token).await?;
     let mut tx = st.db.begin().await?;

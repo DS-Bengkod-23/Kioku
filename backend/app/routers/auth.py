@@ -23,6 +23,7 @@ from app.services.auth import (
     update_profile,
     authenticate_google,
     decode_password_reset_token,
+    password_fingerprint,
     build_profile_response,
     upload_avatar,
     delete_avatar,
@@ -81,9 +82,11 @@ def google_login(request: Request, body: GoogleAuthRequest, db: Session = Depend
 
 @router.post("/reset-password/confirm")
 def confirm_password_reset(body: PasswordResetConfirmRequest, db: Session = Depends(get_db)):
-    user_id = decode_password_reset_token(body.token)
-    user = db.query(User).filter(User.id == user_id).first()
-    if user is None:
+    user_id, fingerprint = decode_password_reset_token(body.token)
+    # FOR UPDATE: dua konfirmasi bersamaan dengan token yang sama tidak bisa sama-sama lolos
+    # (yang kedua menunggu, lalu melihat hash yang sudah berganti).
+    user = db.query(User).filter(User.id == user_id).with_for_update().first()
+    if user is None or user.password_hash is None or password_fingerprint(user.password_hash) != fingerprint:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Token reset tidak valid atau sudah expired",

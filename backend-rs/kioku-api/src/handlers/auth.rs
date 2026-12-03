@@ -15,7 +15,7 @@ use crate::fastapi::auth::{now_secs, CurrentUser, USER_COLUMNS};
 use crate::fastapi::validate::{field_str, take, Object};
 use crate::fastapi::ApiError;
 use crate::security::google::GoogleError;
-use crate::security::jwt::{access_token, decode_hs256, reset_subject, JwtError};
+use crate::security::jwt::{access_token, decode_hs256, password_fingerprint, reset_subject, JwtError};
 use crate::security::password::{hash_password, verify_password};
 use crate::state::ApiState;
 
@@ -192,12 +192,22 @@ pub async fn reset_confirm(st: &ApiState, req: Request<Body>) -> Result<Response
         Err(JwtError::Fatal) => return Err(ApiError::internal("klaim token tidak bisa dibaca")),
         Err(_) => return Err(invalid()),
     };
-    let user_id = reset_subject(&claims).ok_or_else(invalid)?;
-    let exists = sqlx::query("SELECT 1 FROM users WHERE id = $1").bind(user_id).fetch_optional(&st.db).await?;
-    if exists.is_none() {
-        return Err(invalid());
+    let (user_id, fingerprint) = reset_subject(&claims).ok_or_else(invalid)?;
+    // FOR UPDATE: dua konfirmasi bersamaan dengan token yang sama tidak bisa sama-sama lolos.
+    let mut tx = st.db.begin().await?;
+    let row = sqlx::query("SELECT password_hash FROM users WHERE id = $1 FOR UPDATE")
+        .bind(user_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+    let current: Option<String> = match row {
+        Some(r) => r.try_get("password_hash")?,
+        None => None,
+    };
+    if current.as_deref().map(password_fingerprint) != Some(fingerprint) {
+        return Err(invalid()); // user hilang, akun Google, atau password sudah berganti (token terpakai)
     }
     let hash = hash_password(text(new_password.unwrap())?).await?;
-    sqlx::query("UPDATE users SET password_hash = $1 WHERE id = $2").bind(hash).bind(user_id).execute(&st.db).await?;
+    sqlx::query("UPDATE users SET password_hash = $1 WHERE id = $2").bind(hash).bind(user_id).execute(&mut *tx).await?;
+    tx.commit().await?;
     detail_only(StatusCode::OK, "Password berhasil direset")
 }

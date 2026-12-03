@@ -61,7 +61,7 @@ def test_admin_cannot_trigger_password_reset(client, make_user, auth_headers):
 
 def test_reset_token_confirm_updates_password(client, db_session, make_user):
     user = make_user(password="oldpassword123")
-    token = create_password_reset_token(user.id)
+    token = create_password_reset_token(user.id, user.password_hash)
 
     response = client.post(
         "/api/v1/auth/reset-password/confirm",
@@ -102,3 +102,42 @@ def test_expired_reset_token_rejected(client, make_user):
         json={"token": expired_token, "new_password": "whatever12345"},
     )
     assert response.status_code == 400
+
+
+def _confirm(client, token, new_password):
+    return client.post("/api/v1/auth/reset-password/confirm", json={"token": token, "new_password": new_password})
+
+
+def test_reset_token_is_single_use(client, db_session, make_user):
+    user = make_user(password="oldpassword123")
+    token = create_password_reset_token(user.id, user.password_hash)
+
+    assert _confirm(client, token, "pertama-456").status_code == 200
+    second = _confirm(client, token, "kedua-789")
+    assert second.status_code == 400
+    assert second.json() == {"detail": "Token reset tidak valid atau sudah expired"}
+
+    db_session.refresh(user)
+    assert verify_password("pertama-456", user.password_hash)
+
+
+def test_reset_token_invalid_after_password_changed_elsewhere(client, db_session, make_user):
+    from app.services.auth import hash_password
+
+    user = make_user(password="oldpassword123")
+    token = create_password_reset_token(user.id, user.password_hash)
+    user.password_hash = hash_password("diganti-lewat-jalur-lain")
+    db_session.commit()
+
+    assert _confirm(client, token, "baru-456").status_code == 400
+
+
+def test_reset_token_without_fingerprint_rejected(client, make_user):
+    """Token lama (sebelum klaim pwd ada) tidak bisa dipakai."""
+    user = make_user()
+    legacy = jwt.encode(
+        {"sub": str(user.id), "purpose": "password_reset", "exp": datetime.now(timezone.utc) + timedelta(minutes=5)},
+        settings.JWT_SECRET_KEY,
+        algorithm="HS256",
+    )
+    assert _confirm(client, legacy, "baru-456").status_code == 400

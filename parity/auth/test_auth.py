@@ -2,7 +2,7 @@
 import pytest
 
 from app.services.auth import create_password_reset_token, verify_password
-from helpers import U, Req, assert_parity, google_token, next_ip, send, sid, access_token_for
+from helpers import U, Req, assert_parity, google_token, hashed, next_ip, send, sid, access_token_for
 
 REGISTER = "/api/v1/auth/register"
 LOGIN = "/api/v1/auth/login"
@@ -70,7 +70,7 @@ CASES = {
     "reset_garbage_token": ([ALICE], Req("POST", RESET, json={"token": "abc", "new_password": "baru12345"})),
     "reset_unknown_user": (
         [ALICE],
-        Req("POST", RESET, json={"token": create_password_reset_token(sid("ghost")), "new_password": "baru12345"}),
+        Req("POST", RESET, json={"token": create_password_reset_token(sid("ghost"), hashed("rahasia123")), "new_password": "baru12345"}),
     ),
 }
 
@@ -81,9 +81,9 @@ def test_auth_parity(http, db, name):
     assert_parity(http, db, seeds, req)
 
 
-def test_reset_confirm_ok_and_reusable(http, db):
-    """Token reset tetap bisa dipakai dua kali selama belum expired (perilaku lama, dicatat sebagai temuan)."""
-    tok = create_password_reset_token(sid("alice"))
+def test_reset_confirm_ok_then_single_use(http, db):
+    """Token reset hanya sekali pakai: percobaan kedua 400 (password sudah berganti)."""
+    tok = create_password_reset_token(sid("alice"), hashed("rahasia123"))
     reqs = [Req("POST", RESET, json={"token": tok, "new_password": "baru12345"}),
             Req("POST", RESET, json={"token": tok, "new_password": "lagi67890"})]
     assert_parity(http, db, [ALICE], reqs)
@@ -96,7 +96,7 @@ def test_reset_token_expired(http, db):
 
     from app.config import settings
 
-    tok = jwt.encode({"sub": str(sid("alice")), "purpose": "password_reset",
+    tok = jwt.encode({"sub": str(sid("alice")), "purpose": "password_reset", "pwd": "0" * 16,
                       "exp": datetime.now(timezone.utc) - timedelta(minutes=1)}, settings.JWT_SECRET_KEY, algorithm="HS256")
     assert_parity(http, db, [ALICE], Req("POST", RESET, json={"token": tok, "new_password": "x"}))
 
@@ -139,7 +139,7 @@ def test_purpose_tokens_rejected_everywhere(http, db):
 
     truncate_all()
     seed(db, [ALICE])
-    for tok in (create_password_reset_token(sid("alice")), create_calendar_state_token(sid("alice"))):
+    for tok in (create_password_reset_token(sid("alice"), hashed("rahasia123")), create_calendar_state_token(sid("alice"))):
         for target in ("direct", "native"):
             r = http[target].get("/api/v1/auth/me", headers={"authorization": f"Bearer {tok}"})
             assert (r.status_code, r.json()) == (401, {"detail": "Token tidak valid atau sudah expired"}), target

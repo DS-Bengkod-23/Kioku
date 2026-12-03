@@ -49,12 +49,21 @@ pub fn access_token(sub: Uuid, secret: &str, expire_minutes: i64, now: i64) -> S
     )
 }
 
-/// `create_password_reset_token(user_id)` di `services/auth.py`.
-pub fn password_reset_token(sub: Uuid, secret: &str, expire_minutes: i64, now: i64) -> String {
+/// `password_fingerprint`: 16 hex pertama SHA-256 hash password. Token reset membawanya (klaim
+/// `pwd`), jadi token gugur begitu password berganti — link reset benar-benar sekali pakai.
+pub fn password_fingerprint(password_hash: &str) -> String {
+    use sha2::Digest;
+    let digest = Sha256::digest(password_hash.as_bytes());
+    digest.iter().take(8).map(|b| format!("{b:02x}")).collect()
+}
+
+/// `create_password_reset_token(user_id, password_hash)` di `services/auth.py`.
+pub fn password_reset_token(sub: Uuid, password_hash: &str, secret: &str, expire_minutes: i64, now: i64) -> String {
     encode_hs256(
         &[
             ("sub", PyValue::Str(PyStr::new(sub.to_string()))),
             ("purpose", PyValue::Str(PyStr::new("password_reset"))),
+            ("pwd", PyValue::Str(PyStr::new(password_fingerprint(password_hash)))),
             ("exp", PyValue::Int((now + expire_minutes * 60).to_string())),
         ],
         secret,
@@ -187,12 +196,13 @@ pub fn access_subject(claims: &Claims) -> Option<Uuid> {
     Uuid::parse_str(str_claim(claims, "sub")?).ok()
 }
 
-/// Subjek token reset password (`decode_password_reset_token`).
-pub fn reset_subject(claims: &Claims) -> Option<Uuid> {
+/// Subjek + sidik jari token reset password (`decode_password_reset_token`).
+pub fn reset_subject(claims: &Claims) -> Option<(Uuid, String)> {
     if str_claim(claims, "purpose") != Some("password_reset") {
         return None;
     }
-    Uuid::parse_str(str_claim(claims, "sub")?).ok()
+    let fingerprint = str_claim(claims, "pwd")?.to_string();
+    Some((Uuid::parse_str(str_claim(claims, "sub")?).ok()?, fingerprint))
 }
 
 #[cfg(test)]
@@ -219,7 +229,7 @@ mod tests {
             // expire_minutes 0 → exp = now
             let got = match c["kind"].as_str().unwrap() {
                 "access" => access_token(sub, secret, 0, exp),
-                _ => password_reset_token(sub, secret, 0, exp),
+                _ => password_reset_token(sub, c["password_hash"].as_str().unwrap(), secret, 0, exp),
             };
             assert_eq!(got, c["token"].as_str().unwrap(), "{}", c["kind"]);
         }
@@ -242,12 +252,19 @@ mod tests {
     }
 
     #[test]
+    fn fingerprint_matches_python() {
+        for c in oracle()["jwt"]["fingerprints"].as_array().unwrap() {
+            assert_eq!(password_fingerprint(c[0].as_str().unwrap()), c[1].as_str().unwrap());
+        }
+    }
+
+    #[test]
     fn purpose_claim_is_not_an_access_token() {
         let id = Uuid::new_v4();
-        let reset = password_reset_token(id, "s", 30, now());
+        let reset = password_reset_token(id, "$2b$hash", "s", 30, now());
         let claims = decode_hs256(&reset, "s", now()).unwrap();
         assert_eq!(access_subject(&claims), None);
-        assert_eq!(reset_subject(&claims), Some(id));
+        assert_eq!(reset_subject(&claims), Some((id, password_fingerprint("$2b$hash"))));
 
         let access = access_token(id, "s", 30, now());
         let claims = decode_hs256(&access, "s", now()).unwrap();

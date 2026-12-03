@@ -1,3 +1,4 @@
+import hashlib
 import io
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -126,21 +127,33 @@ def decode_calendar_state_token(token: str) -> uuid.UUID:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="State tidak valid atau sudah expired") from e
 
 
-def create_password_reset_token(user_id: uuid.UUID) -> str:
+def password_fingerprint(password_hash: str) -> str:
+    """Sidik jari hash password saat ini, dibawa token reset (klaim `pwd`). Begitu password
+    berganti, sidik jarinya berubah dan semua token reset lama otomatis tidak berlaku —
+    jadi link reset benar-benar sekali pakai tanpa tabel token."""
+    return hashlib.sha256(password_hash.encode("utf-8")).hexdigest()[:16]
+
+
+def create_password_reset_token(user_id: uuid.UUID, password_hash: str) -> str:
     payload = {
         "sub": str(user_id),
         "purpose": "password_reset",
+        "pwd": password_fingerprint(password_hash),
         "exp": datetime.now(timezone.utc) + timedelta(minutes=settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES),
     }
     return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm="HS256")
 
 
-def decode_password_reset_token(token: str) -> uuid.UUID:
+def decode_password_reset_token(token: str) -> tuple[uuid.UUID, str]:
+    """(user_id, sidik jari hash password saat token dibuat)."""
     try:
         payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=["HS256"])
         if payload.get("purpose") != "password_reset":
             raise ValueError("wrong token purpose")
-        return uuid.UUID(payload["sub"])
+        fingerprint = payload["pwd"]
+        if not isinstance(fingerprint, str):
+            raise ValueError("bad fingerprint")
+        return uuid.UUID(payload["sub"]), fingerprint
     except (JWTError, ValueError, KeyError) as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

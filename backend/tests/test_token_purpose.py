@@ -22,7 +22,7 @@ def _assert_rejected(response):
 
 def test_password_reset_token_rejected_as_access_token(client, make_user):
     user = make_user()
-    _assert_rejected(_get_me(client, create_password_reset_token(user.id)))
+    _assert_rejected(_get_me(client, create_password_reset_token(user.id, user.password_hash)))
 
 
 def test_calendar_state_token_rejected_as_access_token(client, make_user):
