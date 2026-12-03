@@ -43,10 +43,15 @@ def _assert_actor_can_target(actor: User, target: User) -> None:
 
 
 def _active_superadmin_count(db: Session) -> int:
-    return (
-        db.query(User)
+    # FOR UPDATE: baris superadmin aktif dikunci sampai commit, jadi dua demote/suspend
+    # bersamaan atas dua superadmin terakhir tidak bisa sama-sama lolos (yang kedua menunggu,
+    # lalu menghitung ulang setelah yang pertama commit). Postgres tidak mengizinkan FOR UPDATE
+    # dengan count(*), jadi barisnya diambil lalu dihitung.
+    return len(
+        db.query(User.id)
         .filter(User.role == UserRole.superadmin, User.suspended_at.is_(None))
-        .count()
+        .with_for_update()
+        .all()
     )
 
 

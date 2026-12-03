@@ -7,33 +7,49 @@ use std::net::IpAddr;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+/// Panjang jendela "per menit" (bagian dari aturan `N/minute`, bukan setting).
 const WINDOW: Duration = Duration::from_secs(60);
-/// Entri kedaluwarsa dibersihkan saat map sebesar ini, supaya memori tidak tumbuh tanpa batas
-/// karena banyak IP berbeda.
-const SWEEP_AT: usize = 10_000;
+
+#[derive(Default)]
+struct State {
+    hits: HashMap<(&'static str, IpAddr), (u32, Instant)>,
+    /// Entri kedaluwarsa dibuang paling sering sekali per jendela: memori dibatasi jumlah
+    /// IP yang aktif dalam satu menit, dan tidak ada pemindaian penuh di setiap request.
+    next_sweep: Option<Instant>,
+}
 
 pub struct FixedWindow {
     per_minute: u32,
-    hits: Mutex<HashMap<(&'static str, IpAddr), (u32, Instant)>>,
+    hits: Mutex<State>,
 }
 
 impl FixedWindow {
     pub fn new(per_minute: u32) -> Self {
-        FixedWindow { per_minute, hits: Mutex::new(HashMap::new()) }
+        FixedWindow { per_minute, hits: Mutex::new(State::default()) }
     }
 
     /// `true` = boleh lanjut, `false` = 429.
     pub fn hit(&self, endpoint: &'static str, ip: IpAddr, now: Instant) -> bool {
-        let mut hits = self.hits.lock().unwrap();
-        if hits.len() >= SWEEP_AT {
-            hits.retain(|_, (_, expires)| *expires > now);
+        let mut state = self.hits.lock().unwrap();
+        match state.next_sweep {
+            Some(at) if now >= at => {
+                state.hits.retain(|_, (_, expires)| *expires > now);
+                state.next_sweep = Some(now + WINDOW);
+            }
+            None => state.next_sweep = Some(now + WINDOW),
+            _ => {}
         }
-        let entry = hits.entry((endpoint, ip)).or_insert((0, now + WINDOW));
+        let entry = state.hits.entry((endpoint, ip)).or_insert((0, now + WINDOW));
         if entry.1 <= now {
             *entry = (0, now + WINDOW);
         }
         entry.0 += 1;
         entry.0 <= self.per_minute
+    }
+
+    #[cfg(test)]
+    fn entries(&self) -> usize {
+        self.hits.lock().unwrap().hits.len()
     }
 
     /// `str(RateLimitItemPerMinute(n))` dari pustaka `limits`.
@@ -68,6 +84,19 @@ mod tests {
         assert!(rl.hit("register", a, t0));
         assert!(rl.hit("login", b, t0));
         assert!(!rl.hit("login", a, t0));
+    }
+
+    #[test]
+    fn expired_entries_are_swept_once_per_window() {
+        let rl = FixedWindow::new(10);
+        let t0 = Instant::now();
+        for i in 0..3u8 {
+            rl.hit("login", IpAddr::from([192, 0, 2, i]), t0);
+        }
+        rl.hit("login", IpAddr::from([192, 0, 2, 9]), t0 + Duration::from_secs(30));
+        assert_eq!(rl.entries(), 4, "belum ada yang kedaluwarsa");
+        rl.hit("login", IpAddr::from([192, 0, 2, 10]), t0 + Duration::from_secs(61));
+        assert_eq!(rl.entries(), 2, "tiga entri dari t0 sudah lewat jendelanya");
     }
 
     #[test]

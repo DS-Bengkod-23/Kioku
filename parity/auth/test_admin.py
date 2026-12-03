@@ -238,3 +238,31 @@ def test_reset_link_token_resets_password_on_other_engine(http, db):
         assert r.status_code == 200, r.text
         r = send(http[use], Req("POST", "/api/v1/auth/login", json={"email": address, "password": "baru-123"}), next_ip())
         assert r.status_code == 200, r.text
+
+
+@pytest.mark.parametrize("target", ["direct", "native"])
+@pytest.mark.parametrize("action", ["role", "suspend"])
+def test_last_superadmin_race(http, db, target, action):
+    """Dua superadmin saling demote/suspend bersamaan: penjagaan "superadmin aktif terakhir" harus
+    tetap berlaku (dulu cek-lalu-tulis tanpa kunci → keduanya lolos, sistem tanpa superadmin)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from helpers import access_token_for
+
+    def req(actor_key, target_key):
+        tid = sid(target_key)
+        headers = {"authorization": f"Bearer {access_token_for(sid(actor_key))}", "x-forwarded-for": next_ip()}
+        if action == "role":
+            return http[target].patch(f"/api/v1/admin/users/{tid}/role", json={"role": "user"}, headers=headers)
+        return http[target].patch(f"/api/v1/admin/users/{tid}/suspend", headers=headers)
+
+    for _ in range(25):
+        truncate_all()
+        seed(db, [U("s1", role="superadmin"), U("s2", role="superadmin")])
+        with ThreadPoolExecutor(2) as pool:
+            a, b = pool.submit(req, "s1", "s2"), pool.submit(req, "s2", "s1")
+            codes = sorted([a.result().status_code, b.result().status_code])
+        active = db.execute(__import__("sqlalchemy").text(
+            "SELECT count(*) FROM users WHERE role = 'superadmin' AND suspended_at IS NULL")).scalar()
+        db.rollback()
+        assert active >= 1, f"tidak ada superadmin aktif tersisa (status {codes})"

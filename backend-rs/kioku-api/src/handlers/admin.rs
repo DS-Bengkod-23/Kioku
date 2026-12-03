@@ -63,11 +63,13 @@ fn assert_can_target(actor: &CurrentUser, target: &CurrentUser) -> Result<(), Ap
     Ok(())
 }
 
-async fn active_superadmins(st: &ApiState) -> Result<i64, ApiError> {
-    Ok(sqlx::query("SELECT count(*) FROM users WHERE role = 'superadmin' AND suspended_at IS NULL")
-        .fetch_one(&st.db)
+/// Jumlah superadmin aktif, dengan barisnya dikunci (`FOR UPDATE`) di transaksi yang sama dengan
+/// perubahan: dua demote/suspend bersamaan atas dua superadmin terakhir tidak bisa sama-sama lolos.
+async fn active_superadmins_locked(tx: &mut Transaction<'_, Postgres>) -> Result<usize, ApiError> {
+    Ok(sqlx::query("SELECT id FROM users WHERE role = 'superadmin' AND suspended_at IS NULL FOR UPDATE")
+        .fetch_all(&mut **tx)
         .await?
-        .try_get(0)?)
+        .len())
 }
 
 async fn audit(
@@ -113,10 +115,10 @@ pub async fn suspend(st: &ApiState, m: Matched, req: Request<Body>, on: bool) ->
     if target.suspended_at.is_some() == on {
         return json(StatusCode::OK, &user_admin_json(&target)?); // sudah begitu — no-op tanpa audit
     }
-    if on && target.role == Role::Superadmin && active_superadmins(st).await? <= 1 {
+    let mut tx = st.db.begin().await?;
+    if on && target.role == Role::Superadmin && active_superadmins_locked(&mut tx).await? <= 1 {
         return Err(ApiError::detail(StatusCode::FORBIDDEN, LAST_SUPERADMIN));
     }
-    let mut tx = st.db.begin().await?;
     let value: Option<DateTime<Utc>> = on.then(Utc::now);
     sqlx::query("UPDATE users SET suspended_at = $1 WHERE id = $2").bind(value).bind(id).execute(&mut *tx).await?;
     audit(&mut tx, actor.id, if on { "suspend_user" } else { "unsuspend_user" }, "user", id, None).await?;
@@ -143,12 +145,12 @@ pub async fn role(st: &ApiState, m: Matched, req: Request<Body>) -> Result<Respo
     if old == new_role {
         return json(StatusCode::OK, &user_admin_json(&target)?);
     }
-    if old == Role::Superadmin && active_superadmins(st).await? <= 1 {
+    let mut tx = st.db.begin().await?;
+    if old == Role::Superadmin && active_superadmins_locked(&mut tx).await? <= 1 {
         return Err(ApiError::detail(StatusCode::FORBIDDEN, LAST_SUPERADMIN));
     }
     let action = if new_role.rank() > old.rank() { "promote_user" } else { "demote_user" };
     let reason = format!("role changed from {} to {}", old.as_str(), new_role.as_str());
-    let mut tx = st.db.begin().await?;
     sqlx::query("UPDATE users SET role = $1::userrole WHERE id = $2").bind(new_role.as_str()).bind(id).execute(&mut *tx).await?;
     audit(&mut tx, actor.id, action, "user", id, Some(&reason)).await?;
     tx.commit().await?;
@@ -322,18 +324,20 @@ pub async fn list_meetings(st: &ApiState, req: Request<Body>) -> Result<Response
     )
     .fetch_all(&st.db)
     .await?;
+    // Peserta dikelompokkan per meeting sekali jalan (bukan dipindai ulang untuk tiap meeting).
+    let mut by_meeting: std::collections::HashMap<Uuid, Vec<PyValue>> = std::collections::HashMap::new();
+    for p in &participants {
+        by_meeting.entry(p.try_get("meeting_id")?).or_default().push(dict(vec![
+            ("name", s(p.try_get::<String, _>("name")?)),
+            ("email", s(p.try_get::<String, _>("email")?)),
+            ("role", s(p.try_get::<String, _>("role")?)),
+            ("attendance_status", opt_s(p.try_get("attendance")?)),
+        ]));
+    }
     let mut out = Vec::with_capacity(meetings.len());
     for m in &meetings {
         let id: Uuid = m.try_get("id")?;
-        let mut ps = Vec::new();
-        for p in participants.iter().filter(|p| p.try_get::<Uuid, _>("meeting_id").ok() == Some(id)) {
-            ps.push(dict(vec![
-                ("name", s(p.try_get::<String, _>("name")?)),
-                ("email", s(p.try_get::<String, _>("email")?)),
-                ("role", s(p.try_get::<String, _>("role")?)),
-                ("attendance_status", opt_s(p.try_get("attendance")?)),
-            ]));
-        }
+        let ps = by_meeting.remove(&id).unwrap_or_default();
         out.push(dict(vec![
             ("id", s(id.to_string())),
             ("title", s(m.try_get::<String, _>("title")?)),

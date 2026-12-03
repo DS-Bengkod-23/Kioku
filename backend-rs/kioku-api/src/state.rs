@@ -23,7 +23,7 @@ impl ApiState {
             db: db::pool(&cfg.database_url, cfg.db_max_connections)?,
             limiter: FixedWindow::new(cfg.auth_rate_limit_per_minute),
             google: GoogleVerifier::new(cfg.google_certs_url.clone(), cfg.google_client_id.clone()),
-            mailer: cfg.smtp.clone().map(|s| Mailer::new(s, cfg.app_base_url.clone(), cfg.password_reset_expire_minutes)),
+            mailer: cfg.smtp.clone().map(|s| Mailer::new(s, cfg.app_base_url.clone(), cfg.password_reset_expire_minutes)).transpose()?,
             storage: cfg.s3.as_ref().map(Storage::new),
             cfg,
         })
