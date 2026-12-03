@@ -154,3 +154,201 @@ fn internal_error_has_no_cors() {
     let (_, cors) = ApiError::Integrity.into_response();
     assert!(cors);
 }
+
+// ---- Tahap 4: `fastapi_validation_t4` (skema meeting / action item / check-in asli) ----
+
+use super::validate::{
+    check_ge, opt, parse_bool, parse_date, parse_datetime, parse_enum, parse_int, parse_literal, parse_str, parse_str_list,
+    parse_uuid, query_opt, raw_field, req, value_error, with_default,
+};
+
+const ATTENDANCE: &[&str] = &["pending", "hadir", "tidak_hadir"];
+const AI_STATUS: &[&str] = &["open", "done"];
+const RSVP: &[&str] = &["akan_hadir", "tidak_hadir"];
+const MEETING_UPDATE_FIELDS: &[&str] =
+    &["title", "location", "location_building", "location_room", "location_city", "description", "agenda_text"];
+
+fn k(name: &str) -> PyStr {
+    PyStr::new(name)
+}
+
+fn opt_py<T>(v: Option<T>, f: impl Fn(T) -> PyValue) -> PyValue {
+    v.map(f).unwrap_or(PyValue::Null)
+}
+
+fn strs(v: Vec<PyStr>) -> PyValue {
+    PyValue::List(v.into_iter().map(PyValue::Str).collect())
+}
+
+fn done(errs: Vec<super::error::ErrorItem>, out: Vec<(PyStr, PyValue)>) -> Result<Response<Body>, ApiError> {
+    if !errs.is_empty() {
+        return Err(ApiError::Validation(errs));
+    }
+    ok_json(PyValue::Dict(out))
+}
+
+fn route_t4(method: &str, target: &str, body: &[u8]) -> Result<Response<Body>, ApiError> {
+    let (path, query) = match target.split_once('?') {
+        Some((p, q)) => (p, Some(q)),
+        None => (target, None),
+    };
+    let ct = Some("application/json");
+    let mut errs = vec![];
+    let mut out = vec![];
+    if method == "GET" {
+        let q = |n: &str| query_last(query, n);
+        if path == "/meetings" {
+            let page = take(&mut errs, query_int(q("page").as_deref(), "page", 1, 1, None));
+            let limit = take(&mut errs, query_int(q("limit").as_deref(), "limit", 10, 1, Some(100)));
+            let status = q("status");
+            let from = take(&mut errs, query_opt(q("date_from").as_deref(), "date_from", parse_date));
+            let to = take(&mut errs, query_opt(q("date_to").as_deref(), "date_to", parse_date));
+            if errs.is_empty() {
+                out = vec![
+                    (k("page"), PyValue::Int(page.unwrap().to_string())),
+                    (k("limit"), PyValue::Int(limit.unwrap().to_string())),
+                    (k("status"), opt_py(status, |s| s_(&s))),
+                    (k("date_from"), opt_py(from.unwrap(), |d| s_(&d.to_string()))),
+                    (k("date_to"), opt_py(to.unwrap(), |d| s_(&d.to_string()))),
+                ];
+            }
+        } else {
+            let st = take(&mut errs, query_opt(q("status").as_deref(), "status", |v| parse_enum(v, AI_STATUS)));
+            if errs.is_empty() {
+                out = vec![(k("status"), opt_py(st.unwrap(), s_))];
+            }
+        }
+        return done(errs, out);
+    }
+    let b = decode_json_body(ct, body)?;
+    let obj = body_object(&b).map_err(|e| ApiError::Validation(vec![e]))?;
+    match (method, path) {
+        ("POST", "/meetings") => {
+            let title = take(&mut errs, req(obj, "title", parse_str));
+            let at = take(&mut errs, req(obj, "scheduled_at", parse_datetime));
+            let emails = take(&mut errs, req(obj, "participant_emails", parse_str_list));
+            let dur = take(&mut errs, with_default(obj, "duration_minutes", 60, |v| parse_int(v).and_then(|n| check_ge(n, 1))));
+            if errs.is_empty() {
+                out = vec![
+                    (k("title"), PyValue::Str(title.unwrap())),
+                    (k("scheduled_at"), s_(&at.unwrap().isoformat())),
+                    (k("duration_minutes"), PyValue::Int(dur.unwrap().to_string())),
+                    (k("participant_emails"), strs(emails.unwrap())),
+                ];
+            }
+        }
+        ("PATCH", "/meetings") => {
+            // urutan field = urutan skema MeetingUpdate
+            for name in ["title", "scheduled_at", "location", "location_building", "location_room", "location_city",
+                         "description", "agenda_text", "duration_minutes", "participant_emails"] {
+                let name: &'static str = name;
+                let val = match name {
+                    "scheduled_at" => take(&mut errs, opt(obj, name, parse_datetime)).map(|o| o.map(|x| x.map(|d| s_(&d.isoformat())))),
+                    "duration_minutes" => take(&mut errs, opt(obj, name, |v| parse_int(v).and_then(|n| check_ge(n, 1))))
+                        .map(|o| o.map(|x| x.map(|n| PyValue::Int(n.to_string())))),
+                    "participant_emails" => take(&mut errs, opt(obj, name, parse_str_list)).map(|o| o.map(|x| x.map(strs))),
+                    _ => {
+                        debug_assert!(MEETING_UPDATE_FIELDS.contains(&name));
+                        take(&mut errs, opt(obj, name, parse_str)).map(|o| o.map(|x| x.map(PyValue::Str)))
+                    }
+                };
+                if let Some(Some(v)) = val {
+                    out.push((k(name), v.unwrap_or(PyValue::Null)));
+                }
+            }
+        }
+        ("PATCH", "/rsvp") => {
+            let r = take(&mut errs, req(obj, "response", |v| parse_literal(v, RSVP)));
+            let reason = take(&mut errs, opt(obj, "reason", parse_str));
+            if errs.is_empty() {
+                out = vec![(k("response"), s_(r.unwrap())), (k("reason"), opt_py(reason.unwrap().flatten(), PyValue::Str))];
+            }
+        }
+        ("PATCH", "/attendance") => {
+            let st = take(&mut errs, req(obj, "status", |v| parse_enum(v, ATTENDANCE)));
+            if errs.is_empty() {
+                out = vec![(k("status"), s_(st.unwrap()))];
+            }
+        }
+        ("PATCH", "/checkin-ai") => {
+            let st = take(&mut errs, req(obj, "status", |v| parse_enum(v, AI_STATUS)));
+            if errs.is_empty() {
+                out = vec![(k("status"), s_(st.unwrap()))];
+            }
+        }
+        ("POST", "/action-items") => {
+            let task = take(&mut errs, req(obj, "task", parse_str));
+            let a = take(&mut errs, opt(obj, "assignee_participant_id", parse_uuid));
+            let d = take(&mut errs, opt(obj, "due_date", parse_date));
+            if errs.is_empty() {
+                out = vec![
+                    (k("task"), PyValue::Str(task.unwrap())),
+                    (k("assignee_participant_id"), opt_py(a.unwrap().flatten(), |u| s_(&u.to_string()))),
+                    (k("due_date"), opt_py(d.unwrap().flatten(), |d| s_(&d.to_string()))),
+                ];
+            }
+        }
+        ("PATCH", "/action-items") => {
+            let st = take(&mut errs, opt(obj, "status", |v| parse_enum(v, AI_STATUS)));
+            let a = take(&mut errs, opt(obj, "assignee_participant_id", parse_uuid));
+            let d = take(&mut errs, opt(obj, "due_date", parse_date));
+            let task = take(&mut errs, opt(obj, "task", parse_str));
+            let task = match task {
+                Some(Some(Some(t))) => {
+                    let stripped = kioku_common::pycompat::py_strip(&t.text).to_string();
+                    if stripped.is_empty() {
+                        errs.push(value_error("task", raw_field(obj, "task").unwrap(), "Teks tugas tidak boleh kosong"));
+                        None
+                    } else {
+                        Some(Some(Some(PyStr::new(stripped))))
+                    }
+                }
+                other => other,
+            };
+            let dr = take(&mut errs, opt(obj, "dismiss_review", parse_bool));
+            if errs.is_empty() {
+                if let Some(v) = st.unwrap() {
+                    out.push((k("status"), opt_py(v, s_)));
+                }
+                if let Some(v) = a.unwrap() {
+                    out.push((k("assignee_participant_id"), opt_py(v, |u| s_(&u.to_string()))));
+                }
+                if let Some(v) = d.unwrap() {
+                    out.push((k("due_date"), opt_py(v, |d| s_(&d.to_string()))));
+                }
+                if let Some(v) = task.unwrap() {
+                    out.push((k("task"), opt_py(v, PyValue::Str)));
+                }
+                if let Some(v) = dr.unwrap() {
+                    out.push((k("dismiss_review"), opt_py(v, PyValue::Bool)));
+                }
+            }
+        }
+        _ => panic!("rute tidak dikenal {method} {path}"),
+    }
+    done(errs, out)
+}
+
+fn s_(v: &str) -> PyValue {
+    s(v)
+}
+
+#[tokio::test]
+async fn validate_new_types_match_pydantic_oracle() {
+    for c in oracle()["fastapi_validation_t4"].as_array().unwrap() {
+        let method = c["method"].as_str().unwrap();
+        let target = c["path"].as_str().unwrap();
+        let resp = match route_t4(method, target, &b64(&c["body"])) {
+            Ok(r) => r,
+            Err(e) => e.into_response().0,
+        };
+        let status = resp.status().as_u16();
+        let body = resp.into_body().collect().await.unwrap().to_bytes();
+        assert_eq!(
+            (status, String::from_utf8_lossy(&body).into_owned()),
+            (c["status"].as_u64().unwrap() as u16, String::from_utf8_lossy(&b64(&c["response"])).into_owned()),
+            "{method} {target} body={}",
+            String::from_utf8_lossy(&b64(&c["body"])),
+        );
+    }
+}

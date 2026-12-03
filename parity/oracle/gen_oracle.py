@@ -617,6 +617,136 @@ def fastapi_validation_cases() -> list:
     return out
 
 
+def fastapi_validation_t4_cases() -> list:
+    """Tahap 4: body/query baru (datetime, date, int ge, bool, list[str], UUID opsional, Literal, enum)
+    lewat skema meeting/action item/check-in asli. Korpus sengaja kecil: bentuk yang realistis dikirim
+    frontend atau salah ketik pengguna. Respons sukses menampilkan hasil parse (datetime/date →
+    `isoformat()`), supaya Rust juga terbukti mem-parse nilai yang sama, bukan cuma menolak yang sama."""
+    import enum
+    import uuid as uuid_mod
+    from datetime import date as date_t, datetime as datetime_t
+    from typing import Optional
+
+    from fastapi import FastAPI, Query
+    from fastapi.testclient import TestClient
+    from app.models.action_item import ActionItemStatus
+    from app.schemas.action_item import ActionItemCreateRequest, ActionItemUpdateRequest
+    from app.schemas.checkin import AttendanceUpdateRequest, CheckinActionItemUpdateRequest
+    from app.schemas.meeting import MeetingCreate, MeetingUpdate, RsvpRequest
+
+    def plain(v):
+        if isinstance(v, (datetime_t, date_t)):
+            return v.isoformat()
+        if isinstance(v, uuid_mod.UUID):
+            return str(v)
+        if isinstance(v, enum.Enum):
+            return v.value
+        return v
+
+    def dump(model):
+        return {k: plain(getattr(model, k)) for k in type(model).model_fields if k in model.model_fields_set}
+
+    app = FastAPI()
+
+    @app.post("/meetings")
+    def _create(body: MeetingCreate):
+        return {k: plain(getattr(body, k)) for k in ("title", "scheduled_at", "duration_minutes", "participant_emails")}
+
+    @app.patch("/meetings")
+    def _update(body: MeetingUpdate):
+        return dump(body)
+
+    @app.patch("/rsvp")
+    def _rsvp(body: RsvpRequest):
+        return {"response": body.response, "reason": body.reason}
+
+    @app.patch("/attendance")
+    def _attendance(body: AttendanceUpdateRequest):
+        return {"status": plain(body.status)}
+
+    @app.post("/action-items")
+    def _ai_create(body: ActionItemCreateRequest):
+        return {k: plain(getattr(body, k)) for k in ("task", "assignee_participant_id", "due_date")}
+
+    @app.patch("/action-items")
+    def _ai_update(body: ActionItemUpdateRequest):
+        return dump(body)
+
+    @app.patch("/checkin-ai")
+    def _checkin_ai(body: CheckinActionItemUpdateRequest):
+        return {"status": plain(body.status)}
+
+    @app.get("/meetings")
+    def _list(page: int = Query(1, ge=1), limit: int = Query(10, ge=1, le=100), status: Optional[str] = None,
+              date_from: Optional[date_t] = None, date_to: Optional[date_t] = None):
+        return {"page": page, "limit": limit, "status": status, "date_from": plain(date_from), "date_to": plain(date_to)}
+
+    @app.get("/my")
+    def _my(status: Optional[ActionItemStatus] = None):
+        return {"status": plain(status)}
+
+    client = TestClient(app, raise_server_exceptions=False)
+    uid = "6f1c2d3e-4a5b-4c6d-8e7f-0123456789ab"
+
+    def meeting(**over):
+        body = {"title": "Rapat", "scheduled_at": "2026-12-03T10:00:00Z", "participant_emails": ["a@b.c"]}
+        body.update(over)
+        return body
+
+    bodies = [("POST", "/meetings", meeting(scheduled_at=v)) for v in [
+        "2026-12-03T10:00:00Z", "2026-12-03T10:00:00.000Z", "2026-12-03T17:00:00+07:00", "2026-12-03T10:00",
+        "2026-12-03 10:00:00", "2026-12-03", 1764756000, "1764756000", 1764756000.5, "", "besok", None,
+        "2026-13-01T00:00:00", "2026-12-03T25:00:00", True]]
+    bodies += [("POST", "/meetings", meeting(duration_minutes=v)) for v in [60, "60", 60.0, 60.5, 0, True, None, "abc"]]
+    bodies += [
+        ("POST", "/meetings", {}),
+        ("POST", "/meetings", meeting(participant_emails="a@b.c")),
+        ("POST", "/meetings", meeting(participant_emails=[1, "x"])),
+        ("POST", "/meetings", meeting(participant_emails=[], title=None)),
+        ("PATCH", "/meetings", {}),
+        ("PATCH", "/meetings", {"scheduled_at": None, "title": None, "participant_emails": None}),
+        ("PATCH", "/meetings", {"duration_minutes": 0, "scheduled_at": "kemarin"}),
+        ("PATCH", "/meetings", {"location": "R1", "scheduled_at": "2026-12-03T08:00:00+07:00", "participant_emails": ["x@y.z"]}),
+        ("PATCH", "/rsvp", {"response": "akan_hadir"}),
+        ("PATCH", "/rsvp", {"response": "tidak_hadir", "reason": "sakit"}),
+        ("PATCH", "/rsvp", {"response": "hadir"}),
+        ("PATCH", "/rsvp", {"response": "tidak_hadir", "reason": 5}),
+        ("PATCH", "/rsvp", {}),
+        ("PATCH", "/attendance", {"status": "hadir"}),
+        ("PATCH", "/attendance", {"status": "Hadir"}),
+        ("PATCH", "/attendance", {}),
+        ("POST", "/action-items", {"task": "Kirim", "assignee_participant_id": uid, "due_date": "2026-12-04"}),
+        ("POST", "/action-items", {"task": "Kirim", "assignee_participant_id": None, "due_date": None}),
+        ("POST", "/action-items", {"task": "Kirim", "assignee_participant_id": "abc"}),
+        ("POST", "/action-items", {}),
+    ]
+    bodies += [("POST", "/action-items", {"task": "Kirim", "due_date": v}) for v in [
+        "2026-12-04T00:00:00", "2026-12-04T10:00:00", "", "04/12/2026", 1764806400, "2026-02-30"]]
+    bodies += [("PATCH", "/action-items", b) for b in [
+        {"task": "  "}, {"task": " Kirim "}, {"task": None}, {"status": "closed"}, {"status": None},
+        {"status": "done", "assignee_participant_id": None, "due_date": None},
+        {"dismiss_review": True}, {"dismiss_review": "yes"}, {"dismiss_review": 1}, {"dismiss_review": "x"},
+        {"assignee_participant_id": uid.upper()}]]
+    bodies += [("PATCH", "/checkin-ai", {"status": "done"}), ("PATCH", "/checkin-ai", {"status": "x"})]
+
+    reqs = [(m, p, json.dumps(b).encode()) for m, p, b in bodies]
+    for q in ["", "?page=2&limit=5&status=scheduled", "?date_from=2026-12-01&date_to=2026-12-31", "?date_from=x",
+              "?date_from=", "?date_to=2026-12-01T00:00:00", "?page=0&limit=101", "?status="]:
+        reqs.append(("GET", f"/meetings{q}", b""))
+    for q in ["?status=open", "?status=x", "?status="]:
+        reqs.append(("GET", f"/my{q}", b""))
+
+    out = []
+    for method, path, body in reqs:
+        headers = {"content-type": "application/json"} if body else {}
+        r = client.request(method, path, content=body, headers=headers)
+        out.append({
+            "method": method, "path": path, "body": base64.b64encode(body).decode(),
+            "status": r.status_code, "response": base64.b64encode(r.content).decode(),
+        })
+    return out
+
+
 RUST_SETTINGS = [
     "MINIO_SECURE", "LLM_PROVIDER", "GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_BASE_URL",
     "GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS", "GEMINI_FILE_POLL_INTERVAL_SECONDS",
@@ -664,6 +794,7 @@ if __name__ == "__main__":
                 "reset_email": reset_email_case(),
                 "pil": pil_images(),
                 "fastapi_validation": fastapi_validation_cases(),
+                "fastapi_validation_t4": fastapi_validation_t4_cases(),
                 "settings_defaults": settings_defaults(),
             },
             ensure_ascii=True,
