@@ -1544,6 +1544,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "kioku-gateway"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "ipnet",
+ "kioku-common",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "kioku-pipeline"
 version = "0.1.0"
 dependencies = [

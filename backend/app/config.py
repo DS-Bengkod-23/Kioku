@@ -115,6 +115,19 @@ class Settings(BaseSettings):
     # satu proses per CPU, masing-masing ±60–140 MB.
     CELERY_WORKER_CONCURRENCY: int = 2
 
+    # Gateway Rust (rewrite Tahap 2) di port 8000, di depan FastAPI. Tidak dibaca
+    # Python; didefinisikan di sini supaya default tetap satu sumber (oracle Rust).
+    # GATEWAY_RUST_ROUTES: kelompok rute yang dijawab Rust, dipisah koma (kosong =
+    # semua diteruskan ke FastAPI). Kelompok saat ini: health, config.
+    GATEWAY_RUST_ROUTES: str = ""
+    GATEWAY_UPSTREAM_URL: str = "http://backend-api:8000"
+    GATEWAY_UPSTREAM_CONNECT_TIMEOUT_SECONDS: int = 5
+    # Harus lebih kecil dari keep-alive uvicorn (5 dtk), kalau tidak gateway bisa
+    # memakai koneksi yang sudah ditutup FastAPI → 502 sesekali.
+    GATEWAY_UPSTREAM_POOL_IDLE_SECONDS: int = 3
+    # CIDR/IP proxy tepercaya di depan gateway (mis. Caddy di VPS), dipisah koma.
+    GATEWAY_TRUSTED_PROXIES: str = ""
+
     # File upload
     MAX_UPLOAD_SIZE_MB: int = 200
     MAX_AUDIO_DURATION_HOURS: int = 2

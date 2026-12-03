@@ -1,0 +1,12 @@
+[package]
+name = "kioku-gateway"
+version = "0.1.0"
+edition = "2021"
+description = "Gateway Kioku di port 8000: rute milik Rust dijawab sendiri, sisanya diteruskan ke FastAPI (rewrite Tahap 2)"
+
+[dependencies]
+anyhow = "1"
+ipnet = "2"
+kioku-common = { path = "../kioku-common" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
