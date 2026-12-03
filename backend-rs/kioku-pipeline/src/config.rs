@@ -6,6 +6,7 @@
 //! `RUST_SETTINGS` pada gen_oracle.py.
 
 use anyhow::{anyhow, Context, Result};
+use kioku_common::env::Env;
 use std::time::Duration;
 
 /// (nama, default sebagai teks) — sama dengan config.py.
@@ -58,69 +59,37 @@ pub struct Config {
     pub prompts_dir: String,
 }
 
-fn default_of(name: &str) -> Option<&'static str> {
-    DEFAULTS.iter().find(|(n, _)| *n == name).map(|(_, v)| *v)
-}
-
-/// Sama seperti pydantic-settings: nama tidak peka huruf besar/kecil, nilai env menang atas default.
-fn raw(name: &str) -> Option<String> {
-    std::env::var(name)
-        .ok()
-        .or_else(|| std::env::vars().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v))
-        .or_else(|| default_of(name).map(str::to_string))
-}
-
-fn required(name: &str) -> Result<String> {
-    raw(name).ok_or_else(|| anyhow!("{name} tidak ditemukan di environment (isi di .env)"))
-}
-
-fn parse<T: std::str::FromStr>(name: &str) -> Result<T>
-where
-    T::Err: std::fmt::Display,
-{
-    let v = required(name)?;
-    v.trim().parse::<T>().map_err(|e| anyhow!("{name}={v:?} tidak valid: {e}"))
-}
-
-/// Bool gaya pydantic: true/false, 1/0, yes/no, on/off (tidak peka huruf besar/kecil).
-fn parse_bool(name: &str) -> Result<bool> {
-    let v = required(name)?;
-    match v.trim().to_ascii_lowercase().as_str() {
-        "1" | "true" | "t" | "yes" | "y" | "on" => Ok(true),
-        "0" | "false" | "f" | "no" | "n" | "off" => Ok(false),
-        _ => Err(anyhow!("{name}={v:?} bukan boolean")),
-    }
-}
+const ENV: Env = Env { defaults: DEFAULTS };
 
 impl Config {
     pub fn from_env() -> Result<Self> {
-        let engine = required("PIPELINE_ENGINE")?;
+        let engine = ENV.required("PIPELINE_ENGINE")?;
         if engine != "python" && engine != "rust" {
             return Err(anyhow!("PIPELINE_ENGINE={engine:?} harus 'python' atau 'rust'"));
         }
         Ok(Self {
-            database_url: required("DATABASE_URL")?,
-            minio_endpoint: required("MINIO_ENDPOINT")?,
-            minio_access_key: required("MINIO_ACCESS_KEY")?,
-            minio_secret_key: required("MINIO_SECRET_KEY")?,
-            minio_bucket: required("MINIO_BUCKET")?,
-            minio_secure: parse_bool("MINIO_SECURE")?,
-            llm_provider: required("LLM_PROVIDER")?.to_lowercase(),
-            gemini_api_key: required("GEMINI_API_KEY")?,
-            gemini_model: required("GEMINI_MODEL")?,
-            gemini_base_url: required("GEMINI_BASE_URL")?,
-            file_processing_timeout: Duration::from_secs(parse("GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS")?),
-            file_poll_interval: Duration::from_secs(parse("GEMINI_FILE_POLL_INTERVAL_SECONDS")?),
-            transcribe_timeout: Duration::from_secs(parse("LLM_TRANSCRIBE_TIMEOUT_SECONDS")?),
-            extract_timeout: Duration::from_secs(parse("LLM_EXTRACT_TIMEOUT_SECONDS")?),
-            max_retries: parse("PIPELINE_MAX_RETRIES")?,
-            retry_backoff_seconds: parse("PIPELINE_RETRY_BACKOFF_SECONDS")?,
-            retry_backoff_max_seconds: parse("PIPELINE_RETRY_BACKOFF_MAX_SECONDS")?,
-            time_limit: Duration::from_secs(parse("PIPELINE_SOFT_TIME_LIMIT_SECONDS")?),
+            database_url: ENV.required("DATABASE_URL")?,
+            minio_endpoint: ENV.required("MINIO_ENDPOINT")?,
+            minio_access_key: ENV.required("MINIO_ACCESS_KEY")?,
+            minio_secret_key: ENV.required("MINIO_SECRET_KEY")?,
+            minio_bucket: ENV.required("MINIO_BUCKET")?,
+            minio_secure: ENV.parse_bool("MINIO_SECURE")?,
+            llm_provider: ENV.required("LLM_PROVIDER")?.to_lowercase(),
+            gemini_api_key: ENV.required("GEMINI_API_KEY")?,
+            gemini_model: ENV.required("GEMINI_MODEL")?,
+            gemini_base_url: ENV.required("GEMINI_BASE_URL")?,
+            file_processing_timeout: Duration::from_secs(ENV.parse("GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS")?),
+            file_poll_interval: Duration::from_secs(ENV.parse("GEMINI_FILE_POLL_INTERVAL_SECONDS")?),
+            transcribe_timeout: Duration::from_secs(ENV.parse("LLM_TRANSCRIBE_TIMEOUT_SECONDS")?),
+            extract_timeout: Duration::from_secs(ENV.parse("LLM_EXTRACT_TIMEOUT_SECONDS")?),
+            max_retries: ENV.parse("PIPELINE_MAX_RETRIES")?,
+            retry_backoff_seconds: ENV.parse("PIPELINE_RETRY_BACKOFF_SECONDS")?,
+            retry_backoff_max_seconds: ENV.parse("PIPELINE_RETRY_BACKOFF_MAX_SECONDS")?,
+            time_limit: Duration::from_secs(ENV.parse("PIPELINE_SOFT_TIME_LIMIT_SECONDS")?),
             engine,
-            max_concurrent: parse::<usize>("PIPELINE_MAX_CONCURRENT")?.max(1),
-            lease_seconds: parse("PIPELINE_LEASE_SECONDS")?,
-            poll_interval: Duration::from_secs(parse("PIPELINE_POLL_INTERVAL_SECONDS")?),
+            max_concurrent: ENV.parse::<usize>("PIPELINE_MAX_CONCURRENT")?.max(1),
+            lease_seconds: ENV.parse("PIPELINE_LEASE_SECONDS")?,
+            poll_interval: Duration::from_secs(ENV.parse("PIPELINE_POLL_INTERVAL_SECONDS")?),
             prompts_dir: std::env::var("PROMPTS_DIR").context("PROMPTS_DIR belum diset (lihat Dockerfile)")?,
         })
     }
@@ -137,21 +106,10 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::Value;
 
     #[test]
     fn defaults_match_python() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/oracle/oracle.json");
-        let oracle: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-        let py = oracle["settings_defaults"].as_object().unwrap();
-        assert_eq!(py.len(), DEFAULTS.len(), "jumlah setting beda dengan RUST_SETTINGS di gen_oracle.py");
-        for (name, rust_default) in DEFAULTS {
-            let want = match &py[*name] {
-                Value::String(s) => s.clone(),
-                other => other.to_string(),
-            };
-            assert_eq!(*rust_default, want, "default {name} beda dengan config.py");
-        }
+        kioku_common::oracle::assert_defaults_match(DEFAULTS);
     }
 
     fn cfg_with_backoff(base: u64, max: u64) -> Config {

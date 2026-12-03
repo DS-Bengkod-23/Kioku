@@ -9,7 +9,7 @@ use crate::duration::audio_duration;
 use crate::errors::{py_prefix, ErrorKind, PipelineError};
 use crate::guards::Cleanup;
 use crate::gemini::{file_part, http_kind, text_part, CallError, FileInfo, Gemini, Generated};
-use crate::pycompat::{fromisoformat, normalize_newlines, py_format, py_strip, round2, FormatError};
+use kioku_common::pycompat::{fromisoformat, normalize_newlines, py_format, py_strip, round2, FormatError};
 use crate::storage::{temp_path_for, Storage};
 use serde_json::{json, Map, Value};
 use sqlx::PgPool;

@@ -12,7 +12,6 @@ mod errors;
 mod gemini;
 mod guards;
 mod pipeline;
-mod pycompat;
 mod storage;
 
 use anyhow::Result;

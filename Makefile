@@ -1,4 +1,4 @@
-.PHONY: init up down logs migrate restart build check pre-commit infra build-worker build-api build-frontend test parity
+.PHONY: init up down logs migrate restart build check pre-commit infra build-worker build-api build-frontend test parity rs-test
 
 # Setup awal — bikin .env dari .env.example kalau belum ada (tidak menimpa yang sudah ada)
 init:
@@ -64,6 +64,12 @@ parity:
 	docker compose --profile parity up -d --build parity-rust
 	PARITY_ENGINES=rust docker compose --profile parity run --rm parity-tests
 	docker compose --profile parity stop parity-rust
+
+# Test unit + integrasi crate Rust (backend-rs/) di image dev. Cache cargo disimpan
+# di volume Docker supaya build berikutnya cepat.
+rs-test:
+	docker build --target dev -t kioku-rs-dev -f backend-rs/Dockerfile .
+	MSYS_NO_PATHCONV=1 docker run --rm -v "$(CURDIR)":/repo -v kioku-cargo-registry:/usr/local/cargo/registry -v kioku-cargo-target:/repo/backend-rs/target -w /repo/backend-rs kioku-rs-dev cargo test --workspace
 
 # [Hybrid mode] Jalankan infrastruktur + celery-worker sekaligus
 infra:

@@ -12,7 +12,7 @@ COPY backend-rs/ /repo/backend-rs/
 # Paksa crate Kioku selalu dikompilasi ulang (dependensi tetap dari cache).
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/repo/backend-rs/target \
-    find kioku-pipeline/src -name '*.rs' -exec touch {} + \
+    find kioku-*/src -name '*.rs' -exec touch {} + \
     && cargo build --release -p kioku-pipeline && cp target/release/kioku-pipeline /usr/local/bin/
 
 FROM debian:trixie-slim AS runtime

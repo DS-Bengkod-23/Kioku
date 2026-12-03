@@ -1,0 +1,10 @@
+[package]
+name = "kioku-common"
+version = "0.1.0"
+edition = "2021"
+description = "Kode bersama crate Rust Kioku: tiruan perilaku Python, pembaca setting, cek default"
+
+[dependencies]
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }

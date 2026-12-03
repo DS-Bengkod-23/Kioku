@@ -1535,12 +1535,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "kioku-common"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "serde_json",
+]
+
+[[package]]
 name = "kioku-pipeline"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "aws-sdk-s3",
  "chrono",
+ "kioku-common",
  "reqwest",
  "serde",
  "serde_json",

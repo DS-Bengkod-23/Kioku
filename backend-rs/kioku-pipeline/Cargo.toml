@@ -6,6 +6,7 @@ description = "Worker pemroses rekaman Kioku (rewrite Rust Tahap 1)"
 
 [dependencies]
 anyhow = "1"
+kioku-common = { path = "../kioku-common" }
 aws-sdk-s3 = "1"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
