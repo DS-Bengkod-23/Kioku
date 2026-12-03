@@ -4,4 +4,5 @@
 
 pub mod client_ip;
 pub mod config;
+pub mod proxy;
 pub mod routes;
