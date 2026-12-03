@@ -26,15 +26,8 @@ pub const DEFAULTS: &[(&str, &str)] = &[
 
 const ENV: Env = Env { defaults: DEFAULTS };
 
-#[derive(Clone, Debug)]
-pub struct SmtpConfig {
-    pub host: String,
-    pub port: u16,
-    pub user: String,
-    pub password: String,
-    /// `True` = SMTP_SSL (TLS sejak awal, mis. port 465); tidak ada STARTTLS, sama dengan Python.
-    pub use_tls: bool,
-}
+/// `True` di `use_tls` = SMTP_SSL (TLS sejak awal, mis. port 465); tidak ada STARTTLS, sama dengan Python.
+pub use kioku_common::mail::SmtpConfig;
 
 #[derive(Clone, Debug)]
 pub struct S3Config {

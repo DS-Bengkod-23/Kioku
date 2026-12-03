@@ -3,4 +3,5 @@
 pub mod db;
 pub mod image;
 pub mod mail;
+pub mod qr;
 pub mod storage;

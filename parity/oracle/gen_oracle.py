@@ -376,6 +376,7 @@ def google_cases() -> dict:
 def reset_email_case() -> dict:
     """Email reset password asli dari services/email.py, ditangkap tanpa SMTP (koneksi diganti tiruan)."""
     import email
+    import email.header
     from unittest.mock import patch
 
     from app.services import email as email_service
@@ -404,6 +405,108 @@ def reset_email_case() -> dict:
         "part_charset": part.get_content_charset(), "part_cte": part["Content-Transfer-Encoding"],
         "html": part.get_payload(decode=True).decode("utf-8"), "rcpt": sent["to"],
     }
+
+
+def _capture_email(send) -> dict:
+    """Jalankan fungsi kirim email Python asli dengan SMTP tiruan; kembalikan bagian-bagian MIME-nya."""
+    import email
+    import email.header
+    from unittest.mock import patch
+
+    from app.services import email as email_service
+
+    sent = {}
+
+    class FakeSMTP:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def sendmail(self, from_addr, to_addrs, msg):
+            sent.update(from_addr=from_addr, to=to_addrs, raw=msg)
+
+    with patch.object(email_service, "_smtp_connection", lambda: FakeSMTP()), \
+            patch.object(email_service.settings, "APP_BASE_URL", "http://app.test"), \
+            patch.object(email_service.settings, "SMTP_USER", ""):
+        send(email_service)
+    msg = email.message_from_string(sent["raw"])
+    subject = str(email.header.make_header(email.header.decode_header(msg["Subject"])))
+    parts = []
+    for part in msg.get_payload():
+        payload = part.get_payload(decode=True)
+        entry = {
+            "type": part.get_content_type(), "charset": part.get_content_charset(),
+            "cte": part["Content-Transfer-Encoding"], "disposition": part["Content-Disposition"],
+        }
+        if part.get_content_maintype() == "text":
+            entry["text"] = payload.decode(part.get_content_charset())
+        else:
+            entry["b64"] = base64.b64encode(payload).decode()
+        parts.append(entry)
+    return {"from": msg["From"], "to": msg["To"], "rcpt": sent["to"], "subject": subject,
+            "content_type": msg.get_content_type(), "parts": parts}
+
+
+def mail_cases() -> dict:
+    """Email undangan (+QR) dan pengingat action item asli dari services/email.py, plus strftime."""
+    from datetime import datetime, timezone
+
+    class FakeDB:
+        def add(self, _obj):
+            pass
+
+    def invitation(title, name, location):
+        def send(svc):
+            svc.send_invitation_email(
+                recipient_email="peserta@example.com", recipient_name=name, meeting_title=title,
+                scheduled_at=datetime(2026, 12, 3, 9, 5, tzinfo=timezone.utc), location=location,
+                checkin_token="Tok_en-123abc", meeting_id="00000000-0000-0000-0000-000000000001", db=FakeDB(),
+            )
+        return {"title": title, "name": name, "location": location, "token": "Tok_en-123abc",
+                "scheduled_at": "2026-12-03T09:05:00+00:00", **_capture_email(send)}
+
+    def reminder(task, name):
+        def send(svc):
+            svc.send_action_item_reminder_email(
+                recipient_email="peserta@example.com", recipient_name=name, task=task,
+                due_date=date(2026, 12, 4), meeting_title="Rapat Mingguan", action_url="http://app.test/action-items",
+            )
+        return {"task": task, "name": name, "due_date": "2026-12-04", "meeting_title": "Rapat Mingguan",
+                "action_url": "http://app.test/action-items", **_capture_email(send)}
+
+    stamps = [datetime(2026, 1, 2, 3, 4), datetime(2026, 12, 31, 23, 59), datetime(2026, 5, 9, 12, 0)]
+    return {
+        "invitations": [invitation("Rapat Mingguan", "Budi", "Ruang 1"),
+                        invitation("Rapat <Tim> & Évaluasi", "Siti Ä", ""),
+                        invitation("Sync", "x@y.z", "Gedung A, Lt. 3")],
+        "reminders": [reminder("Kirim laporan", "Budi"), reminder("Siapkan slide — revisi", "Ana Ö")],
+        "strftime": [[s.isoformat(), s.strftime("%d %B %Y %H:%M"), s.strftime("%d %B %Y")] for s in stamps],
+    }
+
+
+def qr_cases() -> list:
+    """qrcode.make(url) seperti services/qr.py: ukuran PNG dan matriks modul (termasuk border)."""
+    import io
+
+    import qrcode
+    from PIL import Image
+
+    out = []
+    for url in ["http://localhost:3000/check-in/" + "A" * 43, "http://app.test/check-in/Tok_en-123abc",
+                "https://kioku.example.com/check-in/" + "aZ0_-" * 8 + "xyz",
+                "http://192.168.1.10:3000/check-in/" + "q" * 43]:
+        from app.services.qr import generate_qr_bytes
+
+        png = generate_qr_bytes(url)
+        img = Image.open(io.BytesIO(png))
+        qr = qrcode.QRCode()
+        qr.add_data(url)
+        qr.make(fit=True)
+        out.append({"url": url, "width": img.width, "height": img.height, "mode": img.mode, "version": qr.version,
+                    "matrix": ["".join("1" if c else "0" for c in row) for row in qr.get_matrix()]})
+    return out
 
 
 def _png_chunk(cid: bytes, data: bytes) -> bytes:
@@ -795,6 +898,8 @@ if __name__ == "__main__":
                 "pil": pil_images(),
                 "fastapi_validation": fastapi_validation_cases(),
                 "fastapi_validation_t4": fastapi_validation_t4_cases(),
+                "mail": mail_cases(),
+                "qr": qr_cases(),
                 "settings_defaults": settings_defaults(),
             },
             ensure_ascii=True,
