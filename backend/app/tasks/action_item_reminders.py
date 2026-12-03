@@ -20,7 +20,9 @@ def send_action_item_reminders_task(self):
     reminder untuk action item ber-status 'open' yang due besok. reminder_sent_at
     dipakai sebagai guard idempotency -- kalau Beat sempat jalan lebih dari
     sekali per hari (restart worker, dll), assignee yang sudah dikirimi tidak
-    di-spam ulang."""
+    di-spam ulang. No-op kalau REMINDER_ENGINE=rust (worker Rust yang mengirim)."""
+    if settings.REMINDER_ENGINE != "python":
+        return
     db = SessionLocal()
     try:
         tomorrow = (datetime.now(timezone.utc) + timedelta(days=1)).date()

@@ -15,7 +15,9 @@ from app.services.calendar import get_valid_access_token
 
 logger = logging.getLogger(__name__)
 
-EVENTS_BASE_URL = "https://www.googleapis.com/calendar/v3/calendars/primary/events"
+
+def _events_url() -> str:
+    return f"{settings.GOOGLE_CALENDAR_API_BASE_URL}/calendars/primary/events"
 
 
 def _build_event_body(meeting: Meeting) -> dict:
@@ -47,7 +49,7 @@ def _sync_one_participant(
 
     if sync_event:
         resp = requests.patch(
-            f"{EVENTS_BASE_URL}/{sync_event.google_event_id}", json=body, headers=headers,
+            f"{_events_url()}/{sync_event.google_event_id}", json=body, headers=headers,
             timeout=settings.CALENDAR_API_TIMEOUT_SECONDS,
         )
         if resp.status_code == 404:
@@ -61,7 +63,7 @@ def _sync_one_participant(
 
     if not sync_event:
         resp = requests.post(
-            EVENTS_BASE_URL, json=body, headers=headers, timeout=settings.CALENDAR_API_TIMEOUT_SECONDS
+            _events_url(), json=body, headers=headers, timeout=settings.CALENDAR_API_TIMEOUT_SECONDS
         )
         resp.raise_for_status()
         db.add(CalendarSyncEvent(meeting_participant_id=participant.id, google_event_id=resp.json()["id"]))
@@ -140,7 +142,7 @@ def delete_meeting_calendar_events_task(self, events: list[dict]):
                 if not access_token:
                     continue
                 resp = requests.delete(
-                    f"{EVENTS_BASE_URL}/{item['google_event_id']}",
+                    f"{_events_url()}/{item['google_event_id']}",
                     headers={"Authorization": f"Bearer {access_token}"},
                     timeout=settings.CALENDAR_API_TIMEOUT_SECONDS,
                 )

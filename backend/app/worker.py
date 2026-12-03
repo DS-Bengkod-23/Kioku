@@ -21,8 +21,8 @@ celery_app.conf.worker_concurrency = settings.CELERY_WORKER_CONCURRENCY
 celery_app.conf.beat_schedule = {
     "send-action-item-reminders-daily": {
         "task": "app.tasks.action_item_reminders.send_action_item_reminders_task",
-        # Jam 8 pagi UTC -- sesuai draft di plan/feature-ideas.md #3.
-        "schedule": crontab(hour=8, minute=0),
+        # Jam dari .env (default 8 pagi UTC). Kalau REMINDER_ENGINE=rust task ini no-op.
+        "schedule": crontab(hour=settings.ACTION_ITEM_REMINDER_HOUR_UTC, minute=0),
     },
     "sweep-recording-sessions": {
         "task": "app.tasks.recording_session.sweep_recording_sessions_task",

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 import uuid
 import io
 
+from app.config import settings
 from app.database import get_db
 from app.rate_limit import limiter
 from app.services.auth import get_current_user
@@ -19,21 +20,23 @@ from app.services import checkin as checkin_service
 
 router = APIRouter(tags=["checkin"])
 
+_CHECKIN_LIMIT = f"{settings.CHECKIN_RATE_LIMIT_PER_MINUTE}/minute"
+
 
 @router.get("/check-in/{token}", response_model=CheckinPageResponse)
-@limiter.limit("30/minute")
+@limiter.limit(_CHECKIN_LIMIT)
 def get_checkin_page(request: Request, token: str, db: Session = Depends(get_db)):
     return checkin_service.get_checkin_info(db, token)
 
 
 @router.post("/check-in/{token}/confirm", response_model=CheckinConfirmResponse)
-@limiter.limit("30/minute")
+@limiter.limit(_CHECKIN_LIMIT)
 def confirm_checkin(request: Request, token: str, db: Session = Depends(get_db)):
     return checkin_service.confirm_checkin(db, token)
 
 
 @router.patch("/check-in/{token}/action-items/{action_item_id}")
-@limiter.limit("30/minute")
+@limiter.limit(_CHECKIN_LIMIT)
 def update_checkin_action_item(
     request: Request,
     token: str,
@@ -45,7 +48,7 @@ def update_checkin_action_item(
 
 
 @router.get("/check-in/{token}/notulen.pdf")
-@limiter.limit("30/minute")
+@limiter.limit(_CHECKIN_LIMIT)
 def download_checkin_notulen_pdf(request: Request, token: str, db: Session = Depends(get_db)):
     pdf_bytes = checkin_service.get_checkin_notulen_pdf(db, token)
     return StreamingResponse(

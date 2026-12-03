@@ -12,7 +12,6 @@ from app.schemas.calendar import CalendarStatusResponse
 
 logger = logging.getLogger(__name__)
 
-TOKEN_URL = "https://oauth2.googleapis.com/token"
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events"
 
@@ -39,7 +38,7 @@ def handle_oauth_callback(db: Session, code: str, state: str) -> None:
     user_id = decode_calendar_state_token(state)
 
     resp = requests.post(
-        TOKEN_URL,
+        settings.GOOGLE_OAUTH_TOKEN_URL,
         data={
             "code": code,
             "client_id": settings.GOOGLE_CLIENT_ID,
@@ -102,7 +101,7 @@ def get_valid_access_token(db: Session, cred: GoogleCalendarCredential) -> str |
         return None
 
     resp = requests.post(
-        TOKEN_URL,
+        settings.GOOGLE_OAUTH_TOKEN_URL,
         data={
             "refresh_token": decrypt_token(cred.refresh_token),
             "client_id": settings.GOOGLE_CLIENT_ID,

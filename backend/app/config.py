@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     # Batas percobaan per IP per menit untuk register, login, dan login Google
     # (masing-masing endpoint punya hitungan sendiri). Dipakai FastAPI dan gateway Rust.
     AUTH_RATE_LIMIT_PER_MINUTE: int = 10
+    # Batas request per IP per menit untuk tiap endpoint portal check-in (link magic tanpa login).
+    CHECKIN_RATE_LIMIT_PER_MINUTE: int = 30
 
     # Akun admin/superadmin yang dibuat otomatis saat backend-api start.
     # Kosong = dilewati. Lihat services/seed.py untuk aturan idempotensinya.
@@ -71,6 +73,10 @@ class Settings(BaseSettings):
     GOOGLE_CALENDAR_REDIRECT_URI: str = ""
     GOOGLE_TOKEN_ENCRYPTION_KEY: str = ""
     GOOGLE_CALENDAR_SYNC_ENABLED: bool = True
+    # Endpoint Google untuk sync Calendar. Hanya diubah untuk test (server tiruan di
+    # parity/mock_gemini), supaya Python dan Rust diuji terhadap server yang sama.
+    GOOGLE_CALENDAR_API_BASE_URL: str = "https://www.googleapis.com/calendar/v3"
+    GOOGLE_OAUTH_TOKEN_URL: str = "https://oauth2.googleapis.com/token"
 
     # Provider LLM aktif untuk transcribe + summary/action item extraction.
     # Pilihan: 'openai' atau 'gemini'. Ganti nilai ini di .env lalu rebuild+restart
@@ -154,6 +160,12 @@ class Settings(BaseSettings):
     CALENDAR_SYNC_MAX_RETRIES: int = 3
     CALENDAR_SYNC_RETRY_BACKOFF_SECONDS: int = 30
     CALENDAR_SYNC_RETRY_BACKOFF_MAX_SECONDS: int = 300
+
+    # Pengingat action item harian (jatuh tempo besok). Jam kirim dalam UTC.
+    ACTION_ITEM_REMINDER_HOUR_UTC: int = 8
+    # Engine yang mengirim pengingat: "python" (Celery beat) atau "rust" (pipeline-worker).
+    # Hanya satu yang aktif; yang lain diam.
+    REMINDER_ENGINE: Literal["python", "rust"] = "python"
 
     # Polling status rekaman di frontend (dikirim lewat GET /config)
     RECORDING_POLL_INTERVAL_SECONDS: int = 3
