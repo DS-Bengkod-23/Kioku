@@ -4,7 +4,7 @@
 //! STARTTLS. Error kirim tidak ditelan (pemanggil menjawab 500 dan tidak menulis audit log).
 
 use lettre::message::header::{ContentTransferEncoding, ContentType};
-use lettre::message::{MultiPart, SinglePart};
+use lettre::message::{Body, MultiPart, SinglePart};
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::transport::smtp::client::{Tls, TlsParameters};
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
@@ -48,11 +48,12 @@ impl Mailer {
     pub async fn send_password_reset(&self, to_email: &str, to_name: &str, token: &str) -> Result<(), ApiError> {
         let from = if self.smtp.user.is_empty() { "noreply@kioku.local" } else { &self.smtp.user };
         let url = format!("{}/reset-password/{token}", self.app_base_url);
-        let html = SinglePart::builder()
-            .header(ContentType::TEXT_HTML)
-            .header(ContentTransferEncoding::Base64)
-            .body(reset_email_html(to_name, &url, self.reset_minutes));
         let bad = |e: &dyn std::fmt::Display| ApiError::internal(e.to_string());
+        // Byte mentah, bukan String: lettre mengubah akhir baris teks jadi CRLF sebelum base64,
+        // sedangkan MIMEText Python meng-encode teks apa adanya (LF).
+        let body = Body::new_with_encoding(reset_email_html(to_name, &url, self.reset_minutes).into_bytes(), ContentTransferEncoding::Base64)
+            .map_err(|_| ApiError::internal("body email tidak bisa di-encode base64"))?;
+        let html = SinglePart::builder().header(ContentType::TEXT_HTML).body(body);
         let msg = Message::builder()
             .from(from.parse().map_err(|e| bad(&e))?)
             .to(to_email.parse().map_err(|e| bad(&e))?)

@@ -283,8 +283,14 @@ def db_snapshot(db, norm: Norm, seeds: list[U]) -> dict:
             " ORDER BY created_at, action"
         )).mappings()
     ]
+    deleted = [
+        [table, norm.uuid(str(r["id"])), _ts(r["deleted_at"]),
+         norm.uuid(str(r["deleted_by_admin_id"])) if r["deleted_by_admin_id"] else None]
+        for table in ("meetings", "recordings")
+        for r in db.execute(text(f"SELECT id, deleted_at, deleted_by_admin_id FROM {table} ORDER BY id")).mappings()
+    ]
     db.rollback()  # jangan tahan lock baca: TRUNCATE kasus berikutnya akan menunggu selamanya
-    return {"users": users, "audit": audit}
+    return {"users": users, "audit": audit, "deleted": deleted}
 
 
 def run_on(client: httpx.Client, db, seeds: list[U], reqs: list[Req], extra_sql=(), setup=None) -> dict:

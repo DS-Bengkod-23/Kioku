@@ -1,5 +1,6 @@
 //! Handler per rute. Setiap handler mengikuti urutan FastAPI di `crate::fastapi`.
 
+mod admin;
 mod auth;
 pub mod common;
 mod profile;
@@ -7,7 +8,7 @@ mod profile;
 use std::net::IpAddr;
 
 use axum::body::Body;
-use http::{Request, Response, StatusCode};
+use http::{Request, Response};
 
 use crate::fastapi::ApiError;
 use crate::routes::{ApiRoute, Matched};
@@ -25,8 +26,16 @@ pub async fn handle(st: &ApiState, m: Matched, req: Request<Body>, client_ip: Ip
         ApiRoute::MePatch => profile::me_patch(st, req).await,
         ApiRoute::AvatarPost => profile::avatar_post(st, req).await,
         ApiRoute::AvatarDelete => profile::avatar_delete(st, req).await,
-        // Kelompok admin menyusul; jangan dinyalakan sebelum handler-nya ada.
-        _ => Err(ApiError::detail(StatusCode::NOT_IMPLEMENTED, "Not Implemented")),
+        ApiRoute::AdminUsers => admin::list_users(st, req).await,
+        ApiRoute::Suspend => admin::suspend(st, m.clone(), req, true).await,
+        ApiRoute::Unsuspend => admin::suspend(st, m.clone(), req, false).await,
+        ApiRoute::Role => admin::role(st, m.clone(), req).await,
+        ApiRoute::ResetPassword => admin::reset_password(st, m.clone(), req).await,
+        ApiRoute::AccessRequest => admin::access_request(st, m.clone(), req).await,
+        ApiRoute::DeleteMeeting => admin::soft_delete(st, m.clone(), req, true).await,
+        ApiRoute::DeleteRecording => admin::soft_delete(st, m.clone(), req, false).await,
+        ApiRoute::AuditLogs => admin::audit_logs(st, req).await,
+        ApiRoute::AdminMeetings => admin::list_meetings(st, req).await,
     };
     match result {
         Ok(resp) => (resp, true),
