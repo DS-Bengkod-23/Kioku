@@ -1,7 +1,28 @@
-# Setting yang harus sama persis antara FastAPI acuan dan gateway Rust di test paritas gateway.
+# Setting yang harus sama persis antara FastAPI acuan, gateway Rust, dan proses test di test
+# paritas gateway/auth. SMTP sengaja tanpa kredensial (ke Mailhog), supaya .env yang berisi akun
+# Gmail asli tidak pernah dipakai test.
 x-parity-api-env: &parity-api-env
   APP_ENV: parity
   CORS_ORIGINS: http://allowed.test,http://kedua.test
+  DATABASE_URL: postgresql://meetmate:${POSTGRES_PASSWORD:-meetmate}@postgres:5432/meetmate_parity
+  MINIO_ENDPOINT: minio:9000
+  MINIO_PUBLIC_ENDPOINT: minio.parity.test:9000
+  MINIO_BUCKET: kioku-parity
+  MINIO_SECURE: "false"
+  SMTP_HOST: mailhog
+  SMTP_PORT: "1025"
+  SMTP_USER: ""
+  SMTP_PASSWORD: ""
+  SMTP_USE_TLS: "false"
+  JWT_SECRET_KEY: parity-secret
+  JWT_EXPIRE_MINUTES: "1440"
+  PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: "30"
+  AUTH_RATE_LIMIT_PER_MINUTE: "10"
+  AVATAR_MAX_SIZE_MB: "5"
+  GOOGLE_SSO_ENABLED: "true"
+  GOOGLE_CLIENT_ID: parity-client.apps.googleusercontent.com
+  GOOGLE_ID_TOKEN_CERTS_URL: http://mock-gemini:8090/oauth2/v1/certs
+  APP_BASE_URL: http://app.test
 
 services:
   frontend:
@@ -138,7 +159,10 @@ services:
   # `--profile parity` (lihat `make parity`); tidak ikut `make up`. Memakai
   # database meetmate_parity + bucket kioku-parity, dan Gemini tiruan.
   mock-gemini:
-    build: ./parity/mock_gemini
+    # Konteks ./parity supaya sertifikat Google uji (parity/oracle) ikut ke image.
+    build:
+      context: ./parity
+      dockerfile: mock_gemini/Dockerfile
     profiles: ["parity"]
 
   parity-tests:
@@ -151,20 +175,18 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URL=postgresql://meetmate:${POSTGRES_PASSWORD:-meetmate}@postgres:5432/meetmate_parity
-      - REDIS_URL=redis://:${REDIS_PASSWORD:-devredispass}@redis:6379/15
-      - MINIO_ENDPOINT=minio:9000
-      - MINIO_BUCKET=kioku-parity
-      - LLM_PROVIDER=gemini
-      - GEMINI_API_KEY=parity-key
-      - GEMINI_MODEL=parity-model
-      - GEMINI_BASE_URL=http://mock-gemini:8090/
-      - PIPELINE_MAX_RETRIES=3
-      - PIPELINE_RETRY_BACKOFF_SECONDS=1
-      - PIPELINE_RETRY_BACKOFF_MAX_SECONDS=2
-      - PARITY_ENGINES=${PARITY_ENGINES:-python}
+      <<: *parity-api-env
+      REDIS_URL: redis://:${REDIS_PASSWORD:-devredispass}@redis:6379/15
+      LLM_PROVIDER: gemini
+      GEMINI_API_KEY: parity-key
+      GEMINI_MODEL: parity-model
+      GEMINI_BASE_URL: http://mock-gemini:8090/
+      PIPELINE_MAX_RETRIES: "3"
+      PIPELINE_RETRY_BACKOFF_SECONDS: "1"
+      PIPELINE_RETRY_BACKOFF_MAX_SECONDS: "2"
+      PARITY_ENGINES: ${PARITY_ENGINES:-python}
       # /app/parity: modul bersama ensure_db.py.
-      - PYTHONPATH=/app/backend:/app:/app/parity
+      PYTHONPATH: /app/backend:/app:/app/parity
     volumes:
       - ./backend:/app/backend
       - ./ml:/app/ml
@@ -216,11 +238,7 @@ services:
       - .env
     environment:
       <<: *parity-api-env
-      DATABASE_URL: postgresql://meetmate:${POSTGRES_PASSWORD:-meetmate}@postgres:5432/meetmate_parity
       REDIS_URL: redis://:${REDIS_PASSWORD:-devredispass}@redis:6379/15
-      MINIO_ENDPOINT: minio:9000
-      MINIO_BUCKET: kioku-parity
-      SMTP_HOST: mailhog
       # Upload tidak dikirim ke Celery (tidak ada worker yang mengambil di test ini).
       PIPELINE_ENGINE: rust
       FORWARDED_ALLOW_IPS: "*"
@@ -256,10 +274,13 @@ services:
     environment:
       <<: *parity-api-env
       GATEWAY_UPSTREAM_URL: http://parity-api:8000
-      GATEWAY_RUST_ROUTES: health,config
-      GATEWAY_TRUSTED_PROXIES: ""
+      GATEWAY_RUST_ROUTES: health,config,auth
+      # Test auth memilih IP klien per request lewat X-Forwarded-For (kantong rate limit
+      # terpisah per test). Test spoof Tahap 2 memakai parity-gw-proxy yang tidak percaya.
+      GATEWAY_TRUSTED_PROXIES: 0.0.0.0/0,::/0
     depends_on:
       - parity-api
+      - mock-gemini
 
   postgres:
     image: postgres:16

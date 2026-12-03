@@ -6,18 +6,29 @@ Meniru bagian API Gemini yang dipakai Kioku, sesuai protokol SDK google-genai:
 - GET  /v1/files/{id}                → status file (PROCESSING/ACTIVE/FAILED)
 - DELETE /v1/files/{id}
 - POST /v1/models/{model}:generateContent
+- GET  /oauth2/v1/certs                  → sertifikat Google uji (verifikasi ID token SSO, Tahap 3)
 
 Skenario diatur per test lewat POST /_control/reset, semua request direkam dan
 bisa dibaca lewat GET /_control/requests. Satu proses, state di memori.
 """
 import json
 import uuid
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
 app = FastAPI()
+
+# Sertifikat kunci uji parity/oracle/google_test_key.pem; kid sama dengan GOOGLE_KID di gen_oracle.py.
+GOOGLE_KID = "parity-kid-1"
+_GOOGLE_CERT = Path(__file__).with_name("google_test_cert.pem").read_text()
+
+
+@app.get("/oauth2/v1/certs")
+def google_certs():
+    return JSONResponse({GOOGLE_KID: _GOOGLE_CERT}, headers={"cache-control": "public, max-age=3600"})
 
 ACTION_ITEMS_MARKER = "Ekstrak semua action item dari transkrip di atas"
 
