@@ -44,7 +44,10 @@ class Recording(Base):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     # Antrean worker Rust (PIPELINE_ENGINE=rust); diabaikan jalur Celery.
+    # Selalu naik (fencing token worker Rust); percobaan yang dikembalikan saat SIGTERM
+    # dicatat di pipeline_givebacks, jatah retry = attempts - givebacks.
     pipeline_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    pipeline_givebacks: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     pipeline_next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     pipeline_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

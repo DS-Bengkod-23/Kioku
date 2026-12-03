@@ -17,8 +17,11 @@ pub struct Job {
     pub recording_id: Uuid,
     pub meeting_id: Uuid,
     pub file_url: String,
-    /// Percobaan ke berapa ini (1 = pertama).
+    /// Percobaan ke berapa ini menurut jatah retry (1 = pertama); percobaan yang dikembalikan
+    /// saat worker berhenti tidak dihitung.
     pub attempt: i32,
+    /// Fencing token = `pipeline_attempts` saat diambil; selalu naik, unik per pengambilan.
+    pub fence: i32,
 }
 
 /// Pesan untuk rekaman yang percobaan terakhirnya berhenti di tengah jalan.
@@ -31,14 +34,15 @@ const ATTEMPTS_EXHAUSTED: &str =
 /// (`pipeline_attempts > 0`). Rekaman yang sedang dikerjakan Celery (status aktif,
 /// attempts 0) tidak pernah diambil, jadi pindah saklar tidak membuat proses ganda.
 ///
-/// Percobaan ke-`max_retries + 1` adalah yang terakhir. Kalau percobaan itu sudah dimulai
+/// Jatah retry dihitung `pipeline_attempts - pipeline_givebacks` (percobaan yang dikembalikan saat
+/// worker berhenti tidak dihitung). Percobaan ke-`max_retries + 1` adalah yang terakhir. Kalau percobaan itu sudah dimulai
 /// lalu kuncinya habis tanpa hasil (worker mati, mis. kehabisan memori), rekamannya
 /// ditandai `failed` di sini, bukan diambil lagi tanpa akhir.
 pub async fn claim(pool: &PgPool, lease_seconds: i64, max_retries: u32) -> Result<Option<Job>, PipelineError> {
     sqlx::query(
         "UPDATE recordings SET processing_status = 'failed', error_message = $2,
                 pipeline_locked_until = NULL, pipeline_next_attempt_at = NULL
-          WHERE pipeline_attempts > $1
+          WHERE pipeline_attempts - pipeline_givebacks > $1
             AND processing_status IN ('queued', 'transcribing', 'diarizing', 'extracting')
             AND (pipeline_locked_until IS NULL OR pipeline_locked_until < now())",
     )
@@ -58,11 +62,11 @@ pub async fn claim(pool: &PgPool, lease_seconds: i64, max_retries: u32) -> Resul
                             AND processing_status IN ('transcribing', 'diarizing', 'extracting')))
                    AND (pipeline_locked_until IS NULL OR pipeline_locked_until < now())
                    AND (pipeline_next_attempt_at IS NULL OR pipeline_next_attempt_at <= now())
-                   AND pipeline_attempts <= $2
+                   AND pipeline_attempts - pipeline_givebacks <= $2
                  ORDER BY uploaded_at
                  FOR UPDATE SKIP LOCKED
                  LIMIT 1)
-      RETURNING id, meeting_id, file_url, pipeline_attempts",
+      RETURNING id, meeting_id, file_url, pipeline_attempts, pipeline_attempts - pipeline_givebacks AS budget_attempt",
     )
     .bind(lease_seconds as f64)
     .bind(max_retries as i32)
@@ -73,12 +77,13 @@ pub async fn claim(pool: &PgPool, lease_seconds: i64, max_retries: u32) -> Resul
         recording_id: r.get("id"),
         meeting_id: r.get("meeting_id"),
         file_url: r.get("file_url"),
-        attempt: r.get("pipeline_attempts"),
+        attempt: r.get("budget_attempt"),
+        fence: r.get("pipeline_attempts"),
     }))
 }
 
-/// Semua penulisan kunci & hasil percobaan memakai `AND pipeline_attempts = <percobaan ini>`
-/// (fencing): kalau kunci sempat habis dan rekaman diambil percobaan lain, percobaan
+/// Semua penulisan kunci & hasil percobaan memakai `AND pipeline_attempts = <fence percobaan ini>`
+/// (fencing; `pipeline_attempts` hanya pernah naik): kalau kunci sempat habis dan rekaman diambil percobaan lain, percobaan
 /// lama yang basi tidak bisa lagi menimpa kunci atau status milik percobaan baru.
 const OWNED: &str = "id = $1 AND pipeline_attempts = $2";
 
@@ -93,7 +98,7 @@ pub async fn extend_lease(pool: &PgPool, job: &Job, lease_seconds: i64) -> Resul
           WHERE {OWNED} AND pipeline_locked_until IS NOT NULL"
     ))
     .bind(job.recording_id)
-    .bind(job.attempt)
+    .bind(job.fence)
     .bind(lease_seconds as f64)
     .execute(pool)
     .await
@@ -115,7 +120,7 @@ pub async fn set_step(pool: &PgPool, job: &Job, step: &str, status_after: &str) 
           WHERE {OWNED}"
     ))
     .bind(job.recording_id)
-    .bind(job.attempt)
+    .bind(job.fence)
     .bind(step)
     .bind(status_after)
     .execute(pool)
@@ -129,13 +134,16 @@ pub async fn set_step(pool: &PgPool, job: &Job, step: &str, status_after: &str) 
 
 /// Shutdown (SIGTERM) memotong percobaan: kembalikan rekamannya tanpa memakai jatah
 /// retry, supaya restart saat deploy tidak menghabiskan `PIPELINE_MAX_RETRIES`.
+/// `pipeline_attempts` (fencing token) sengaja TIDAK diturunkan: nomor pengambilan yang
+/// dipakai ulang akan membuat percobaan basi lolos fencing. Pengembalian dicatat di
+/// `pipeline_givebacks`, dan `claim` tetap mengambil rekaman ini karena attempts > 0.
 pub async fn give_back(pool: &PgPool, job: &Job) -> Result<(), PipelineError> {
     sqlx::query(&format!(
-        "UPDATE recordings SET pipeline_attempts = pipeline_attempts - 1, pipeline_locked_until = NULL
+        "UPDATE recordings SET pipeline_givebacks = pipeline_givebacks + 1, pipeline_locked_until = NULL
           WHERE {OWNED}"
     ))
     .bind(job.recording_id)
-    .bind(job.attempt)
+    .bind(job.fence)
     .execute(pool)
     .await
     .map_err(infra)?;
@@ -150,7 +158,7 @@ pub async fn schedule_retry(pool: &PgPool, job: &Job, delay_secs: u64) -> Result
           WHERE {OWNED}"
     ))
     .bind(job.recording_id)
-    .bind(job.attempt)
+    .bind(job.fence)
     .bind(delay_secs as f64)
     .execute(pool)
     .await
@@ -166,7 +174,7 @@ pub async fn mark_failed(pool: &PgPool, job: &Job, message: &str) -> Result<(), 
           WHERE {OWNED}"
     ))
     .bind(job.recording_id)
-    .bind(job.attempt)
+    .bind(job.fence)
     .bind(message)
     .execute(pool)
     .await
@@ -177,7 +185,7 @@ pub async fn mark_failed(pool: &PgPool, job: &Job, message: &str) -> Result<(), 
 pub async fn release(pool: &PgPool, job: &Job) -> Result<(), PipelineError> {
     sqlx::query(&format!("UPDATE recordings SET pipeline_locked_until = NULL WHERE {OWNED}"))
         .bind(job.recording_id)
-        .bind(job.attempt)
+        .bind(job.fence)
         .execute(pool)
         .await
         .map_err(infra)?;
@@ -236,7 +244,7 @@ pub async fn save_results(pool: &PgPool, job: &Job, r: &Results) -> Result<(), P
     let mut tx = pool.begin().await.map_err(infra)?;
     let owned = sqlx::query(&format!("SELECT 1 FROM recordings WHERE {OWNED} FOR UPDATE"))
         .bind(job.recording_id)
-        .bind(job.attempt)
+        .bind(job.fence)
         .fetch_optional(&mut *tx)
         .await
         .map_err(infra)?;
@@ -351,7 +359,28 @@ mod tests {
         .execute(pool)
         .await
         .unwrap();
-        Job { recording_id: rec, meeting_id: meeting, file_url: "uji-lease.wav".into(), attempt }
+        Job { recording_id: rec, meeting_id: meeting, file_url: "uji-lease.wav".into(), attempt, fence: attempt }
+    }
+
+    async fn counters(pool: &PgPool, job: &Job) -> (i32, i32) {
+        let r = sqlx::query("SELECT pipeline_attempts, pipeline_givebacks FROM recordings WHERE id = $1")
+            .bind(job.recording_id)
+            .fetch_one(pool)
+            .await
+            .unwrap();
+        (r.get("pipeline_attempts"), r.get("pipeline_givebacks"))
+    }
+
+    /// Ambil terus sampai rekaman `id` yang terambil (rekaman lain di database paritas boleh ikut).
+    async fn claim_until(pool: &PgPool, id: Uuid) -> Option<Job> {
+        for _ in 0..100 {
+            match claim(pool, 300, 3).await.unwrap() {
+                Some(j) if j.recording_id == id => return Some(j),
+                Some(_) => continue,
+                None => return None,
+            }
+        }
+        None
     }
 
     async fn cleanup(pool: &PgPool, job: &Job) {
@@ -504,13 +533,50 @@ mod tests {
         let job = held_recording(&pool, 2).await;
         give_back(&pool, &job).await.unwrap();
         let (status, _, locked, _) = lease_state(&pool, &job).await;
-        let attempts: i32 = sqlx::query_scalar("SELECT pipeline_attempts FROM recordings WHERE id = $1")
-            .bind(job.recording_id)
-            .fetch_one(&pool)
+        let (attempts, givebacks) = counters(&pool, &job).await;
+        let again = claim_until(&pool, job.recording_id).await;
+        cleanup(&pool, &job).await;
+        // fencing token tidak turun; jatah retry (attempts - givebacks) kembali ke 1
+        assert_eq!((status.as_str(), locked, attempts, givebacks), ("transcribing", None, 2, 1));
+        let again = again.expect("rekaman yang dikembalikan harus bisa diambil lagi");
+        assert_eq!((again.attempt, again.fence), (2, 3));
+    }
+
+    /// Percobaan pertama dihentikan SIGTERM setelah status pindah ke `transcribing`: rekamannya
+    /// harus tetap bisa diambil lagi (dulu attempts turun ke 0 dan rekaman nyangkut selamanya).
+    #[tokio::test]
+    #[ignore = "butuh Postgres: TEST_DATABASE_URL"]
+    async fn give_back_on_first_attempt_is_claimed_again() {
+        let pool = test_pool().await;
+        let job = held_recording(&pool, 1).await;
+        set_step(&pool, &job, "upload", "transcribing").await.unwrap();
+        give_back(&pool, &job).await.unwrap();
+        let again = claim_until(&pool, job.recording_id).await;
+        cleanup(&pool, &job).await;
+        let again = again.expect("rekaman percobaan pertama yang dikembalikan harus diambil lagi");
+        assert_eq!((again.attempt, again.fence), (1, 2));
+    }
+
+    /// Percobaan N kehilangan kunci, percobaan N+1 mengambil lalu mengembalikan rekaman:
+    /// percobaan N yang basi tetap tidak boleh menulis (fencing tidak boleh dipakai ulang).
+    #[tokio::test]
+    #[ignore = "butuh Postgres: TEST_DATABASE_URL"]
+    async fn stale_attempt_stays_fenced_after_newer_give_back() {
+        let pool = test_pool().await;
+        let stale = held_recording(&pool, 1).await;
+        sqlx::query("UPDATE recordings SET pipeline_attempts = 2 WHERE id = $1")
+            .bind(stale.recording_id)
+            .execute(&pool)
             .await
             .unwrap();
-        cleanup(&pool, &job).await;
-        assert_eq!((status.as_str(), locked, attempts), ("transcribing", None, 1));
+        let newer = Job { attempt: 2, fence: 2, ..stale.clone() };
+        give_back(&pool, &newer).await.unwrap();
+        let step = set_step(&pool, &stale, "transcribe", "diarizing").await;
+        let save = save_results(&pool, &stale, &sample_results()).await;
+        sqlx::query("DELETE FROM notulen_versions WHERE meeting_id = $1").bind(stale.meeting_id).execute(&pool).await.unwrap();
+        cleanup(&pool, &stale).await;
+        assert_eq!(step.unwrap_err().kind, ErrorKind::LeaseLost);
+        assert_eq!(save.unwrap_err().kind, ErrorKind::LeaseLost);
     }
 
     #[tokio::test]
