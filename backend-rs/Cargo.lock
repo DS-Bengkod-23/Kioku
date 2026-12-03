@@ -1591,6 +1591,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "kioku-api"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "base64 0.22.1",
+ "http 1.6.0",
+ "http-body-util",
+ "kioku-common",
+ "serde_json",
+ "sqlx",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "kioku-common"
 version = "0.1.0"
 dependencies = [

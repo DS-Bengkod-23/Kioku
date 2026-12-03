@@ -155,6 +155,145 @@ def isoformat_cases() -> list:
     return out
 
 
+def url_cases() -> dict:
+    """urllib.parse.unquote (path dari uvicorn) dan parse_qsl(keep_blank_values=True) (QueryParams Starlette)."""
+    from urllib.parse import parse_qsl, unquote
+
+    paths = ["/a%20b", "/%7Bx%7D", "/%zz", "/%4", "/%C3%A9", "/%C3", "/%ff%fe", "/a+b", "/%2F", "/%", "/%%41"]
+    queries = ["limit=5", "limit=5&limit=7", "a", "a=", "=b", "a=1&&b=2", "a=%35", "a=+1+", "a=%2B", "a=%zz",
+               "a=%C3", "a=1;b=2", "a=1=2", "%61=1", "", "&", "a=%ff"]
+    return {
+        "unquote": [[p, unquote(p)] for p in paths],
+        "parse_qsl": [[q, [list(x) for x in parse_qsl(q, keep_blank_values=True)]] for q in queries],
+    }
+
+
+def content_type_cases() -> list:
+    """Aturan FastAPI memilih parse JSON: email.message.Message().get_content_maintype/subtype."""
+    import email.message
+
+    headers = ["", "application/json", "application/json; charset=utf-8", "Application/JSON", "APPLICATION/vnd.api+json",
+               "application/merge-patch+json; x=1", "text/json", "application", "application/", "/json", "text/plain",
+               "multipart/form-data; boundary=x", "application/x-www-form-urlencoded", " application/json ",
+               "application/json+x", "application/jsonx", "app lication/json", "application/json;", ";application/json"]
+    out = []
+    for h in headers:
+        m = email.message.Message()
+        m["content-type"] = h
+        out.append([h, m.get_content_maintype(), m.get_content_subtype()])
+    return out
+
+
+def fastapi_validation_cases() -> list:
+    """Respons FastAPI asli (versi & skema Kioku) untuk request berbentuk salah, lewat app mini in-process.
+    Rute mini memakai skema yang sama dengan endpoint auth/profile/admin; test Rust menyusun rute
+    yang setara dari fungsi validasinya dan harus menghasilkan status + body yang sama persis."""
+    import uuid as uuid_mod
+
+    from fastapi import FastAPI, Query
+    from fastapi.testclient import TestClient
+    from app.schemas.admin import UserRoleUpdateRequest
+    from app.schemas.auth import UserLogin, UserProfileUpdateRequest
+
+    app = FastAPI()
+
+    @app.post("/login")
+    def _login(body: UserLogin):
+        return {"ok": True}
+
+    @app.patch("/me")
+    def _me(body: UserProfileUpdateRequest):
+        return body.model_dump(exclude_unset=True)
+
+    @app.patch("/users/{user_id}/role")
+    def _role(user_id: uuid_mod.UUID, body: UserRoleUpdateRequest):
+        return {"user_id": str(user_id), "role": body.role.value}
+
+    @app.get("/audit")
+    def _audit(limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0)):
+        return {"limit": limit, "offset": offset}
+
+    client = TestClient(app, raise_server_exceptions=False)
+    J = "application/json"
+    uid = "6f1c2d3e-4a5b-4c6d-8e7f-0123456789ab"
+    reqs = [
+        ("POST", "/login", J, b'{"email":"a@b.c","password":"x"}'),
+        ("POST", "/login", J, b'{"email":"a@b.c"}'),
+        ("POST", "/login", J, b"{}"),
+        ("POST", "/login", J, b'{"email":1,"password":null}'),
+        ("POST", "/login", J, b'{"email":1.5,"password":true}'),
+        ("POST", "/login", J, b'{"email":[],"password":{"a":1}}'),
+        ("POST", "/login", J, b'{"email":"a","password":"b","extra":[1]}'),
+        ("POST", "/login", J, b"[]"),
+        ("POST", "/login", J, b'"s"'),
+        ("POST", "/login", J, b"1"),
+        ("POST", "/login", J, b"null"),
+        ("POST", "/login", J, b""),
+        ("POST", "/login", None, b""),
+        ("POST", "/login", None, b'{"email":"a","password":"b"}'),
+        ("POST", "/login", "text/plain", b'{"email":"a","password":"b"}'),
+        ("POST", "/login", "text/plain", b"\xff\xfe"),
+        ("POST", "/login", "application/vnd.api+json", b'{"email":"a","password":"b"}'),
+        ("POST", "/login", J, b'{"email": "a@b.c",}'),
+        ("POST", "/login", J, b'{"email":"a","password":"b"} x'),
+        ("POST", "/login", J, '{"email":"é","password":" "}'.encode()),
+        ("POST", "/login", J, b'{"email":NaN}'),
+        ("POST", "/login", J, b'{"email":1e400}'),
+        ("POST", "/login", J, b'{"email":"\\ud800"}'),
+        ("POST", "/login", J, b'{"email":"a","email":2}'),
+        ("POST", "/login", J, b'{"email":12345678901234567890123}'),
+        ("POST", "/login", J, b"\xff"),
+        ("POST", "/login", "application/json; charset=latin-1", b'{"email":"a","password":"b"}'),
+        ("PATCH", "/me", J, b"{}"),
+        ("PATCH", "/me", J, b'{"name":null,"bio":"x"}'),
+        ("PATCH", "/me", J, b'{"name":1,"email":false,"job_title":[],"department":{},"bio":2.5}'),
+        ("PATCH", "/me", J, b'{"role":"superadmin"}'),
+        ("PATCH", f"/users/{uid}/role", J, b'{"role":"admin"}'),
+        ("PATCH", f"/users/{uid}/role", J, b'{"role":"Admin"}'),
+        ("PATCH", f"/users/{uid}/role", J, b'{"role":""}'),
+        ("PATCH", f"/users/{uid}/role", J, b'{"role":1}'),
+        ("PATCH", f"/users/{uid}/role", J, b'{"role":null}'),
+        ("PATCH", f"/users/{uid}/role", J, b"{}"),
+        ("PATCH", "/users/abc/role", J, b'{"role":"Admin"}'),
+        ("PATCH", "/users/abc/role", J, b"[1]"),
+        ("PATCH", f"/users/{uid.upper()}/role", J, b'{"role":"user"}'),
+        ("PATCH", f"/users/{uid.replace('-', '')}/role", J, b'{"role":"user"}'),
+        ("PATCH", f"/users/%7B{uid}%7D/role", J, b'{"role":"user"}'),
+        ("PATCH", f"/users/urn:uuid:{uid}/role", J, b'{"role":"user"}'),
+        ("PATCH", f"/users/{uid}0/role", J, b'{"role":"user"}'),
+        ("PATCH", f"/users/{uid[:-1]}/role", J, b'{"role":"user"}'),
+        ("PATCH", f"/users/{uid[:8]}x{uid[9:]}/role", J, b'{"role":"user"}'),
+        ("PATCH", f"/users/{uid[:-1]}g/role", J, b'{"role":"user"}'),
+        ("PATCH", f"/users/{uid.replace('-', '', 1)}/role", J, b'{"role":"user"}'),
+        ("PATCH", "/users/%20/role", J, b'{"role":"user"}'),
+        ("PATCH", "/users/%C3%A9/role", J, b'{"role":"user"}'),
+        ("PATCH", "/users/00000000-0000-0000-0000-000000000000/role", J, b'{"role":"user"}'),
+        ("PATCH", "/users/6F1C2D3E4A5B4C6D8E7F0123456789AB/role", J, b'{"role":"user"}'),
+        ("PATCH", "/users/6f1c2d3e-4a5b-4c6d-8e7f-0123456789ab-/role", J, b'{"role":"user"}'),
+        ("PATCH", "/users/6f1c2d3e-4a5b4c6d-8e7f-0123456789ab/role", J, b'{"role":"user"}'),
+        ("GET", "/audit", None, b""),
+        ("GET", "/audit?limit=5&offset=10", None, b""),
+    ]
+    for raw in ["0", "201", "abc", "5.0", " 5", "5 ", "+5", "-0", "1_0", "", "٣", "05", "200", "1e2", "0x10",
+                "99999999999999999999999", "5.5", "%35", "5&limit=7", "true", "1__0", "_1", "1_", "5.", ".5", "5.00",
+                "5.10", "-5.0", "+5.0", "%20%2B5%20", "%095%0A", "5%C2%A0", "0005", "00", "-00", "5e0", "1_000.0",
+                "5.0_0", "%D9%A3_%D9%A3", "1_0_0", "+1_0", "-1_0", " 1_0 ", "5.0.0", "-", "+", "%2B-5",
+                "5" * 4301]:
+        reqs.append(("GET", f"/audit?limit={raw}", None, b""))
+    for raw in ["-1", "x", "0"]:
+        reqs.append(("GET", f"/audit?offset={raw}&limit=0", None, b""))
+    out = []
+    for method, path, ctype, body in reqs:
+        headers = {} if ctype is None else {"content-type": ctype}
+        r = client.request(method, path, content=body, headers=headers)
+        out.append({
+            "method": method, "path": path, "content_type": ctype, "body": base64.b64encode(body).decode(),
+            "status": r.status_code, "response": base64.b64encode(r.content).decode(),
+            "response_type": r.headers.get("content-type"),
+        })
+    return out
+
+
 RUST_SETTINGS = [
     "MINIO_SECURE", "LLM_PROVIDER", "GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_BASE_URL",
     "GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS", "GEMINI_FILE_POLL_INTERVAL_SECONDS",
@@ -189,6 +328,9 @@ if __name__ == "__main__":
                 "json_loads": json_loads_cases(),
                 "float_repr": float_repr_cases(),
                 "isoformat": isoformat_cases(),
+                "content_type": content_type_cases(),
+                "url": url_cases(),
+                "fastapi_validation": fastapi_validation_cases(),
                 "settings_defaults": settings_defaults(),
             },
             ensure_ascii=True,

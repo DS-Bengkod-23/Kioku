@@ -179,6 +179,47 @@ pub fn normalize_newlines(s: &str) -> String {
     s.replace("\r\n", "\n").replace('\r', "\n")
 }
 
+/// `urllib.parse.unquote` (dipakai uvicorn untuk path): urutan `%XX` di-decode sebagai UTF-8
+/// dengan `errors="replace"`; `%` yang tidak diikuti dua digit hex dibiarkan.
+pub fn py_unquote(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = String::with_capacity(s.len());
+    let mut pending: Vec<u8> = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            let hex = |b: u8| (b as char).to_digit(16);
+            if let (Some(h), Some(l)) = (hex(bytes[i + 1]), hex(bytes[i + 2])) {
+                pending.push((h * 16 + l) as u8);
+                i += 3;
+                continue;
+            }
+        }
+        if !pending.is_empty() {
+            out.push_str(&String::from_utf8_lossy(&pending));
+            pending.clear();
+        }
+        // salin satu karakter utuh (bisa multi-byte)
+        let ch_len = s[i..].chars().next().map(char::len_utf8).unwrap_or(1);
+        out.push_str(&s[i..i + ch_len]);
+        i += ch_len;
+    }
+    out.push_str(&String::from_utf8_lossy(&pending));
+    out
+}
+
+/// `urllib.parse.parse_qsl(qs, keep_blank_values=True)` (QueryParams Starlette): pisah di `&`,
+/// lewati bagian kosong, `+` jadi spasi, lalu `unquote` nama & nilai.
+pub fn parse_qsl(qs: &str) -> Vec<(String, String)> {
+    qs.split('&')
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            let (k, v) = part.split_once('=').unwrap_or((part, ""));
+            (py_unquote(&k.replace('+', " ")), py_unquote(&v.replace('+', " ")))
+        })
+        .collect()
+}
+
 /// Datetime ber-timezone UTC seperti serializer JSON Pydantic 2: `2026-12-03T04:05:12.858123Z`,
 /// bagian mikrodetik hanya muncul kalau bukan 0 (selalu 6 digit).
 pub fn py_isoformat_utc(dt: DateTime<Utc>) -> String {
@@ -252,6 +293,26 @@ mod tests {
                 }
                 _ => unreachable!(),
             }
+        }
+    }
+
+    #[test]
+    fn unquote_matches_python() {
+        for c in oracle()["url"]["unquote"].as_array().unwrap() {
+            assert_eq!(py_unquote(c[0].as_str().unwrap()), c[1].as_str().unwrap(), "unquote({})", c[0]);
+        }
+    }
+
+    #[test]
+    fn parse_qsl_matches_python() {
+        for c in oracle()["url"]["parse_qsl"].as_array().unwrap() {
+            let want: Vec<(String, String)> = c[1]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|p| (p[0].as_str().unwrap().to_string(), p[1].as_str().unwrap().to_string()))
+                .collect();
+            assert_eq!(parse_qsl(c[0].as_str().unwrap()), want, "parse_qsl({})", c[0]);
         }
     }
 
