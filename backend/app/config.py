@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str
     JWT_EXPIRE_MINUTES: int = 1440
     CHECKIN_TOKEN_EXPIRE_HOURS: int = 24
+    # Umur link reset password yang dikirim lewat email (token JWT purpose=password_reset).
+    PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 30
+    # Batas percobaan per IP per menit untuk register, login, dan login Google
+    # (masing-masing endpoint punya hitungan sendiri). Dipakai FastAPI dan gateway Rust.
+    AUTH_RATE_LIMIT_PER_MINUTE: int = 10
 
     # Akun admin/superadmin yang dibuat otomatis saat backend-api start.
     # Kosong = dilewati. Lihat services/seed.py untuk aturan idempotensinya.
@@ -57,6 +62,9 @@ class Settings(BaseSettings):
     # Google SSO
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_SSO_ENABLED: bool = True
+    # Sertifikat publik Google untuk memverifikasi ID token SSO. Hanya diubah untuk test
+    # (server tiruan di parity/mock_gemini), supaya Python dan Rust diuji dengan kunci yang sama.
+    GOOGLE_ID_TOKEN_CERTS_URL: str = "https://www.googleapis.com/oauth2/v1/certs"
 
     # Google Calendar sync
     GOOGLE_CLIENT_SECRET: str = ""
@@ -120,7 +128,7 @@ class Settings(BaseSettings):
     # Gateway Rust (rewrite Tahap 2) di port 8000, di depan FastAPI. Tidak dibaca
     # Python; didefinisikan di sini supaya default tetap satu sumber (oracle Rust).
     # GATEWAY_RUST_ROUTES: kelompok rute yang dijawab Rust, dipisah koma (kosong =
-    # semua diteruskan ke FastAPI). Kelompok saat ini: health, config.
+    # semua diteruskan ke FastAPI). Kelompok saat ini: health, config, auth, profile, admin.
     GATEWAY_RUST_ROUTES: str = ""
     GATEWAY_UPSTREAM_URL: str = "http://backend-api:8000"
     GATEWAY_UPSTREAM_CONNECT_TIMEOUT_SECONDS: int = 5
@@ -129,6 +137,8 @@ class Settings(BaseSettings):
     GATEWAY_UPSTREAM_POOL_IDLE_SECONDS: int = 3
     # CIDR/IP proxy tepercaya di depan gateway (mis. Caddy di VPS), dipisah koma.
     GATEWAY_TRUSTED_PROXIES: str = ""
+    # Ukuran pool koneksi Postgres milik gateway (dipakai rute yang dijawab Rust).
+    GATEWAY_DB_MAX_CONNECTIONS: int = 5
 
     # File upload
     MAX_UPLOAD_SIZE_MB: int = 200

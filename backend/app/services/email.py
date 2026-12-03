@@ -177,7 +177,7 @@ def send_password_reset_email(recipient_email: str, recipient_name: str, reset_t
     body_html = f"""<html><body>
 <p>Yth. {recipient_name},</p>
 <p>Admin telah memicu reset password untuk akun Anda. Klik tautan berikut untuk membuat password baru sendiri
-— tautan ini cuma berlaku 30 menit dan cuma bisa dipakai sekali:</p>
+— tautan ini cuma berlaku {settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES} menit dan cuma bisa dipakai sekali:</p>
 <p><a href="{reset_url}" style="font-size:16px;font-weight:bold;">Reset Password Saya &rarr;</a></p>
 <p>Kalau Anda tidak meminta ini, abaikan email ini — password Anda tidak akan berubah kecuali Anda membuka
 tautan di atas.</p>

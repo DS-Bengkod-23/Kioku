@@ -51,6 +51,10 @@ def _decode_user_token(token: str, db: Session) -> User:
         user_id: str | None = payload.get("sub")
         if user_id is None:
             raise credentials_exc
+        # Token reset password / state OAuth Calendar membawa klaim `purpose` dan
+        # hanya sah untuk keperluannya sendiri; access token tidak punya `purpose`.
+        if "purpose" in payload:
+            raise credentials_exc
         # sub yang bukan UUID valid akan bikin query di bawah lempar DataError
         # Postgres (500), bukan 401 — validasi dulu di sini.
         uuid.UUID(user_id)
@@ -126,7 +130,7 @@ def create_password_reset_token(user_id: uuid.UUID) -> str:
     payload = {
         "sub": str(user_id),
         "purpose": "password_reset",
-        "exp": datetime.now(timezone.utc) + timedelta(minutes=30),
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES),
     }
     return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm="HS256")
 
@@ -146,9 +150,18 @@ def decode_password_reset_token(token: str) -> uuid.UUID:
 
 def authenticate_google(db: Session, id_token_str: str) -> User:
     try:
-        payload = google_id_token.verify_oauth2_token(
-            id_token_str, google_requests.Request(), settings.GOOGLE_CLIENT_ID
+        # Sama dengan google_id_token.verify_oauth2_token, tapi alamat sertifikatnya
+        # dari setting supaya test paritas bisa memakai kunci tiruan.
+        payload = google_id_token.verify_token(
+            id_token_str,
+            google_requests.Request(),
+            audience=settings.GOOGLE_CLIENT_ID,
+            certs_url=settings.GOOGLE_ID_TOKEN_CERTS_URL,
         )
+        if payload["iss"] not in google_id_token._GOOGLE_ISSUERS:
+            raise google_exceptions.GoogleAuthError(
+                "Wrong issuer. 'iss' should be one of the following: {}".format(google_id_token._GOOGLE_ISSUERS)
+            )
     except (ValueError, google_exceptions.GoogleAuthError):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
