@@ -3,6 +3,7 @@
 mod admin;
 mod auth;
 pub mod common;
+pub mod meeting_view;
 mod profile;
 
 use std::net::IpAddr;
@@ -36,6 +37,7 @@ pub async fn handle(st: &ApiState, m: Matched, req: Request<Body>, client_ip: Ip
         ApiRoute::DeleteRecording => admin::soft_delete(st, m.clone(), req, false).await,
         ApiRoute::AuditLogs => admin::audit_logs(st, req).await,
         ApiRoute::AdminMeetings => admin::list_meetings(st, req).await,
+        _ => Err(ApiError::internal("rute Tahap 4 belum diimplementasikan")),
     };
     match result {
         Ok(resp) => (resp, true),

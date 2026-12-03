@@ -2,13 +2,13 @@
 
 use axum::body::Body;
 use chrono::{DateTime, Utc};
-use http::{header, HeaderValue, Request, Response, StatusCode};
+use http::{Request, Response, StatusCode};
 use kioku_common::pycompat::py_isoformat_utc;
-use kioku_common::pyjson::{loads_str, PyValue};
+use kioku_common::pyjson::PyValue;
 use sqlx::{Postgres, Row, Transaction};
 use uuid::Uuid;
 
-use super::common::{detail_only, dict, finish, json, json_body, opt_s, s, text};
+use super::common::{detail_only, dict, finish, json, json_body, jsonb, no_content, opt_s, s, text, ts};
 use crate::fastapi::auth::{bearer_user, now_secs, require_admin, require_superadmin, CurrentUser, Role, USER_COLUMNS};
 use crate::fastapi::validate::{field_enum, field_str, path_uuid, query_int, query_last, take};
 use crate::fastapi::ApiError;
@@ -29,10 +29,6 @@ async fn superadmin(st: &ApiState, headers: &http::HeaderMap) -> Result<CurrentU
     let u = bearer_user(&st.db, &st.cfg.jwt_secret, headers, now_secs()).await?;
     require_superadmin(&u)?;
     Ok(u)
-}
-
-fn ts(dt: Option<DateTime<Utc>>) -> PyValue {
-    dt.map(|d| s(py_isoformat_utc(d))).unwrap_or(PyValue::Null)
 }
 
 /// `UserAdminResponse`.
@@ -176,14 +172,6 @@ pub async fn reset_password(st: &ApiState, m: Matched, req: Request<Body>) -> Re
     detail_only(StatusCode::ACCEPTED, "Email reset password telah dikirim")
 }
 
-/// JSONB → nilai Python (lewat `json.loads`, sama dengan driver psycopg).
-fn jsonb(v: Option<String>) -> Result<PyValue, ApiError> {
-    match v {
-        None => Ok(PyValue::Null),
-        Some(t) => loads_str(&t).map_err(|_| ApiError::internal("jsonb tidak valid")),
-    }
-}
-
 pub async fn access_request(st: &ApiState, m: Matched, req: Request<Body>) -> Result<Response<Body>, ApiError> {
     let (parts, body) = json_body(req).await?;
     let actor = admin(st, &parts.headers).await?;
@@ -235,13 +223,6 @@ pub async fn access_request(st: &ApiState, m: Matched, req: Request<Body>) -> Re
     )
 }
 
-/// 204 FastAPI: body kosong, `content-type: application/json`, tanpa content-length.
-fn no_content() -> Response<Body> {
-    let mut resp = Response::new(Body::empty());
-    *resp.status_mut() = StatusCode::NO_CONTENT;
-    resp.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
-    resp
-}
 
 pub async fn soft_delete(st: &ApiState, m: Matched, req: Request<Body>, meeting: bool) -> Result<Response<Body>, ApiError> {
     let actor = admin(st, req.headers()).await?;

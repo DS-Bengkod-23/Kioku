@@ -22,6 +22,15 @@ pub const DEFAULTS: &[(&str, &str)] = &[
     ("MINIO_PUBLIC_ENDPOINT", ""),
     ("AVATAR_MAX_SIZE_MB", "5"),
     ("GATEWAY_DB_MAX_CONNECTIONS", "5"),
+    // Tahap 4 (meetings, checkin, action_items)
+    ("CHECKIN_RATE_LIMIT_PER_MINUTE", "30"),
+    ("CHECKIN_TOKEN_EXPIRE_HOURS", "24"),
+    ("GOOGLE_CALENDAR_SYNC_ENABLED", "true"),
+    ("GOOGLE_CLIENT_SECRET", ""),
+    ("GOOGLE_TOKEN_ENCRYPTION_KEY", ""),
+    ("GOOGLE_CALENDAR_API_BASE_URL", "https://www.googleapis.com/calendar/v3"),
+    ("GOOGLE_OAUTH_TOKEN_URL", "https://oauth2.googleapis.com/token"),
+    ("CALENDAR_API_TIMEOUT_SECONDS", "10"),
 ];
 
 const ENV: Env = Env { defaults: DEFAULTS };
@@ -58,6 +67,22 @@ pub struct ApiConfig {
     pub smtp: Option<SmtpConfig>,
     /// Ada kalau kelompok `profile` aktif (avatar).
     pub s3: Option<S3Config>,
+    pub checkin_rate_limit_per_minute: u32,
+    pub checkin_token_expire_hours: i64,
+    /// Ada kalau kelompok `meetings` aktif dan `GOOGLE_CALENDAR_SYNC_ENABLED`.
+    pub calendar: Option<CalendarConfig>,
+}
+
+/// Sync Google Calendar (dikerjakan engine pemegang kelompok `meetings`). Kunci Fernet kosong/salah
+/// tidak menolak start — sama seperti Python, sync per peserta gagal dan dicatat di log.
+#[derive(Clone, Debug)]
+pub struct CalendarConfig {
+    pub client_id: String,
+    pub client_secret: String,
+    pub encryption_key: String,
+    pub api_base_url: String,
+    pub token_url: String,
+    pub timeout_seconds: u64,
 }
 
 impl ApiConfig {
@@ -67,7 +92,7 @@ impl ApiConfig {
             return Ok(None);
         }
         let need = |name: &str| ENV.required(name).with_context(|| format!("dibutuhkan kelompok {groups:?}"));
-        let smtp = if groups.contains(&Group::Admin) {
+        let smtp = if groups.contains(&Group::Admin) || groups.contains(&Group::Meetings) {
             Some(SmtpConfig {
                 host: need("SMTP_HOST")?,
                 port: ENV.parse("SMTP_PORT").context("SMTP_PORT")?,
@@ -92,6 +117,18 @@ impl ApiConfig {
         } else {
             None
         };
+        let calendar = if groups.contains(&Group::Meetings) && ENV.parse_bool("GOOGLE_CALENDAR_SYNC_ENABLED")? {
+            Some(CalendarConfig {
+                client_id: ENV.required("GOOGLE_CLIENT_ID")?,
+                client_secret: ENV.required("GOOGLE_CLIENT_SECRET")?,
+                encryption_key: ENV.required("GOOGLE_TOKEN_ENCRYPTION_KEY")?,
+                api_base_url: ENV.required("GOOGLE_CALENDAR_API_BASE_URL")?,
+                token_url: ENV.required("GOOGLE_OAUTH_TOKEN_URL")?,
+                timeout_seconds: ENV.parse("CALENDAR_API_TIMEOUT_SECONDS")?,
+            })
+        } else {
+            None
+        };
         Ok(Some(ApiConfig {
             groups: groups.to_vec(),
             database_url: need("DATABASE_URL")?,
@@ -107,6 +144,9 @@ impl ApiConfig {
             avatar_max_size_mb: ENV.parse("AVATAR_MAX_SIZE_MB")?,
             smtp,
             s3,
+            checkin_rate_limit_per_minute: ENV.parse("CHECKIN_RATE_LIMIT_PER_MINUTE")?,
+            checkin_token_expire_hours: ENV.parse("CHECKIN_TOKEN_EXPIRE_HOURS")?,
+            calendar,
         }))
     }
 }
@@ -169,6 +209,9 @@ mod tests {
             assert_eq!(cfg.s3.unwrap().public_endpoint, "minio:9000");
             let err = ApiConfig::from_env(&[Group::Admin]).unwrap_err();
             assert!(format!("{err:#}").contains("SMTP_HOST"), "{err:#}");
+            let err = ApiConfig::from_env(&[Group::Meetings]).unwrap_err();
+            assert!(format!("{err:#}").contains("SMTP_HOST"), "undangan butuh SMTP: {err:#}");
+            assert!(ApiConfig::from_env(&[Group::Checkin, Group::ActionItems]).unwrap().unwrap().smtp.is_none());
         });
     }
 }

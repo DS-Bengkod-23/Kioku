@@ -13,6 +13,12 @@ pub enum Group {
     Profile,
     /// `/admin/*` (pengguna, peran, reset password, konten meeting, hapus, audit log)
     Admin,
+    /// CRUD meeting, daftar/cari, RSVP, selesai, absensi (+ email undangan & sync Google Calendar)
+    Meetings,
+    /// portal check-in tanpa login (halaman, konfirmasi hadir, ubah status action item)
+    Checkin,
+    /// action item (buat/ubah/hapus) dan `/me/action-items`
+    ActionItems,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -35,6 +41,23 @@ pub enum ApiRoute {
     DeleteRecording,
     AuditLogs,
     AdminMeetings,
+    MeetingCreate,
+    MeetingList,
+    MeetingSearch,
+    MeetingGet,
+    MeetingPatch,
+    MeetingDelete,
+    MeetingComplete,
+    Rsvp,
+    AttendanceLock,
+    AttendanceManual,
+    CheckinPage,
+    CheckinConfirm,
+    CheckinActionItem,
+    ActionItemCreate,
+    ActionItemPatch,
+    ActionItemDelete,
+    MyActionItems,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -65,6 +88,26 @@ const TABLE: &[(&str, &str, ApiRoute, Group)] = &[
     ("DELETE", "/api/v1/admin/recordings/*", ApiRoute::DeleteRecording, Group::Admin),
     ("GET", "/api/v1/admin/audit-logs", ApiRoute::AuditLogs, Group::Admin),
     ("GET", "/api/v1/admin/meetings", ApiRoute::AdminMeetings, Group::Admin),
+    // Router meeting FastAPI dipasang dengan prefix `/api/v1/meetings` dan path "/", jadi bentuk
+    // resminya ber-slash; `/api/v1/meetings` tanpa slash tetap diproxy (FastAPI menjawab 307).
+    ("POST", "/api/v1/meetings/", ApiRoute::MeetingCreate, Group::Meetings),
+    ("GET", "/api/v1/meetings/", ApiRoute::MeetingList, Group::Meetings),
+    // `/search` sebelum `/{meeting_id}`, sama dengan urutan deklarasi FastAPI.
+    ("GET", "/api/v1/meetings/search", ApiRoute::MeetingSearch, Group::Meetings),
+    ("GET", "/api/v1/meetings/*", ApiRoute::MeetingGet, Group::Meetings),
+    ("PATCH", "/api/v1/meetings/*", ApiRoute::MeetingPatch, Group::Meetings),
+    ("DELETE", "/api/v1/meetings/*", ApiRoute::MeetingDelete, Group::Meetings),
+    ("PATCH", "/api/v1/meetings/*/complete", ApiRoute::MeetingComplete, Group::Meetings),
+    ("PATCH", "/api/v1/meetings/*/rsvp", ApiRoute::Rsvp, Group::Meetings),
+    ("PATCH", "/api/v1/meetings/*/attendance/lock", ApiRoute::AttendanceLock, Group::Meetings),
+    ("PATCH", "/api/v1/meetings/*/participants/*/attendance", ApiRoute::AttendanceManual, Group::Meetings),
+    ("GET", "/api/v1/check-in/*", ApiRoute::CheckinPage, Group::Checkin),
+    ("POST", "/api/v1/check-in/*/confirm", ApiRoute::CheckinConfirm, Group::Checkin),
+    ("PATCH", "/api/v1/check-in/*/action-items/*", ApiRoute::CheckinActionItem, Group::Checkin),
+    ("POST", "/api/v1/meetings/*/action-items", ApiRoute::ActionItemCreate, Group::ActionItems),
+    ("PATCH", "/api/v1/action-items/*", ApiRoute::ActionItemPatch, Group::ActionItems),
+    ("DELETE", "/api/v1/action-items/*", ApiRoute::ActionItemDelete, Group::ActionItems),
+    ("GET", "/api/v1/me/action-items", ApiRoute::MyActionItems, Group::ActionItems),
 ];
 
 fn match_pattern(pattern: &str, path: &str) -> Option<Vec<String>> {
@@ -118,11 +161,23 @@ mod tests {
         assert_eq!(match_route(&Method::DELETE, "/api/v1/auth/google/calendar"), None);
         assert_eq!(match_path_any_method("/api/v1/admin/users/x/role"), Some(Group::Admin));
         assert_eq!(match_path_any_method("/api/v1/meetings"), None);
-        // semua 18 rute bisa dicapai
+        // Tahap 4: bentuk tanpa slash, PDF, rekaman, notulen tetap FastAPI
+        assert_eq!(match_route(&Method::GET, "/api/v1/meetings"), None);
+        assert_eq!(match_route(&Method::POST, "/api/v1/meetings"), None);
+        assert_eq!(match_route(&Method::GET, "/api/v1/meetings/x/notulen.pdf"), None);
+        assert_eq!(match_route(&Method::GET, "/api/v1/check-in/t/notulen.pdf"), None);
+        assert_eq!(match_route(&Method::POST, "/api/v1/meetings/x/recording"), None);
+        assert_eq!(match_route(&Method::PATCH, "/api/v1/meetings/x/summary"), None);
+        assert_eq!(match_route(&Method::GET, "/api/v1/meetings/search").unwrap().route, ApiRoute::MeetingSearch);
+        assert_eq!(match_route(&Method::PATCH, "/api/v1/meetings/search").unwrap().route, ApiRoute::MeetingPatch);
+        let m = match_route(&Method::PATCH, "/api/v1/meetings/m1/participants/p1/attendance").unwrap();
+        assert_eq!((m.group, m.params), (Group::Meetings, vec!["m1".to_string(), "p1".to_string()]));
+        assert_eq!(match_path_any_method("/api/v1/me/action-items"), Some(Group::ActionItems));
+        // semua rute bisa dicapai
         for (m, pattern, route, _) in TABLE {
             let path = pattern.replace('*', "id");
             assert_eq!(match_route(&Method::from_bytes(m.as_bytes()).unwrap(), &path).map(|x| x.route), Some(*route));
         }
-        assert_eq!(TABLE.len(), 18);
+        assert_eq!(TABLE.len(), 35);
     }
 }

@@ -1,7 +1,7 @@
 //! Potongan yang dipakai semua handler.
 
 use axum::body::Body;
-use http::{header, HeaderMap, Request, Response, StatusCode};
+use http::{header, HeaderMap, HeaderValue, Request, Response, StatusCode};
 use kioku_common::pyjson::{dumps, PyStr, PyValue};
 
 use crate::fastapi::body::{decode_json_body, BodyInput};
@@ -63,4 +63,50 @@ pub fn json(status: StatusCode, v: &PyValue) -> Result<Response<Body>, ApiError>
 
 pub fn detail_only(status: StatusCode, detail: &str) -> Result<Response<Body>, ApiError> {
     json(status, &dict(vec![("detail", s(detail))]))
+}
+
+/// 204 dari route FastAPI `status_code=204` yang mengembalikan `None`: body kosong,
+/// `content-type: application/json`, tanpa content-length.
+pub fn no_content() -> Response<Body> {
+    let mut resp = Response::new(Body::empty());
+    *resp.status_mut() = StatusCode::NO_CONTENT;
+    resp.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    resp
+}
+
+/// 204 dari `return Response(status_code=204)` eksplisit: tanpa content-type.
+pub fn bare_no_content() -> Response<Body> {
+    let mut resp = Response::new(Body::empty());
+    *resp.status_mut() = StatusCode::NO_CONTENT;
+    resp
+}
+
+/// JSONB yang dibaca sebagai `::text` → nilai Python (`json.loads`, sama dengan driver psycopg).
+pub fn jsonb(v: Option<String>) -> Result<PyValue, ApiError> {
+    match v {
+        None => Ok(PyValue::Null),
+        Some(t) => kioku_common::pyjson::loads_str(&t).map_err(|_| ApiError::internal("jsonb tidak valid")),
+    }
+}
+
+/// Datetime gaya serializer Pydantic (`…Z`), `null` bila kosong.
+pub fn ts(dt: Option<chrono::DateTime<chrono::Utc>>) -> PyValue {
+    dt.map(|d| s(kioku_common::pycompat::py_isoformat_utc(d))).unwrap_or(PyValue::Null)
+}
+
+pub fn int(n: i64) -> PyValue {
+    PyValue::Int(n.to_string())
+}
+
+pub fn uuid_s(id: uuid::Uuid) -> PyValue {
+    s(id.to_string())
+}
+
+pub fn opt_uuid(id: Option<uuid::Uuid>) -> PyValue {
+    id.map(uuid_s).unwrap_or(PyValue::Null)
+}
+
+/// `date.isoformat()`.
+pub fn opt_date(d: Option<chrono::NaiveDate>) -> PyValue {
+    d.map(|d| s(d.format("%Y-%m-%d").to_string())).unwrap_or(PyValue::Null)
 }
