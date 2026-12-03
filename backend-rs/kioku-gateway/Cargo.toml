@@ -6,6 +6,7 @@ description = "Gateway Kioku di port 8000: rute milik Rust dijawab sendiri, sisa
 
 [dependencies]
 anyhow = "1"
+http = "1"
 ipnet = "2"
 kioku-common = { path = "../kioku-common" }
 serde = { version = "1", features = ["derive"] }
