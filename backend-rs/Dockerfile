@@ -1,4 +1,5 @@
-# Worker Rust pemroses rekaman Kioku (rewrite Tahap 1).
+# Image Rust Kioku: worker pipeline rekaman (Tahap 1, target `runtime`) dan gateway
+# di port 8000 (Tahap 2, target `gateway`).
 # Stage dev: toolchain + libsndfile (FFI, versi sama dengan soundfile Python: 1.2.2) + ffprobe, untuk `cargo test`.
 FROM rust:1-trixie AS dev
 RUN apt-get update && apt-get install -y --no-install-recommends libsndfile1-dev ffmpeg \
@@ -13,7 +14,8 @@ COPY backend-rs/ /repo/backend-rs/
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/repo/backend-rs/target \
     find kioku-*/src -name '*.rs' -exec touch {} + \
-    && cargo build --release -p kioku-pipeline && cp target/release/kioku-pipeline /usr/local/bin/
+    && cargo build --release -p kioku-pipeline -p kioku-gateway \
+    && cp target/release/kioku-pipeline target/release/kioku-gateway /usr/local/bin/
 
 FROM debian:trixie-slim AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends libsndfile1 ffmpeg ca-certificates \
@@ -22,3 +24,9 @@ COPY --from=builder /usr/local/bin/kioku-pipeline /usr/local/bin/kioku-pipeline
 COPY ml/prompts/ /app/ml/prompts/
 ENV PROMPTS_DIR=/app/ml/prompts
 CMD ["kioku-pipeline"]
+
+# Gateway: hanya berbicara HTTP biasa ke FastAPI di jaringan internal, tanpa paket tambahan.
+FROM debian:trixie-slim AS gateway
+COPY --from=builder /usr/local/bin/kioku-gateway /usr/local/bin/kioku-gateway
+EXPOSE 8000
+CMD ["kioku-gateway"]

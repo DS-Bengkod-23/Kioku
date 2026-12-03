@@ -11,6 +11,22 @@ services:
     ports:
       - "3000:3000"
     depends_on:
+      - gateway
+
+  # Gateway Rust (rewrite Tahap 2): pintu masuk API di port 8000. Rute di
+  # GATEWAY_RUST_ROUTES dijawab sendiri, sisanya diteruskan ke backend-api.
+  gateway:
+    build:
+      context: .
+      dockerfile: backend-rs/Dockerfile
+      target: gateway
+    container_name: meetmate_gateway
+    restart: unless-stopped
+    ports:
+      - "${GATEWAY_PUBLISH:-8000}:8000"
+    env_file:
+      - .env
+    depends_on:
       - backend-api
 
   backend-api:
@@ -19,11 +35,16 @@ services:
       dockerfile: Dockerfile.api
     container_name: meetmate_backend_api
     restart: unless-stopped
+    # Hanya untuk debug dari laptop ini; browser & frontend lewat gateway di port 8000.
     ports:
-      - "8000:8000"
+      - "${API_PUBLISH:-127.0.0.1:8001}:8000"
     env_file:
       - .env
     environment:
+      # uvicorn memakai X-Forwarded-For/-Proto dari gateway sebagai IP & skema klien
+      # (rate limit per klien). Gateway selalu menimpa header itu, jadi klien tidak
+      # bisa memalsukannya — selama port API tidak dibuka ke jaringan (lihat API_PUBLISH).
+      - FORWARDED_ALLOW_IPS=*
       - DATABASE_URL=postgresql://meetmate:${POSTGRES_PASSWORD:-meetmate}@postgres:5432/meetmate
       - REDIS_URL=redis://:${REDIS_PASSWORD:-devredispass}@redis:6379
       - MINIO_ENDPOINT=minio:9000
