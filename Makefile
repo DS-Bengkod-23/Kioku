@@ -1,4 +1,4 @@
-.PHONY: init up down logs migrate restart build check pre-commit infra build-worker build-api build-frontend test parity rs-test
+.PHONY: init up down logs migrate restart build check pre-commit infra build-worker build-api build-frontend test parity rs-test parity-gateway
 
 # Setup awal — bikin .env dari .env.example kalau belum ada (tidak menimpa yang sudah ada)
 init:
@@ -64,6 +64,15 @@ parity:
 	docker compose --profile parity up -d --build parity-rust
 	PARITY_ENGINES=rust docker compose --profile parity run --rm parity-tests
 	docker compose --profile parity stop parity-rust
+	$(MAKE) parity-gateway
+
+# Test paritas gateway Rust (rewrite Tahap 2): request yang sama ke FastAPI langsung,
+# gateway mode proxy, dan gateway mode rute native; hasilnya harus identik.
+parity-gateway:
+	docker compose --profile parity run --rm --build parity-tests python /app/parity/ensure_db.py
+	docker compose --profile parity up -d --build parity-api parity-gw-proxy parity-gw-native
+	docker compose --profile parity run --rm parity-tests python -m pytest -p no:cacheprovider /app/parity/gateway
+	docker compose --profile parity stop parity-api parity-gw-proxy parity-gw-native
 
 # Test unit + integrasi crate Rust (backend-rs/) di image dev. Cache cargo disimpan
 # di volume Docker supaya build berikutnya cepat.

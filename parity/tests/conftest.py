@@ -15,10 +15,7 @@ import wave
 from datetime import datetime, timedelta, timezone
 
 import httpx
-import psycopg
 import pytest
-from alembic import command
-from alembic.config import Config
 from sqlalchemy import text
 
 from app.config import settings
@@ -28,32 +25,16 @@ from app.models.participant import MeetingParticipant, ParticipantRole
 from app.models.recording import ProcessingStatus, Recording
 from app.models.user import User
 from app.services.storage import get_minio_client
+from ensure_db import ensure_parity_db
 
 MOCK_URL = os.environ.get("PARITY_MOCK_URL", "http://mock-gemini:8090")
 ENGINES = [e.strip() for e in os.environ.get("PARITY_ENGINES", "python").split(",") if e.strip()]
 RUST_TIMEOUT_SECONDS = 90
 
 
-def _plain_url(url: str) -> str:
-    return url.replace("postgresql+psycopg://", "postgresql://")
-
-
 @pytest.fixture(scope="session", autouse=True)
 def _parity_database_ready():
-    assert settings.DATABASE_URL.rsplit("/", 1)[-1].endswith("_parity"), (
-        "Test paritas hanya boleh jalan di database *_parity, bukan database dev"
-    )
-    base, db_name = _plain_url(settings.DATABASE_URL).rsplit("/", 1)
-    with psycopg.connect(f"{base}/postgres", autocommit=True) as conn:
-        exists = conn.execute("SELECT 1 FROM pg_database WHERE datname = %s", (db_name,)).fetchone()
-        if not exists:
-            conn.execute(f'CREATE DATABASE "{db_name}"')
-    command.upgrade(Config("/app/backend/alembic.ini"), "head")
-
-    s3 = get_minio_client()
-    existing = {b["Name"] for b in s3.list_buckets().get("Buckets", [])}
-    if settings.MINIO_BUCKET not in existing:
-        s3.create_bucket(Bucket=settings.MINIO_BUCKET)
+    ensure_parity_db()
     yield
 
 
