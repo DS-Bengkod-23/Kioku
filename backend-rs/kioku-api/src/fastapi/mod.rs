@@ -11,6 +11,7 @@
 pub mod auth;
 pub mod body;
 pub mod error;
+pub mod multipart;
 pub mod validate;
 
 #[cfg(test)]

@@ -72,7 +72,8 @@ impl Storage {
             Err(e) => return Err(internal(e)),
         }
         let body = ByteStream::from_path(file).await.map_err(|e| ApiError::internal(e.to_string()))?;
-        self.client.put_object().bucket(&self.bucket).key(&key).body(body).send().await.map_err(internal)?;
+        // boto3 put_object tanpa ContentType mengirim "binary/octet-stream"; aws-sdk tidak mengirim apa pun.
+        self.client.put_object().bucket(&self.bucket).key(&key).content_type("binary/octet-stream").body(body).send().await.map_err(internal)?;
         Ok(key)
     }
 

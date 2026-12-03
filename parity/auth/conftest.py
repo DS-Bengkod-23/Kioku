@@ -10,6 +10,9 @@ import time
 
 import httpx
 import pytest
+
+pytest.register_assert_rewrite("helpers")
+
 from app.database import SessionLocal
 from ensure_db import ensure_parity_db
 from helpers import truncate_all

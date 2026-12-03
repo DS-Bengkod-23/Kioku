@@ -401,6 +401,85 @@ def reset_email_case() -> dict:
     }
 
 
+def _png_chunk(cid: bytes, data: bytes) -> bytes:
+    import struct
+    import zlib
+
+    return struct.pack(">I", len(data)) + cid + data + struct.pack(">I", zlib.crc32(cid + data) & 0xFFFFFFFF)
+
+
+def _handmade_png(width: int, height: int) -> bytes:
+    import struct
+    import zlib
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr) + _png_chunk(b"IDAT", zlib.compress(b"\x00" * 16))
+            + _png_chunk(b"IEND", b""))
+
+
+def pil_images() -> dict:
+    """Gambar contoh (dibuat Pillow, plus varian rusak) untuk meniru Image.open + .format + verify()
+    persis seperti upload_avatar. Dipakai test Rust (infra/image.rs) dan test paritas avatar."""
+    import io
+
+    from PIL import Image
+
+    def save(fmt, mode="RGB", size=(8, 8), **kw):
+        im = Image.new(mode, size, (200, 30, 60) if mode in ("RGB", "RGBA") else 120)
+        buf = io.BytesIO()
+        im.save(buf, fmt, **kw)
+        return buf.getvalue()
+
+    png = save("PNG")
+    jpg = save("JPEG")
+    webp = save("WEBP")
+    sos = jpg.index(b"\xff\xda")
+    sof = jpg.index(b"\xff\xc0")
+    idat = png.index(b"IDAT") - 4
+    iend = png.index(b"IEND") - 4
+    second = Image.new("RGB", (8, 8), (10, 200, 10))
+    mpo = io.BytesIO()
+    Image.new("RGB", (8, 8)).save(mpo, "MPO", save_all=True, append_images=[second])
+    anim = io.BytesIO()
+    Image.new("RGB", (8, 8)).save(anim, "WEBP", save_all=True, append_images=[second], duration=100)
+    jpg12 = bytearray(jpg)
+    jpg12[sof + 4] = 12  # presisi SOF 12-bit
+    jpg5 = bytearray(jpg)
+    jpg5[sof + 9] = 2  # jumlah komponen 2
+    bad_ihdr_crc = bytearray(png)
+    bad_ihdr_crc[8 + 8 + 13] ^= 0xFF
+    bad_idat_crc = bytearray(png)
+    bad_idat_crc[iend - 1] ^= 0xFF
+    images = {
+        "png_rgb": png, "png_rgba": save("PNG", "RGBA"), "png_palette": save("PNG", "P"), "png_gray": save("PNG", "L"),
+        "jpeg_baseline": jpg, "jpeg_progressive": save("JPEG", progressive=True), "jpeg_gray": save("JPEG", "L"),
+        "jpeg_cmyk": save("JPEG", "CMYK"), "jpeg_exif": save("JPEG", exif=b"Exif\x00\x00MM\x00*\x00\x00\x00\x08\x00\x00"),
+        "jpeg_mpo": mpo.getvalue(), "webp_lossy": webp, "webp_lossless": save("WEBP", lossless=True),
+        "webp_animated": anim.getvalue(), "gif": save("GIF"), "bmp": save("BMP"), "tiff": save("TIFF"),
+        "ico": save("ICO", size=(16, 16)), "ppm": save("PPM"),
+        "png_bad_ihdr_crc": bytes(bad_ihdr_crc), "png_bad_idat_crc": bytes(bad_idat_crc),
+        "png_truncated_in_idat": png[: idat + 12], "png_no_iend": png[:iend], "png_cut_in_iend": png[: iend + 6],
+        "png_only_header": png[:8], "png_no_idat": png[:idat] + _png_chunk(b"IEND", b""),
+        "png_bomb": _handmade_png(20000, 20000), "png_big_ok": _handmade_png(10000, 10000),
+        "jpeg_cut_before_sos": jpg[:sos], "jpeg_cut_after_sos": jpg[: sos + 20], "jpeg_only_soi": jpg[:3],
+        "jpeg_12bit": bytes(jpg12), "jpeg_2_layers": bytes(jpg5), "jpeg_junk_marker": jpg[:2] + b"\xff\x01" + jpg[2:],
+        "webp_truncated": webp[: len(webp) // 2], "webp_bad_riff_size": webp[:4] + b"\xff\xff\x00\x00" + webp[8:],
+        "webp_trailing": webp + b"extra", "random": bytes(range(256)) * 4, "empty": b"", "text": b"bukan gambar",
+        "riff_not_webp": b"RIFF\x10\x00\x00\x00WAVEfmt " + b"\x00" * 8,
+    }
+    out = {}
+    for name, data in images.items():
+        try:
+            im = Image.open(io.BytesIO(data))
+            fmt = im.format
+            im.verify()
+            result = fmt
+        except Exception as e:  # noqa: BLE001 — upload_avatar menangkap semua → 400 "tidak dapat dibaca"
+            result = {"unreadable": type(e).__name__}
+        out[name] = {"data": base64.b64encode(data).decode(), "result": result}
+    return out
+
+
 def limits_text() -> str:
     from limits import parse
 
@@ -578,6 +657,7 @@ if __name__ == "__main__":
                 "limits_text": limits_text(),
                 "google": google_cases(),
                 "reset_email": reset_email_case(),
+                "pil": pil_images(),
                 "fastapi_validation": fastapi_validation_cases(),
                 "settings_defaults": settings_defaults(),
             },

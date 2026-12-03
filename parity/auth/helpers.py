@@ -21,6 +21,7 @@ from app.services.auth import hash_password
 SEED_NS = uuid.UUID("2f4c8a52-7e1b-4f0e-9a51-6c1d7e8f9a00")
 SEED_TIME = datetime(2026, 11, 1, 8, 0, 0, 123456, tzinfo=timezone.utc)
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+UUID_IN_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 TS_RE = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{6})?Z$")
 BCRYPT_RE = re.compile(r"^\$2b\$12\$[./A-Za-z0-9]{53}$")
 # Header yang boleh beda: waktu, nama server, per-sambungan. content-length dicek terpisah
@@ -149,6 +150,9 @@ class Req:
     headers: dict = field(default_factory=dict)
     # nama user seed yang token-nya dipasang (Bearer), atau token mentah lewat headers
     as_user: str | None = None
+    # multipart lewat httpx: files={"file": (nama, bytes, content_type)}, data={field: nilai}
+    files: object = None
+    data: dict | None = None
 
 
 def send(client: httpx.Client, r: Req, ip: str) -> httpx.Response:
@@ -157,7 +161,34 @@ def send(client: httpx.Client, r: Req, ip: str) -> httpx.Response:
         headers["authorization"] = f"Bearer {access_token_for(sid(r.as_user))}"
     if r.json is not None:
         return client.request(r.method, r.path, json=r.json, headers=headers)
+    if r.files is not None or r.data is not None:
+        return client.request(r.method, r.path, files=r.files, data=r.data, headers=headers)
     return client.request(r.method, r.path, content=r.content, headers=headers)
+
+
+def clear_avatars() -> None:
+    from app.services import storage
+
+    storage.delete_prefix("avatars/")
+
+
+def put_object(key: str, data: bytes) -> None:
+    from app.services import storage
+
+    storage.put_bytes(key, data)
+
+
+def storage_snapshot(norm) -> list:
+    import hashlib
+
+    from app.services import storage
+
+    client = storage.get_minio_client()
+    out = []
+    for key, _size in storage.list_objects("avatars/"):
+        obj = client.get_object(Bucket=settings.MINIO_BUCKET, Key=key)
+        out.append([norm.value(key), obj.get("ContentType"), hashlib.sha256(obj["Body"].read()).hexdigest()])
+    return sorted(out)
 
 
 class Norm:
@@ -177,6 +208,8 @@ class Norm:
         if isinstance(v, str):
             if UUID_RE.match(v):
                 return self.uuid(v)
+            if UUID_IN_RE.search(v) and "/" in v:  # key/URL avatar berisi UUID
+                return UUID_IN_RE.sub(lambda m: self.uuid(m.group(0)), v)
             if TS_RE.match(v) and v != SEED_TIME.isoformat().replace("+00:00", "Z"):
                 return "<ts>"
             if v.count(".") == 2 and v.startswith("eyJ"):
@@ -256,13 +289,14 @@ def db_snapshot(db, norm: Norm, seeds: list[U]) -> dict:
 
 def run_on(client: httpx.Client, db, seeds: list[U], reqs: list[Req], extra_sql=(), setup=None) -> dict:
     truncate_all()
+    clear_avatars()
     seed(db, seeds, extra_sql)
     if setup:
         setup(db)
     norm = Norm(seeds)
     ip = next_ip()
     responses = [response_snapshot(send(client, r, ip), norm) for r in reqs]
-    return {"responses": responses, "db": db_snapshot(db, norm, seeds)}
+    return {"responses": responses, "db": db_snapshot(db, norm, seeds), "storage": storage_snapshot(norm)}
 
 
 def assert_parity(http, db, seeds: list[U], reqs: list[Req] | Req, extra_sql=(), setup=None) -> dict:

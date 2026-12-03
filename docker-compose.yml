@@ -274,7 +274,7 @@ services:
     environment:
       <<: *parity-api-env
       GATEWAY_UPSTREAM_URL: http://parity-api:8000
-      GATEWAY_RUST_ROUTES: health,config,auth
+      GATEWAY_RUST_ROUTES: health,config,auth,profile
       # Test auth memilih IP klien per request lewat X-Forwarded-For (kantong rate limit
       # terpisah per test). Test spoof Tahap 2 memakai parity-gw-proxy yang tidak percaya.
       GATEWAY_TRUSTED_PROXIES: 0.0.0.0/0,::/0
