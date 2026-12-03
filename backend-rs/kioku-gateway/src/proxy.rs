@@ -7,6 +7,8 @@
 
 use crate::client_ip::{resolve_client, ClientInfo};
 use crate::config::Config;
+use crate::cors::{cors_preflight, is_preflight};
+use crate::native::respond;
 use crate::routes::{decide, Decision};
 use axum::body::Body;
 use axum::extract::{ConnectInfo, State};
@@ -106,12 +108,10 @@ pub async fn forward(up: &Upstream, base: &str, req: Request<Body>, client: &Cli
 }
 
 async fn handle(State(state): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, req: Request<Body>) -> Response<Body> {
-    let has_acr = req.headers().contains_key("access-control-request-method");
-    match decide(req.method(), req.uri().path(), has_acr, &state.cfg.rust_routes) {
-        // Diisi di Task 6 (native.rs + cors.rs).
-        Decision::Native(_) | Decision::Preflight(_) => {
-            Response::builder().status(StatusCode::NOT_IMPLEMENTED).body(Body::empty()).unwrap()
-        }
+    let preflight = is_preflight(req.headers());
+    match decide(req.method(), req.uri().path(), preflight, &state.cfg.rust_routes) {
+        Decision::Native(route) => respond(route, &state.cfg, req.headers()),
+        Decision::Preflight(_) => cors_preflight(&state.cfg.cors_origins, req.headers()),
         Decision::Proxy => {
             let client = resolve_client(peer.ip(), req.headers(), &state.cfg.trusted_proxies);
             forward(&state.upstream, &state.cfg.upstream_url, req, &client).await

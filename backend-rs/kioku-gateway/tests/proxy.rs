@@ -257,3 +257,43 @@ async fn survives_upstream_closing_idle_connection() {
     tokio::time::sleep(Duration::from_millis(1500)).await;
     assert_eq!(c.get(format!("http://{gw}/b")).send().await.unwrap().status(), 200);
 }
+
+#[tokio::test]
+async fn native_routes_answered_by_gateway_when_enabled() {
+    use kioku_gateway::routes::RouteGroup;
+    let up = serve(echo_upstream()).await;
+    let mut cfg = test_config(up, Duration::from_secs(3));
+    cfg.rust_routes = vec![RouteGroup::Health, RouteGroup::Config];
+    let gw = spawn_gateway(cfg).await;
+    let c = client();
+
+    let resp = c.get(format!("http://{gw}/health")).header("origin", "http://allowed.test").send().await.unwrap();
+    assert_eq!(resp.status(), 200);
+    assert_eq!(header(resp.headers(), "content-type"), "application/json");
+    assert_eq!(header(resp.headers(), "access-control-allow-origin"), "http://allowed.test");
+    assert_eq!(resp.text().await.unwrap(), r#"{"status":"ok","env":"test"}"#);
+
+    let resp = c.get(format!("http://{gw}/api/v1/config")).send().await.unwrap();
+    assert_eq!(resp.status(), 200);
+    assert!(resp.headers().get("access-control-allow-origin").is_none());
+    assert!(resp.text().await.unwrap().starts_with(r#"{"max_upload_size_mb":200,"allowed_audio_formats":["mp3"]"#));
+
+    let pre = c
+        .request(reqwest::Method::OPTIONS, format!("http://{gw}/api/v1/config"))
+        .header("origin", "http://allowed.test")
+        .header("access-control-request-method", "GET")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(pre.status(), 200);
+    assert_eq!(pre.text().await.unwrap(), "OK");
+
+    // Tanpa Origin bukan preflight menurut Starlette → diteruskan ke FastAPI (upstream echo = 201).
+    let no_origin = c
+        .request(reqwest::Method::OPTIONS, format!("http://{gw}/api/v1/config"))
+        .header("access-control-request-method", "GET")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(no_origin.status(), 201);
+}

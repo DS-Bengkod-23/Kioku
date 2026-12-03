@@ -39,7 +39,9 @@ pub enum Decision {
 /// Path dicocokkan persis (tanpa query, tanpa normalisasi) dan hanya `GET` yang native.
 /// Sisanya (HEAD, POST, slash di akhir, ...) diteruskan supaya FastAPI tetap yang
 /// menjawab 405/307 — jangan ganti dengan `get()` axum, yang otomatis menjawab HEAD.
-pub fn decide(method: &http::Method, path: &str, has_acr_method: bool, enabled: &[RouteGroup]) -> Decision {
+/// `is_preflight` = request membawa `Origin` dan `Access-Control-Request-Method`
+/// (`cors::is_preflight`); tanpa `Origin`, Starlette meneruskannya ke rute → 405.
+pub fn decide(method: &http::Method, path: &str, is_preflight: bool, enabled: &[RouteGroup]) -> Decision {
     let (group, route) = match path {
         "/health" => (RouteGroup::Health, NativeRoute::Health),
         "/api/v1/config" => (RouteGroup::Config, NativeRoute::PublicConfig),
@@ -50,7 +52,7 @@ pub fn decide(method: &http::Method, path: &str, has_acr_method: bool, enabled: 
     }
     match *method {
         http::Method::GET => Decision::Native(route),
-        http::Method::OPTIONS if has_acr_method => Decision::Preflight(route),
+        http::Method::OPTIONS if is_preflight => Decision::Preflight(route),
         _ => Decision::Proxy,
     }
 }
