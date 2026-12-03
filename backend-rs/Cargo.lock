@@ -1828,6 +1828,7 @@ dependencies = [
  "chrono",
  "crc32fast",
  "futures-util",
+ "getrandom 0.2.17",
  "hmac 0.12.1",
  "http 1.6.0",
  "http-body-util",

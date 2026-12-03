@@ -33,6 +33,8 @@ TS_RE = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{6})?Z$")
 # Waktu yang dibuat "sekarang" (oleh seed relatif atau oleh engine) wajar beda antar-run; waktu yang
 # jauh dari sekarang (dari request/seed tetap) harus sama persis.
 FRESH = timedelta(days=3)
+# Jadwal seed default: tetap (bukan relatif), jauh dari sekarang supaya dibandingkan persis.
+FIXED_START = datetime(2027, 1, 4, 2, 0, tzinfo=timezone.utc)
 
 
 def now() -> datetime:
@@ -103,14 +105,14 @@ def add_meeting(db, key: str, organizer: U, members=(), *, outsiders=(), title="
                 duration=60, status="scheduled", locked=False, notulen=None, location="Ruang 1", deleted=False,
                 tokens=True):
     """Meeting + peserta (+ undangan bertoken tetap `tok-<meeting>-<peserta>` untuk peserta)."""
-    start = start or (now() + timedelta(days=30))
+    start = start or FIXED_START
     db.execute(text(
         "INSERT INTO meetings (id, organizer_id, title, scheduled_at, location, status, created_at, duration_minutes,"
         " attendance_locked, notulen_status, deleted_at) VALUES (:id, :org, :t, :at, :loc, CAST(:st AS meetingstatus),"
         " :ca, :dur, :lk, CAST(:ns AS notulenstatus), :del)"
     ), dict(id=sid(key), org=organizer.id, t=title, at=start, loc=location, st=status, ca=SEED_TIME, dur=duration,
             lk=locked, ns=notulen, **{"del": SEED_TIME if deleted else None}))
-    add_participant(db, key, "org", organizer.mail, organizer.id, role="organizer", token=False)
+    add_participant(db, key, "organizer", organizer.mail, organizer.id, role="organizer", token=False)
     for m in members:
         add_participant(db, key, m.key, m.mail, m.id, token=tokens)
     for mail in outsiders:
@@ -291,8 +293,25 @@ def check(http, db, users, reqs, setup=None) -> dict:
     reqs = reqs if isinstance(reqs, list) else [reqs]
     want = run_on(http["direct"], db, users, reqs, setup)
     got = run_on(http["native"], db, users, reqs, setup)
-    assert got == want
+    if got != want:
+        raise AssertionError("native ≠ FastAPI:\n" + "\n".join(diff(want, got)[:15]))
     return want
+
+
+def diff(a, b, path="") -> list[str]:
+    """Daftar perbedaan yang terbaca: `path: acuan != native`."""
+    if type(a) is not type(b):
+        return [f"{path}: {a!r:.300} != {b!r:.300}"]
+    if isinstance(a, dict):
+        out = []
+        for k in list(a) + [k for k in b if k not in a]:
+            out += diff(a.get(k, "<tidak ada>"), b.get(k, "<tidak ada>"), f"{path}.{k}")
+        return out
+    if isinstance(a, list):
+        if len(a) != len(b):
+            return [f"{path}: panjang {len(a)} != {len(b)}: {a!r:.400} != {b!r:.400}"]
+        return [d for i, (x, y) in enumerate(zip(a, b)) for d in diff(x, y, f"{path}[{i}]")]
+    return [] if a == b else [f"{path}: {a!r:.300} != {b!r:.300}"]
 
 
 __all__ = ["U", "Req", "sid", "check", "run_on", "add_meeting", "add_participant", "add_attendance", "add_item",

@@ -2,8 +2,10 @@
 
 mod admin;
 mod auth;
+mod calendar_hooks;
 pub mod common;
 pub mod meeting_view;
+mod meetings;
 mod profile;
 
 use std::net::IpAddr;
@@ -37,6 +39,16 @@ pub async fn handle(st: &ApiState, m: Matched, req: Request<Body>, client_ip: Ip
         ApiRoute::DeleteRecording => admin::soft_delete(st, m.clone(), req, false).await,
         ApiRoute::AuditLogs => admin::audit_logs(st, req).await,
         ApiRoute::AdminMeetings => admin::list_meetings(st, req).await,
+        ApiRoute::MeetingCreate => meetings::create(st, req).await,
+        ApiRoute::MeetingList => meetings::list(st, req).await,
+        ApiRoute::MeetingSearch => meetings::search(st, req).await,
+        ApiRoute::MeetingGet => meetings::get(st, m.clone(), req).await,
+        ApiRoute::MeetingPatch => meetings::update(st, m.clone(), req).await,
+        ApiRoute::MeetingDelete => meetings::delete(st, m.clone(), req).await,
+        ApiRoute::MeetingComplete => meetings::complete(st, m.clone(), req).await,
+        ApiRoute::Rsvp => meetings::rsvp(st, m.clone(), req).await,
+        ApiRoute::AttendanceLock => meetings::lock(st, m.clone(), req).await,
+        ApiRoute::AttendanceManual => meetings::attendance(st, m.clone(), req).await,
         _ => Err(ApiError::internal("rute Tahap 4 belum diimplementasikan")),
     };
     match result {
