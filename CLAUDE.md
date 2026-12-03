@@ -138,7 +138,8 @@ GEMINI_MODEL=gemini-3.1-flash-lite
 | Service | Port | Purpose |
 |---|---|---|
 | Frontend (Next.js) | 3000 | UI |
-| Backend (FastAPI) | 8000 | REST API + docs at /docs |
+| Gateway (Rust) | 8000 | Public API entry: answers routes in `GATEWAY_RUST_ROUTES`, forwards the rest to FastAPI (docs at /docs still work) |
+| Backend (FastAPI) | 127.0.0.1:8001 | REST API behind the gateway; host port only for local debugging |
 | Celery Worker | — | Async ML processing |
 | PostgreSQL | 5432 | Primary DB |
 | Redis | 6379 | Celery broker + result backend |
@@ -190,7 +191,19 @@ The backend is being rewritten to Rust in stages; stage 1 moves recording proces
 - **Deliberate differences from Python:** Gemini HTTP 429 is retried (Python: permanent); retry delays follow `PIPELINE_RETRY_BACKOFF_*` (Python's manual `self.retry()` ignores them and waits 180 s); a lost job can no longer leave a recording stuck.
 - **Rules:** Alembic still owns the schema. Prompts live only in `ml/prompts/` (both engines read them). Rust config defaults must equal `config.py` (`config.rs` test checks the oracle). `ml/` Python stays for `ml/evaluation` and the `python` engine.
 - **Lease fencing:** every lease/outcome write in `db.rs` is filtered by `pipeline_attempts = <this attempt>`, so an attempt whose lease expired cannot overwrite a newer claim. `process_recording_task` locks the row (`FOR UPDATE`) and skips recordings with `pipeline_attempts > 0` (already claimed by Rust).
-- **Tests:** `cargo test` runs in the dev image: `docker build --target dev -t kioku-rs-dev -f backend-rs/Dockerfile .`, then run cargo in it with the repo mounted. The lease tests in `db.rs` need Postgres and are `#[ignore]`: run with `-- --include-ignored`, the container on the compose network, and `TEST_DATABASE_URL` pointing to `meetmate_parity` (they refuse any other database). `ml/tests` runs in the `celery-worker` image.
+- **Tests:** `cargo test` runs in the dev image: `docker build --target dev -t kioku-rs-dev -f backend-rs/Dockerfile .`, then run cargo in it with the repo mounted. The lease tests in `db.rs` need Postgres and are `#[ignore]`: run with `-- --include-ignored`, the container on the compose network, and `TEST_DATABASE_URL` pointing to `meetmate_parity` (they refuse any other database). `ml/tests` runs in the `celery-worker` image. Shortcut for the whole workspace (without the ignored lease tests): `make rs-test`.
+- **Shared crate:** `backend-rs/kioku-common` holds the Python-exact helpers (`pycompat`), the pydantic-style settings reader (`env::Env`) and the oracle default check; every Rust crate uses it.
+
+### Rust Gateway (rewrite Tahap 2)
+
+`backend-rs/kioku-gateway` (service `gateway`) owns host port 8000; FastAPI (`backend-api`) is only on the Docker network plus `127.0.0.1:8001`. This is the "strangler" for stages 3–7: a group of routes moves to Rust by adding its name to the switch, everything else keeps going to FastAPI unchanged. The frontend does not know the gateway exists.
+- **Switch:** `GATEWAY_RUST_ROUTES` in `.env` (comma list, default empty = pure proxy). Groups today: `health` (`GET /health`), `config` (`GET /api/v1/config`). Apply/roll back with `docker compose up -d gateway` (no rebuild). An unknown name makes the gateway refuse to start.
+- **Routing rule:** `routes::decide` matches the exact path and only `GET` (plus a CORS preflight = `OPTIONS` with `Origin` **and** `Access-Control-Request-Method`, as in Starlette). HEAD, other methods and trailing slashes are proxied so FastAPI's 405/307 stay identical — do not switch to axum's `get()`, which answers HEAD by itself. A new group = a `RouteGroup` variant + paths in `decide` + parity cases.
+- **Proxy:** hyper client (not reqwest: no path normalization, no redirect following), bodies streamed both ways (200 MB upload peaks ~22 MB RSS), original `Host` kept, hop-by-hop headers stripped. FastAPI unreachable/booting → `502 {"detail": "Server sedang tidak bisa dihubungi. ..."}`. `GATEWAY_UPSTREAM_POOL_IDLE_SECONDS` must stay below uvicorn's 5 s keep-alive.
+- **Client IP:** slowapi rate limits use `request.client.host`, so backend-api runs with `FORWARDED_ALLOW_IPS=*` and the gateway **overwrites** `X-Forwarded-For`/`-Proto` with the client it resolved (`client_ip::resolve_client`). Headers sent by a client are ignored unless its IP is in `GATEWAY_TRUSTED_PROXIES` (e.g. Caddy on the VPS). Never publish backend-api's port beyond localhost: with `*` anyone reaching it directly can spoof their IP.
+- **Native responses** must be byte-identical to FastAPI (compact JSON, same key order) and carry Starlette-compatible CORS (`cors.rs`, reference: Starlette 0.46 `CORSMiddleware` with `main.py`'s settings). Deliberate differences: no `server: uvicorn` header; 502 instead of connection refused.
+- **Bypass entirely (emergency):** `API_PUBLISH=8000` and `GATEWAY_PUBLISH=127.0.0.1:8002` in `.env`, then `docker compose up -d backend-api gateway`. X-Forwarded-For is spoofable in that mode.
+- **Parity:** `make parity-gateway` (also part of `make parity`) sends identical requests to `parity-api` (FastAPI), `parity-gw-proxy` (empty switch) and `parity-gw-native` (`health,config`) and requires identical status/headers/body; settings shared through the `x-parity-api-env` anchor. If a native case differs, FastAPI is the reference — fix Rust. Run make from Git Bash with `MSYS_NO_PATHCONV=1`.
 
 ### Backend Structure (`backend/app/`)
 
