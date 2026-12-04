@@ -24,7 +24,6 @@ use errors::{is_permanent, PipelineError};
 use pipeline::{Ctx, Prompts};
 use sqlx::postgres::PgPoolOptions;
 use std::sync::Arc;
-use std::time::Duration;
 use guards::Heartbeat;
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
@@ -140,13 +139,6 @@ async fn main() -> Result<()> {
     Ok(())
 }
 
-/// Perpanjang kunci tiap sepertiga masa berlakunya: dua heartbeat boleh gagal (jaringan
-/// putus sesaat) sebelum kunci habis. Rasio tetap, bukan setting: yang diatur di `.env`
-/// adalah lama kuncinya (`PIPELINE_LEASE_SECONDS`).
-fn heartbeat_every(lease_seconds: i64) -> Duration {
-    Duration::from_secs((lease_seconds / 3).max(1) as u64)
-}
-
 async fn handle(ctx: &Ctx, job: db::Job, stop: &CancellationToken) {
     let id = job.recording_id;
     tracing::info!(recording = %id, attempt = job.attempt, "mulai memproses rekaman");
@@ -157,7 +149,8 @@ async fn handle(ctx: &Ctx, job: db::Job, stop: &CancellationToken) {
         let pool = ctx.pool.clone();
         let lease = ctx.cfg.lease_seconds;
         let (job, lost) = (job.clone(), lost.clone());
-        Heartbeat::spawn(heartbeat_every(lease), move || {
+        // Jeda dari PIPELINE_HEARTBEAT_SECONDS (dicek < lease saat start).
+        Heartbeat::spawn(ctx.cfg.heartbeat, move || {
             let (pool, job, lost) = (pool.clone(), job.clone(), lost.clone());
             async move {
                 match db::extend_lease(&pool, &job, lease).await {

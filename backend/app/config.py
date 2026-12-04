@@ -127,6 +127,10 @@ class Settings(BaseSettings):
     PIPELINE_MAX_CONCURRENT: int = 3
     PIPELINE_LEASE_SECONDS: int = 300
     PIPELINE_POLL_INTERVAL_SECONDS: int = 5
+    # Seberapa sering worker Rust memperpanjang kunci rekaman yang sedang diproses. Harus
+    # lebih kecil dari PIPELINE_LEASE_SECONDS (default sepertiganya: dua perpanjangan boleh
+    # gagal sebelum kunci habis); worker menolak start kalau tidak.
+    PIPELINE_HEARTBEAT_SECONDS: int = 100
     # Jumlah proses anak Celery worker (prefork). Tanpa batas ini Celery membuat
     # satu proses per CPU, masing-masing ±60–140 MB.
     CELERY_WORKER_CONCURRENCY: int = 2
@@ -166,6 +170,8 @@ class Settings(BaseSettings):
     # Engine yang mengirim pengingat: "python" (Celery beat) atau "rust" (pipeline-worker).
     # Hanya satu yang aktif; yang lain diam.
     REMINDER_ENGINE: Literal["python", "rust"] = "python"
+    # Ukuran pool koneksi Postgres untuk pengingat di worker Rust (sekali sehari, kecil saja).
+    REMINDER_DB_MAX_CONNECTIONS: int = 2
 
     # Polling status rekaman di frontend (dikirim lewat GET /config)
     RECORDING_POLL_INTERVAL_SECONDS: int = 3

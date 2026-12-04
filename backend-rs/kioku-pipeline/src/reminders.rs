@@ -25,6 +25,7 @@ pub struct ReminderConfig {
     pub hour_utc: u32,
     pub smtp: SmtpConfig,
     pub app_base_url: String,
+    pub db_max_connections: u32,
 }
 
 /// `None` bila `REMINDER_ENGINE=python` (Celery beat yang mengirim).
@@ -50,6 +51,7 @@ pub fn config_from_env() -> Result<Option<ReminderConfig>> {
             use_tls: ENV.parse_bool("SMTP_USE_TLS")?,
         },
         app_base_url: ENV.required("APP_BASE_URL")?,
+        db_max_connections: ENV.parse("REMINDER_DB_MAX_CONNECTIONS")?,
     }))
 }
 
@@ -136,7 +138,7 @@ async fn remind_one(pool: &PgPool, smtp: &Smtp, base: &str, id: Uuid, tomorrow: 
 /// Loop harian sampai `stop`.
 pub async fn run_loop(cfg: ReminderConfig, stop: CancellationToken) -> Result<()> {
     let smtp = Smtp::new(cfg.smtp.clone(), "REMINDER_ENGINE=rust (email pengingat action item)")?;
-    let pool = sqlx::postgres::PgPoolOptions::new().max_connections(2).connect_lazy(&cfg.database_url)?;
+    let pool = sqlx::postgres::PgPoolOptions::new().max_connections(cfg.db_max_connections).connect_lazy(&cfg.database_url)?;
     tracing::info!(jam_utc = cfg.hour_utc, "pengingat action item aktif di worker Rust");
     loop {
         let next = next_run_after(Utc::now(), cfg.hour_utc);

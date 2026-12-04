@@ -232,6 +232,7 @@ services:
       - PIPELINE_RETRY_BACKOFF_MAX_SECONDS=2
       - PIPELINE_POLL_INTERVAL_SECONDS=1
       - PIPELINE_LEASE_SECONDS=30
+      - PIPELINE_HEARTBEAT_SECONDS=10
     depends_on:
       - mock-gemini
       - postgres

@@ -28,6 +28,8 @@ pub const DEFAULTS: &[(&str, &str)] = &[
     ("PIPELINE_MAX_CONCURRENT", "3"),
     ("PIPELINE_LEASE_SECONDS", "300"),
     ("PIPELINE_POLL_INTERVAL_SECONDS", "5"),
+    ("PIPELINE_HEARTBEAT_SECONDS", "100"),
+    ("REMINDER_DB_MAX_CONNECTIONS", "2"),
     // Pengingat action item (Tahap 4, lihat reminders.rs)
     ("REMINDER_ENGINE", "python"),
     ("ACTION_ITEM_REMINDER_HOUR_UTC", "8"),
@@ -62,6 +64,8 @@ pub struct Config {
     pub max_concurrent: usize,
     pub lease_seconds: i64,
     pub poll_interval: Duration,
+    /// Jeda perpanjangan kunci (`PIPELINE_HEARTBEAT_SECONDS`), selalu < lease.
+    pub heartbeat: Duration,
     /// Lokasi `ml/prompts` di image (tata letak image, bukan setting `.env`).
     pub prompts_dir: String,
 }
@@ -81,6 +85,14 @@ impl Config {
         let engine = ENV.required("PIPELINE_ENGINE")?;
         if engine != "python" && engine != "rust" {
             return Err(anyhow!("PIPELINE_ENGINE={engine:?} harus 'python' atau 'rust'"));
+        }
+        let lease_seconds: i64 = ENV.parse("PIPELINE_LEASE_SECONDS")?;
+        let heartbeat = positive_secs("PIPELINE_HEARTBEAT_SECONDS")?;
+        if heartbeat.as_secs() as i64 >= lease_seconds {
+            return Err(anyhow!(
+                "PIPELINE_HEARTBEAT_SECONDS={} harus lebih kecil dari PIPELINE_LEASE_SECONDS={lease_seconds}, kalau tidak kunci rekaman habis sebelum sempat diperpanjang",
+                heartbeat.as_secs()
+            ));
         }
         Ok(Self {
             database_url: ENV.required("DATABASE_URL")?,
@@ -103,7 +115,8 @@ impl Config {
             time_limit: Duration::from_secs(ENV.parse("PIPELINE_SOFT_TIME_LIMIT_SECONDS")?),
             engine,
             max_concurrent: ENV.parse::<usize>("PIPELINE_MAX_CONCURRENT")?.max(1),
-            lease_seconds: ENV.parse("PIPELINE_LEASE_SECONDS")?,
+            lease_seconds,
+            heartbeat,
             poll_interval: Duration::from_secs(ENV.parse("PIPELINE_POLL_INTERVAL_SECONDS")?),
             prompts_dir: std::env::var("PROMPTS_DIR").context("PROMPTS_DIR belum diset (lihat Dockerfile)")?,
         })
@@ -150,6 +163,7 @@ mod tests {
             engine: "rust".into(),
             max_concurrent: 3,
             lease_seconds: 300,
+            heartbeat: Duration::from_secs(100),
             poll_interval: Duration::ZERO,
             prompts_dir: String::new(),
         }

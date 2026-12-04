@@ -1,6 +1,11 @@
 """
 Evaluasi kualitas pipeline ML Kioku.
 Metrics: WER (Word Error Rate) + Action Item F1.
+
+Setup: skrip ini hanya membaca `.env` di root (tanpa default; `ml/` tidak boleh punya default).
+Worker Celery mendapat default dari backend/app/config.py, skrip ini tidak. Kalau `.env` kamu dibuat
+sebelum rewrite Rust, salin baris berikut dari `.env.example` dulu (kalau belum ada):
+GEMINI_BASE_URL, GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS, GEMINI_FILE_POLL_INTERVAL_SECONDS.
 """
 
 import sys
