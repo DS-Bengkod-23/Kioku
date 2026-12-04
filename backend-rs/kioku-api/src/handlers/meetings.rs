@@ -440,7 +440,7 @@ pub async fn update(st: &ApiState, m: Matched, req: Request<Body>) -> Result<Res
         invite(st, &mut tx, id, &guests, &title, at_local, location.as_deref().unwrap_or("")).await?;
     }
     tx.commit().await?;
-    super::calendar_hooks::after_delete(st, removed_events);
+    super::calendar_hooks::after_delete(st, id, removed_events);
     super::calendar_hooks::after_upsert(st, id);
     let fresh = load_meeting(&st.db, id).await?.ok_or_else(|| not_found("Meeting not found"))?;
     detail(st, fresh, u.id, StatusCode::OK).await
@@ -467,7 +467,7 @@ pub async fn delete(st: &ApiState, m: Matched, req: Request<Body>) -> Result<Res
     let events = super::calendar_hooks::snapshot_events(&mut tx, &all, st).await?;
     sqlx::query("DELETE FROM meetings WHERE id = $1").bind(id).execute(&mut *tx).await?;
     tx.commit().await?;
-    super::calendar_hooks::after_delete(st, events);
+    super::calendar_hooks::after_delete(st, id, events);
     Ok(no_content())
 }
 

@@ -67,3 +67,31 @@ CASES = {
 def test_calendar(http, db, name):
     reqs, setup, scenario = CASES[name]
     check(http, db, USERS, reqs, setup, calendar=scenario)
+
+
+def test_rapid_updates_do_not_duplicate_events(http, db):
+    """Dua PATCH bersamaan (Rust saja): sync per meeting harus bergiliran → satu event per peserta."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    import httpx
+
+    from auth_helpers import access_token_for, seed
+    from mhelpers import gcal, settle_rust_sync, truncate_all
+
+    truncate_all()
+    seed(db, USERS)
+    creds(db, budi_expired=False)
+    add_meeting(db, "m1", ORG, [BUDI, SARI])
+    db.commit()
+    gcal("/_gcal/reset", method="POST", json={})
+    h = {"authorization": f"Bearer {access_token_for(ORG.id)}"}
+    url = f"{str(http['native'].base_url).rstrip('/')}{M}/{sid('m1')}"
+    with ThreadPoolExecutor(2) as pool:
+        codes = list(pool.map(lambda body: httpx.patch(url, json=body, headers=h, timeout=30).status_code,
+                              [{"title": "Satu"}, {"location": "Dua"}]))
+    assert codes == [200, 200]
+    settle_rust_sync()
+    posts = [c for c in gcal("/_gcal/requests").json() if c["method"] == "POST"]
+    rows = db.execute(text("SELECT count(*) FROM calendar_sync_events")).scalar()
+    db.rollback()
+    assert (len(posts), rows) == (2, 2), "satu event per peserta terhubung (org & budi), tanpa duplikat"

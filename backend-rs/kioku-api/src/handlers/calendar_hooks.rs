@@ -42,11 +42,11 @@ pub fn after_upsert(st: &ApiState, meeting_id: Uuid) {
 }
 
 /// Hapus event yang di-snapshot sebelum peserta/meeting dihapus.
-pub fn after_delete(st: &ApiState, events: Vec<EventRef>) {
+pub fn after_delete(st: &ApiState, meeting_id: Uuid, events: Vec<EventRef>) {
     if events.is_empty() {
         return;
     }
     if let Some(cal) = st.calendar.clone() {
-        tokio::spawn(async move { cal.delete_events(events).await });
+        tokio::spawn(async move { cal.delete_events(meeting_id, events).await });
     }
 }

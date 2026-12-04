@@ -19,6 +19,9 @@ pub struct CalendarSync {
     cfg: CalendarConfig,
     http: reqwest::Client,
     db: PgPool,
+    /// Satu kunci per meeting: sync/hapus untuk meeting yang sama berjalan bergiliran. Tanpa ini dua
+    /// PATCH beruntun sama-sama tidak melihat event lalu sama-sama POST → event dobel di Google.
+    locks: std::sync::Mutex<std::collections::HashMap<Uuid, std::sync::Arc<tokio::sync::Mutex<()>>>>,
 }
 
 struct Cred {
@@ -31,7 +34,20 @@ struct Cred {
 impl CalendarSync {
     pub fn new(cfg: CalendarConfig, db: PgPool) -> anyhow::Result<Self> {
         let http = reqwest::Client::builder().timeout(std::time::Duration::from_secs(cfg.timeout_seconds)).build()?;
-        Ok(CalendarSync { cfg, http, db })
+        Ok(CalendarSync { cfg, http, db, locks: Default::default() })
+    }
+
+    /// Jalankan `f` sambil memegang kunci meeting itu; entri peta dibuang bila tidak ada yang menunggu.
+    async fn serialized<F: std::future::Future<Output = ()>>(&self, meeting_id: Uuid, f: F) {
+        let lock = self.locks.lock().unwrap_or_else(|e| e.into_inner()).entry(meeting_id).or_default().clone();
+        {
+            let _guard = lock.lock().await;
+            f.await;
+        }
+        let mut map = self.locks.lock().unwrap_or_else(|e| e.into_inner());
+        if std::sync::Arc::strong_count(&lock) == 2 {
+            map.remove(&meeting_id);
+        }
     }
 
     fn fernet(&self) -> anyhow::Result<fernet::Fernet> {
@@ -140,9 +156,12 @@ impl CalendarSync {
 
     /// `sync_meeting_calendar_task(meeting_id)`.
     pub async fn sync_meeting(&self, meeting_id: Uuid) {
-        if let Err(e) = self.sync_meeting_inner(meeting_id).await {
-            tracing::error!("sync Calendar meeting {meeting_id} gagal: {e:#}");
-        }
+        self.serialized(meeting_id, async {
+            if let Err(e) = self.sync_meeting_inner(meeting_id).await {
+                tracing::error!("sync Calendar meeting {meeting_id} gagal: {e:#}");
+            }
+        })
+        .await
     }
 
     async fn sync_meeting_inner(&self, meeting_id: Uuid) -> anyhow::Result<()> {
@@ -197,18 +216,28 @@ impl CalendarSync {
         let resp = self.send_json(reqwest::Method::POST, self.events_url(), &token, body).await?.error_for_status()?;
         let v: serde_json::Value = serde_json::from_slice(&resp.bytes().await?)?;
         let event_id = v.get("id").and_then(|i| i.as_str()).ok_or_else(|| anyhow::anyhow!("respons event tanpa id"))?;
-        sqlx::query("INSERT INTO calendar_sync_events (id, meeting_participant_id, google_event_id, created_at) VALUES ($1, $2, $3, $4)")
+        let saved = sqlx::query("INSERT INTO calendar_sync_events (id, meeting_participant_id, google_event_id, created_at) VALUES ($1, $2, $3, $4)")
             .bind(Uuid::new_v4())
             .bind(participant_id)
             .bind(event_id)
             .bind(Utc::now())
             .execute(&self.db)
-            .await?;
+            .await;
+        if let Err(e) = saved {
+            // Event sudah dibuat di Google tapi tidak bisa dicatat (mis. peserta/meeting baru saja dihapus):
+            // hapus lagi supaya tidak tertinggal tanpa jejak di kalender peserta.
+            let _ = self.http.delete(format!("{}/{event_id}", self.events_url())).bearer_auth(&token).send().await;
+            return Err(e.into());
+        }
         Ok(())
     }
 
-    /// `delete_meeting_calendar_events_task(events)`.
-    pub async fn delete_events(&self, events: Vec<(Uuid, String)>) {
+    /// `delete_meeting_calendar_events_task(events)`, bergiliran dengan sync meeting yang sama.
+    pub async fn delete_events(&self, meeting_id: Uuid, events: Vec<(Uuid, String)>) {
+        self.serialized(meeting_id, self.delete_events_inner(events)).await
+    }
+
+    async fn delete_events_inner(&self, events: Vec<(Uuid, String)>) {
         for (uid, event_id) in events {
             let result = async {
                 let Some(cred) = self.connected_cred(uid).await? else { return Ok(()) };
