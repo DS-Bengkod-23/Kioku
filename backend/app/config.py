@@ -69,6 +69,8 @@ class Settings(BaseSettings):
     # Sertifikat publik Google untuk memverifikasi ID token SSO. Hanya diubah untuk test
     # (server tiruan di parity/mock_gemini), supaya Python dan Rust diuji dengan kunci yang sama.
     GOOGLE_ID_TOKEN_CERTS_URL: str = "https://www.googleapis.com/oauth2/v1/certs"
+    # Batas waktu (detik) mengambil sertifikat Google di atas (default google-auth: 120).
+    GOOGLE_CERTS_TIMEOUT_SECONDS: int = Field(default=120, ge=1)
 
     # Google Calendar sync
     GOOGLE_CLIENT_SECRET: str = ""
@@ -96,6 +98,9 @@ class Settings(BaseSettings):
     GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS: int = 120
     # Minimal 1: dengan 0 loop tunggu tidak pernah maju ke batas waktu di atas.
     GEMINI_FILE_POLL_INTERVAL_SECONDS: int = Field(default=2, ge=1)
+    # Khusus worker Rust: berapa kali upload audio ke Gemini dicoba kalau jawabannya tidak membawa
+    # header status upload (meniru SDK google-genai Python, yang memakai 3 tetap).
+    GEMINI_UPLOAD_STATUS_RETRIES: int = Field(default=3, ge=1)
 
     # OpenAI (dipakai untuk transcribe, summary, dan action item extraction kalau LLM_PROVIDER=openai)
     OPENAI_API_KEY: str = ""
@@ -129,6 +134,9 @@ class Settings(BaseSettings):
     PIPELINE_MAX_CONCURRENT: int = 3
     PIPELINE_LEASE_SECONDS: int = 300
     PIPELINE_POLL_INTERVAL_SECONDS: int = 5
+    # Khusus worker Rust: ukuran pool koneksi Postgres untuk pemrosesan rekaman. Minimal
+    # PIPELINE_MAX_CONCURRENT + 2 (satu per rekaman, plus pengambil antrean dan heartbeat).
+    PIPELINE_DB_MAX_CONNECTIONS: int = 5
     # Seberapa sering worker Rust memperpanjang kunci rekaman yang sedang diproses. Harus
     # lebih kecil dari PIPELINE_LEASE_SECONDS (default sepertiganya: dua perpanjangan boleh
     # gagal sebelum kunci habis); worker menolak start kalau tidak.

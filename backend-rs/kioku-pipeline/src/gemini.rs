@@ -15,12 +15,11 @@ use std::time::Duration;
 use tokio::io::AsyncReadExt;
 
 const API_VERSION: &str = "v1";
-// Salinan konstanta internal SDK google-genai (`_api_client.py`: CHUNK_SIZE,
-// MAX_RETRY_COUNT, INITIAL_RETRY_DELAY=1 × DELAY_MULTIPLIER=2^n) yang dipakai engine
-// Python saat upload. Sengaja BUKAN setting `.env`: nilainya harus sama dengan SDK supaya
-// kedua engine berperilaku sama (test paritas). Ubah hanya bersama versi SDK.
+// Ukuran potongan upload = konstanta internal SDK google-genai (`_api_client.py`: CHUNK_SIZE),
+// bagian protokol upload, bukan setelan. Jumlah percobaan saat header status upload tidak ada
+// (SDK: MAX_RETRY_COUNT=3, jeda 1 × 2^n dtk) datang dari `GEMINI_UPLOAD_STATUS_RETRIES`, default 3
+// = SDK, supaya kedua engine tetap berperilaku sama (test paritas).
 const CHUNK_SIZE: usize = 8 * 1024 * 1024;
-const UPLOAD_STATUS_RETRIES: u32 = 3;
 
 #[derive(Clone)]
 pub struct Gemini {
@@ -28,6 +27,7 @@ pub struct Gemini {
     base: String,
     api_key: String,
     model: String,
+    upload_status_retries: u32,
 }
 
 #[derive(Debug, Clone)]
@@ -75,7 +75,7 @@ fn py_enum(type_name: &str, v: Option<&Value>) -> String {
 }
 
 impl Gemini {
-    pub fn new(base_url: &str, api_key: &str, model: &str) -> Self {
+    pub fn new(base_url: &str, api_key: &str, model: &str, upload_status_retries: u32) -> Self {
         let base = if base_url.ends_with('/') { base_url.to_string() } else { format!("{base_url}/") };
         // SDK: nama model tanpa awalan diberi "models/"
         let model = if model.starts_with("models/") || model.starts_with("tunedModels/") {
@@ -83,7 +83,7 @@ impl Gemini {
         } else {
             format!("models/{model}")
         };
-        Self { http: reqwest::Client::new(), base, api_key: api_key.to_string(), model }
+        Self { http: reqwest::Client::new(), base, api_key: api_key.to_string(), model, upload_status_retries }
     }
 
     async fn check(resp: reqwest::Response) -> Result<reqwest::Response, CallError> {
@@ -168,7 +168,7 @@ impl Gemini {
                     .await
                     .map_err(Self::net)?;
                 // SDK mencoba ulang (1, 2, 4 dtk) hanya kalau header status tidak ada sama sekali.
-                if resp.headers().contains_key("x-goog-upload-status") || attempt + 1 >= UPLOAD_STATUS_RETRIES {
+                if resp.headers().contains_key("x-goog-upload-status") || attempt + 1 >= self.upload_status_retries {
                     break resp;
                 }
                 tokio::time::sleep(Duration::from_secs(1 << attempt)).await;

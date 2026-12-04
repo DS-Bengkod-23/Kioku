@@ -75,12 +75,12 @@ async fn main() -> Result<()> {
         return Ok(());
     }
     let pool = PgPoolOptions::new()
-        .max_connections(cfg.max_concurrent as u32 + 2)
+        .max_connections(cfg.db_max_connections)
         .connect(&cfg.database_url)
         .await?;
     let ctx = Arc::new(Ctx {
         storage: storage::Storage::new(&cfg),
-        gemini: gemini::Gemini::new(&cfg.gemini_base_url, &cfg.gemini_api_key, &cfg.gemini_model),
+        gemini: gemini::Gemini::new(&cfg.gemini_base_url, &cfg.gemini_api_key, &cfg.gemini_model, cfg.upload_status_retries),
         prompts: Prompts::load(&cfg.prompts_dir)?,
         pool,
         cfg,

@@ -14,6 +14,7 @@ pub const DEFAULTS: &[(&str, &str)] = &[
     ("GOOGLE_CLIENT_ID", ""),
     ("GOOGLE_SSO_ENABLED", "true"),
     ("GOOGLE_ID_TOKEN_CERTS_URL", "https://www.googleapis.com/oauth2/v1/certs"),
+    ("GOOGLE_CERTS_TIMEOUT_SECONDS", "120"),
     ("SMTP_USER", ""),
     ("SMTP_PASSWORD", ""),
     ("SMTP_USE_TLS", "false"),
@@ -64,6 +65,7 @@ pub struct ApiConfig {
     pub google_sso_enabled: bool,
     pub google_client_id: String,
     pub google_certs_url: String,
+    pub google_certs_timeout: std::time::Duration,
     pub app_base_url: String,
     pub avatar_max_size_mb: i64,
     /// Ada kalau kelompok `auth`/`profile` (email verifikasi), `admin` (reset password) atau
@@ -145,6 +147,7 @@ impl ApiConfig {
             google_sso_enabled: ENV.parse_bool("GOOGLE_SSO_ENABLED")?,
             google_client_id: ENV.required("GOOGLE_CLIENT_ID")?,
             google_certs_url: ENV.required("GOOGLE_ID_TOKEN_CERTS_URL")?,
+            google_certs_timeout: std::time::Duration::from_secs(ENV.parse::<u64>("GOOGLE_CERTS_TIMEOUT_SECONDS")?.max(1)),
             app_base_url: ENV.required("APP_BASE_URL")?,
             avatar_max_size_mb: ENV.parse("AVATAR_MAX_SIZE_MB")?,
             smtp,

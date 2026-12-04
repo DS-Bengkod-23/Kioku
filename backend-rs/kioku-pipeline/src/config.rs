@@ -18,6 +18,7 @@ pub const DEFAULTS: &[(&str, &str)] = &[
     ("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/"),
     ("GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS", "120"),
     ("GEMINI_FILE_POLL_INTERVAL_SECONDS", "2"),
+    ("GEMINI_UPLOAD_STATUS_RETRIES", "3"),
     ("LLM_TRANSCRIBE_TIMEOUT_SECONDS", "300"),
     ("LLM_EXTRACT_TIMEOUT_SECONDS", "120"),
     ("PIPELINE_MAX_RETRIES", "3"),
@@ -29,6 +30,7 @@ pub const DEFAULTS: &[(&str, &str)] = &[
     ("PIPELINE_LEASE_SECONDS", "300"),
     ("PIPELINE_POLL_INTERVAL_SECONDS", "5"),
     ("PIPELINE_HEARTBEAT_SECONDS", "100"),
+    ("PIPELINE_DB_MAX_CONNECTIONS", "5"),
     ("REMINDER_DB_MAX_CONNECTIONS", "2"),
     // Pengingat action item (Tahap 4, lihat reminders.rs)
     ("REMINDER_ENGINE", "python"),
@@ -54,6 +56,8 @@ pub struct Config {
     /// Batas tunggu file Gemini keluar dari state PROCESSING, dan jeda antar-cek.
     pub file_processing_timeout: Duration,
     pub file_poll_interval: Duration,
+    /// `GEMINI_UPLOAD_STATUS_RETRIES` (≥ 1).
+    pub upload_status_retries: u32,
     pub transcribe_timeout: Duration,
     pub extract_timeout: Duration,
     pub max_retries: u32,
@@ -62,6 +66,8 @@ pub struct Config {
     pub time_limit: Duration,
     pub engine: String,
     pub max_concurrent: usize,
+    /// `PIPELINE_DB_MAX_CONNECTIONS`, selalu ≥ max_concurrent + 2.
+    pub db_max_connections: u32,
     pub lease_seconds: i64,
     pub poll_interval: Duration,
     /// Jeda perpanjangan kunci (`PIPELINE_HEARTBEAT_SECONDS`), selalu < lease.
@@ -88,6 +94,14 @@ impl Config {
         }
         let lease_seconds: i64 = ENV.parse("PIPELINE_LEASE_SECONDS")?;
         let heartbeat = positive_secs("PIPELINE_HEARTBEAT_SECONDS")?;
+        let max_concurrent = ENV.parse::<usize>("PIPELINE_MAX_CONCURRENT")?.max(1);
+        let db_max_connections: u32 = ENV.parse("PIPELINE_DB_MAX_CONNECTIONS")?;
+        if (db_max_connections as usize) < max_concurrent + 2 {
+            return Err(anyhow!(
+                "PIPELINE_DB_MAX_CONNECTIONS={db_max_connections} minimal PIPELINE_MAX_CONCURRENT + 2 = {} (satu koneksi per rekaman, plus pengambil antrean dan heartbeat)",
+                max_concurrent + 2
+            ));
+        }
         if heartbeat.as_secs() as i64 >= lease_seconds {
             return Err(anyhow!(
                 "PIPELINE_HEARTBEAT_SECONDS={} harus lebih kecil dari PIPELINE_LEASE_SECONDS={lease_seconds}, kalau tidak kunci rekaman habis sebelum sempat diperpanjang",
@@ -107,6 +121,7 @@ impl Config {
             gemini_base_url: ENV.required("GEMINI_BASE_URL")?,
             file_processing_timeout: Duration::from_secs(ENV.parse("GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS")?),
             file_poll_interval: positive_secs("GEMINI_FILE_POLL_INTERVAL_SECONDS")?,
+            upload_status_retries: ENV.parse::<u32>("GEMINI_UPLOAD_STATUS_RETRIES")?.max(1),
             transcribe_timeout: Duration::from_secs(ENV.parse("LLM_TRANSCRIBE_TIMEOUT_SECONDS")?),
             extract_timeout: Duration::from_secs(ENV.parse("LLM_EXTRACT_TIMEOUT_SECONDS")?),
             max_retries: ENV.parse("PIPELINE_MAX_RETRIES")?,
@@ -114,7 +129,8 @@ impl Config {
             retry_backoff_max_seconds: ENV.parse("PIPELINE_RETRY_BACKOFF_MAX_SECONDS")?,
             time_limit: Duration::from_secs(ENV.parse("PIPELINE_SOFT_TIME_LIMIT_SECONDS")?),
             engine,
-            max_concurrent: ENV.parse::<usize>("PIPELINE_MAX_CONCURRENT")?.max(1),
+            max_concurrent,
+            db_max_connections,
             lease_seconds,
             heartbeat,
             poll_interval: Duration::from_secs(ENV.parse("PIPELINE_POLL_INTERVAL_SECONDS")?),
@@ -154,6 +170,7 @@ mod tests {
             gemini_base_url: String::new(),
             file_processing_timeout: Duration::ZERO,
             file_poll_interval: Duration::ZERO,
+            upload_status_retries: 3,
             transcribe_timeout: Duration::ZERO,
             extract_timeout: Duration::ZERO,
             max_retries: 3,
@@ -162,6 +179,7 @@ mod tests {
             time_limit: Duration::ZERO,
             engine: "rust".into(),
             max_concurrent: 3,
+            db_max_connections: 5,
             lease_seconds: 300,
             heartbeat: Duration::from_secs(100),
             poll_interval: Duration::ZERO,

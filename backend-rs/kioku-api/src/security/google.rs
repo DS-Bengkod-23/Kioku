@@ -20,8 +20,6 @@ use x509_cert::Certificate;
 use super::b64::padded_urlsafe_b64decode;
 use super::jwt::Claims;
 
-/// `google.auth.transport.requests._DEFAULT_TIMEOUT`.
-const CERTS_TIMEOUT: Duration = Duration::from_secs(120);
 const ISSUERS: [&str; 2] = ["accounts.google.com", "https://accounts.google.com"];
 
 #[derive(Debug, PartialEq)]
@@ -47,8 +45,9 @@ pub struct GoogleVerifier {
 }
 
 impl GoogleVerifier {
-    pub fn new(certs_url: String, client_id: String) -> Self {
-        let http = reqwest::Client::builder().timeout(CERTS_TIMEOUT).build().expect("klien HTTP");
+    /// `certs_timeout` = `GOOGLE_CERTS_TIMEOUT_SECONDS` (default 120 = `google.auth.transport.requests._DEFAULT_TIMEOUT`).
+    pub fn new(certs_url: String, client_id: String, certs_timeout: Duration) -> Self {
+        let http = reqwest::Client::builder().timeout(certs_timeout).build().expect("klien HTTP");
         GoogleVerifier { http, certs_url, client_id, cache: Mutex::new(None) }
     }
 
@@ -242,12 +241,12 @@ mod tests {
         let valid = o["google"]["cases"].as_array().unwrap().iter().find(|c| c["name"] == "valid").unwrap();
         let token = valid["token"].as_str().unwrap();
         let client = valid["audience"].as_str().unwrap().to_string();
-        let v = GoogleVerifier::new(format!("http://{addr}/oauth2/v1/certs"), client.clone());
+        let v = GoogleVerifier::new(format!("http://{addr}/oauth2/v1/certs"), client.clone(), Duration::from_secs(120));
         assert!(v.verify(token, now()).await.is_ok());
         assert!(v.verify(token, now()).await.is_ok());
         assert_eq!(served.load(Ordering::SeqCst), 1, "sertifikat harus di-cache");
 
-        let down = GoogleVerifier::new("http://127.0.0.1:1/certs".into(), client);
+        let down = GoogleVerifier::new("http://127.0.0.1:1/certs".into(), client, Duration::from_secs(120));
         assert_eq!(down.verify(token, now()).await.unwrap_err(), GoogleError::Invalid);
     }
 }
