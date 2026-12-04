@@ -1,5 +1,6 @@
 //! Handler per rute. Setiap handler mengikuti urutan FastAPI di `crate::fastapi`.
 
+mod action_items;
 mod admin;
 mod auth;
 mod calendar_hooks;
@@ -53,7 +54,10 @@ pub async fn handle(st: &ApiState, m: Matched, req: Request<Body>, client_ip: Ip
         ApiRoute::CheckinPage => checkin::page(st, m.clone(), client_ip).await,
         ApiRoute::CheckinConfirm => checkin::confirm(st, m.clone(), client_ip).await,
         ApiRoute::CheckinActionItem => checkin::action_item(st, m.clone(), req, client_ip).await,
-        _ => Err(ApiError::internal("rute Tahap 4 belum diimplementasikan")),
+        ApiRoute::ActionItemCreate => action_items::create(st, m.clone(), req).await,
+        ApiRoute::ActionItemPatch => action_items::update(st, m.clone(), req).await,
+        ApiRoute::ActionItemDelete => action_items::delete(st, m.clone(), req).await,
+        ApiRoute::MyActionItems => action_items::mine(st, req).await,
     };
     match result {
         Ok(resp) => (resp, true),
