@@ -3,6 +3,7 @@
 mod admin;
 mod auth;
 mod calendar_hooks;
+mod checkin;
 pub mod common;
 pub mod meeting_view;
 mod meetings;
@@ -49,6 +50,9 @@ pub async fn handle(st: &ApiState, m: Matched, req: Request<Body>, client_ip: Ip
         ApiRoute::Rsvp => meetings::rsvp(st, m.clone(), req).await,
         ApiRoute::AttendanceLock => meetings::lock(st, m.clone(), req).await,
         ApiRoute::AttendanceManual => meetings::attendance(st, m.clone(), req).await,
+        ApiRoute::CheckinPage => checkin::page(st, m.clone(), client_ip).await,
+        ApiRoute::CheckinConfirm => checkin::confirm(st, m.clone(), client_ip).await,
+        ApiRoute::CheckinActionItem => checkin::action_item(st, m.clone(), req, client_ip).await,
         _ => Err(ApiError::internal("rute Tahap 4 belum diimplementasikan")),
     };
     match result {
