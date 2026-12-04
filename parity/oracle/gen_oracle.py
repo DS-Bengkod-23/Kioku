@@ -486,6 +486,17 @@ def mail_cases() -> dict:
     }
 
 
+# Kunci Fernet KHUSUS TEST (juga dipakai env paritas GOOGLE_TOKEN_ENCRYPTION_KEY).
+FERNET_TEST_KEY = base64.urlsafe_b64encode(b"parity-fernet-key-32-bytes-long!").decode()
+
+
+def fernet_case() -> dict:
+    """Token Google terenkripsi oleh services/crypto.py (Fernet) harus bisa dibuka Rust."""
+    from cryptography.fernet import Fernet
+
+    return {"key": FERNET_TEST_KEY, "plain": "ya29.token-uji", "token": Fernet(FERNET_TEST_KEY).encrypt(b"ya29.token-uji").decode()}
+
+
 def qr_cases() -> list:
     """qrcode.make(url) seperti services/qr.py: ukuran PNG dan matriks modul (termasuk border)."""
     import io
@@ -904,6 +915,7 @@ if __name__ == "__main__":
                 "fastapi_validation_t4": fastapi_validation_t4_cases(),
                 "mail": mail_cases(),
                 "qr": qr_cases(),
+                "fernet": fernet_case(),
                 "settings_defaults": settings_defaults(),
             },
             ensure_ascii=True,

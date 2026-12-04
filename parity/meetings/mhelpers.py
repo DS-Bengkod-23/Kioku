@@ -27,6 +27,7 @@ if "auth_helpers" not in sys.modules:
 from auth_helpers import SEED_TIME, U, Norm as BaseNorm, Req, next_ip, response_snapshot, seed, send, sid, truncate_all  # noqa: E402
 
 MAILHOG = "http://mailhog:8025"
+MOCK = "http://mock-gemini:8090"
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{43}$")
 TOKEN_IN_RE = re.compile(r"(?<=/check-in/)[A-Za-z0-9_-]{43}")
 TS_RE = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{6})?Z$")
@@ -274,25 +275,96 @@ def mail_snapshot(raws: list[str], norm: Norm) -> list:
 # ---- run --------------------------------------------------------------------------------------
 
 
-def run_on(client, db, users, reqs, setup=None) -> dict:
+def gcal(path: str, **kw):
+    return httpx.request(kw.pop("method", "GET"), f"{MOCK}{path}", timeout=10, **kw)
+
+
+def purge_python_tasks() -> None:
+    from app.worker import celery_app
+
+    celery_app.control.purge()
+
+
+def drain_python_tasks() -> None:
+    """Jalankan task Celery yang diantrekan FastAPI (`.delay`), seperti worker Celery."""
+    import app.tasks.calendar_sync  # noqa: F401 — mendaftarkan task
+    from app.worker import celery_app
+
+    with celery_app.connection_for_read() as conn:
+        queue = conn.SimpleQueue("celery")
+        try:
+            while True:
+                try:
+                    msg = queue.get(block=True, timeout=0.3)
+                except queue.Empty:
+                    return
+                args, kwargs, _embed = msg.decode()
+                msg.ack()
+                celery_app.tasks[msg.headers["task"]].run(*args, **kwargs)
+        finally:
+            queue.close()
+
+
+def settle_rust_sync(timeout=6.0, quiet=0.7) -> None:
+    """Sync Calendar Rust berjalan di latar: tunggu sampai log server tiruan berhenti bertambah."""
+    deadline, last, since = time.monotonic() + timeout, -1, time.monotonic()
+    while time.monotonic() < deadline:
+        n = len(gcal("/_gcal/requests").json())
+        if n != last:
+            last, since = n, time.monotonic()
+        elif time.monotonic() - since >= quiet:
+            return
+        time.sleep(0.1)
+
+
+def creds_snapshot(db, norm) -> list:
+    from cryptography.fernet import Fernet
+
+    from app.config import settings
+
+    f = Fernet(settings.GOOGLE_TOKEN_ENCRYPTION_KEY.encode())
+    out = []
+    for r in _rows(db, "SELECT u.email, c.access_token, c.refresh_token, c.token_expiry, c.connected, c.updated_at"
+                       " FROM google_calendar_credentials c JOIN users u ON u.id = c.user_id ORDER BY u.email"):
+        out.append([r["email"], f.decrypt(r["access_token"].encode()).decode() if r["access_token"] else None,
+                    f.decrypt(r["refresh_token"].encode()).decode() if r["refresh_token"] else None,
+                    ts_norm(r["token_expiry"]), r["connected"], ts_norm(r["updated_at"])])
+    db.rollback()
+    return out
+
+
+def run_on(client, db, users, reqs, setup=None, calendar=None, direct=False) -> dict:
     truncate_all()
     seed(db, users)
     if setup:
         setup(db)
         db.commit()
+    if calendar is not None:
+        gcal("/_gcal/reset", method="POST", json=calendar)
+        purge_python_tasks()
     norm = Norm(users)
     ip = next_ip()
     marker = mail_marker()
-    responses = [response_snapshot(CanonResponse(send(client, r, ip)), norm) for r in reqs]
+    responses = []
+    for r in reqs:
+        responses.append(response_snapshot(CanonResponse(send(client, r, ip)), norm))
+        if calendar is not None:
+            drain_python_tasks() if direct else settle_rust_sync()
     time.sleep(0.2)  # email dikirim sinkron di request; jeda kecil untuk Mailhog menyimpan
-    return {"responses": responses, "db": db_snapshot(db, norm), "mail": mail_snapshot(new_mails(marker), norm)}
+    out = {"responses": responses, "db": db_snapshot(db, norm), "mail": mail_snapshot(new_mails(marker), norm)}
+    if calendar is not None:
+        calls = gcal("/_gcal/requests").json()
+        out["google"] = sorted(json.dumps(c, sort_keys=True) for c in calls)
+        out["credentials"] = creds_snapshot(db, norm)
+    return out
 
 
-def check(http, db, users, reqs, setup=None) -> dict:
-    """Jalankan kasus di FastAPI (acuan) lalu di gateway native dari keadaan yang sama; harus identik."""
+def check(http, db, users, reqs, setup=None, calendar=None) -> dict:
+    """Jalankan kasus di FastAPI (acuan) lalu di gateway native dari keadaan yang sama; harus identik.
+    `calendar` = skenario server Google tiruan (aktifkan perbandingan sync Calendar)."""
     reqs = reqs if isinstance(reqs, list) else [reqs]
-    want = run_on(http["direct"], db, users, reqs, setup)
-    got = run_on(http["native"], db, users, reqs, setup)
+    want = run_on(http["direct"], db, users, reqs, setup, calendar, direct=True)
+    got = run_on(http["native"], db, users, reqs, setup, calendar)
     if got != want:
         raise AssertionError("native ≠ FastAPI:\n" + "\n".join(diff(want, got)[:15]))
     return want

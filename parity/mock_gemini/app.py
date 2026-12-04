@@ -7,6 +7,9 @@ Meniru bagian API Gemini yang dipakai Kioku, sesuai protokol SDK google-genai:
 - DELETE /v1/files/{id}
 - POST /v1/models/{model}:generateContent
 - GET  /oauth2/v1/certs                  → sertifikat Google uji (verifikasi ID token SSO, Tahap 3)
+- POST /token, POST/PATCH/DELETE /calendar/v3/calendars/primary/events[/{id}]
+                                          → Google OAuth refresh + Calendar (sync, Tahap 4);
+                                            skenario & log lewat /_gcal/reset dan /_gcal/requests
 
 Skenario diatur per test lewat POST /_control/reset, semua request direkam dan
 bisa dibaca lewat GET /_control/requests. Satu proses, state di memori.
@@ -177,3 +180,68 @@ async def generate_content(model_action: str, request: Request):
             {"content": {"parts": [{"text": spec["text"]}], "role": "model"}, "finishReason": "STOP"}
         ]
     }
+
+
+# ---- Google OAuth token + Calendar (Tahap 4) --------------------------------------------------
+# State terpisah dari skenario Gemini. ID event diturunkan dari access token (bukan urutan request),
+# supaya hasilnya sama walau urutan peserta yang disinkron berbeda antar-engine.
+import hashlib  # noqa: E402
+from urllib.parse import parse_qsl  # noqa: E402
+
+_gcal: dict[str, Any] = {"requests": [], "invalid_grant": False, "patch_404": False}
+
+
+@app.post("/_gcal/reset")
+async def gcal_reset(request: Request):
+    body = await request.body()
+    scenario = json.loads(body) if body else {}
+    _gcal.update(requests=[], invalid_grant=scenario.get("invalid_grant", False), patch_404=scenario.get("patch_404", False))
+    return {"ok": True}
+
+
+@app.get("/_gcal/requests")
+async def gcal_requests():
+    return _gcal["requests"]
+
+
+async def _gcal_record(request: Request, **extra) -> None:
+    raw = await request.body()
+    try:
+        body = json.loads(raw) if raw else None
+    except ValueError:
+        body = dict(parse_qsl(raw.decode()))
+    _gcal["requests"].append({"method": request.method, "path": request.url.path,
+                              "auth": request.headers.get("authorization"), "body": body, **extra})
+
+
+@app.post("/token")
+async def oauth_token(request: Request):
+    await _gcal_record(request)
+    if _gcal["invalid_grant"]:
+        return JSONResponse({"error": "invalid_grant", "error_description": "Token has been expired or revoked."}, 400)
+    form = dict(parse_qsl((await request.body()).decode()))
+    return {"access_token": f"acc-{form.get('refresh_token')}", "expires_in": 3599, "token_type": "Bearer"}
+
+
+def _event_id(request: Request) -> str:
+    return "evt-" + hashlib.sha1((request.headers.get("authorization") or "").encode()).hexdigest()[:10]
+
+
+@app.post("/calendar/v3/calendars/primary/events")
+async def event_insert(request: Request):
+    await _gcal_record(request)
+    return {"id": _event_id(request), "status": "confirmed"}
+
+
+@app.patch("/calendar/v3/calendars/primary/events/{event_id}")
+async def event_patch(event_id: str, request: Request):
+    await _gcal_record(request)
+    if _gcal["patch_404"]:
+        return JSONResponse({"error": {"code": 404, "message": "Not Found"}}, 404)
+    return {"id": event_id, "status": "confirmed"}
+
+
+@app.delete("/calendar/v3/calendars/primary/events/{event_id}")
+async def event_delete(event_id: str, request: Request):
+    await _gcal_record(request)
+    return Response(status_code=204)

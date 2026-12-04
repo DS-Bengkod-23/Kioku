@@ -23,6 +23,14 @@ x-parity-api-env: &parity-api-env
   GOOGLE_CLIENT_ID: parity-client.apps.googleusercontent.com
   GOOGLE_ID_TOKEN_CERTS_URL: http://mock-gemini:8090/oauth2/v1/certs
   APP_BASE_URL: http://app.test
+  # Tahap 4: sync Google Calendar ke server tiruan; kunci Fernet KHUSUS TEST (FERNET_TEST_KEY di gen_oracle.py).
+  GOOGLE_CALENDAR_SYNC_ENABLED: "true"
+  GOOGLE_CLIENT_SECRET: parity-client-secret
+  GOOGLE_TOKEN_ENCRYPTION_KEY: cGFyaXR5LWZlcm5ldC1rZXktMzItYnl0ZXMtbG9uZyE=
+  GOOGLE_CALENDAR_API_BASE_URL: http://mock-gemini:8090/calendar/v3
+  GOOGLE_OAUTH_TOKEN_URL: http://mock-gemini:8090/token
+  CHECKIN_RATE_LIMIT_PER_MINUTE: "30"
+  CHECKIN_TOKEN_EXPIRE_HOURS: "24"
 
 services:
   frontend:

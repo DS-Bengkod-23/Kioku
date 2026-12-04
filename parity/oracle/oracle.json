@@ -9598,6 +9598,11 @@
    ]
   }
  ],
+ "fernet": {
+  "key": "cGFyaXR5LWZlcm5ldC1rZXktMzItYnl0ZXMtbG9uZyE=",
+  "plain": "ya29.token-uji",
+  "token": "gAAAAABrEYwTESDcN05bjUJcGuV1YYviwXj69AztxNJ02x1c48olBI8ymdXv5hp0lKj0eG5gYgehSz2cggEz9bZx3o49dTwcDw=="
+ },
  "settings_defaults": {
   "MINIO_SECURE": false,
   "LLM_PROVIDER": "gemini",

@@ -1,9 +1,11 @@
 //! Semua yang dipakai handler: setting, pool Postgres, rate limiter, verifier Google, mailer, storage.
 
+use std::sync::Arc;
+
 use sqlx::PgPool;
 
 use crate::config::ApiConfig;
-use crate::infra::{db, mail::Mailer, storage::Storage};
+use crate::infra::{calendar::CalendarSync, db, mail::Mailer, storage::Storage};
 use crate::security::{google::GoogleVerifier, ratelimit::FixedWindow};
 
 pub struct ApiState {
@@ -17,12 +19,16 @@ pub struct ApiState {
     pub mailer: Option<Mailer>,
     /// Ada kalau kelompok `profile` aktif.
     pub storage: Option<Storage>,
+    /// Ada kalau kelompok `meetings` aktif dan `GOOGLE_CALENDAR_SYNC_ENABLED`.
+    pub calendar: Option<Arc<CalendarSync>>,
 }
 
 impl ApiState {
     pub fn new(cfg: ApiConfig) -> anyhow::Result<ApiState> {
+        let pool = db::pool(&cfg.database_url, cfg.db_max_connections)?;
         Ok(ApiState {
-            db: db::pool(&cfg.database_url, cfg.db_max_connections)?,
+            calendar: cfg.calendar.clone().map(|c| CalendarSync::new(c, pool.clone())).transpose()?.map(Arc::new),
+            db: pool,
             limiter: FixedWindow::new(cfg.auth_rate_limit_per_minute),
             checkin_limiter: FixedWindow::new(cfg.checkin_rate_limit_per_minute),
             google: GoogleVerifier::new(cfg.google_certs_url.clone(), cfg.google_client_id.clone()),
