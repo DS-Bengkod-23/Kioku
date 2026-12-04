@@ -7,7 +7,7 @@ use http::Method;
 /// Kelompok saklar `GATEWAY_RUST_ROUTES`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Group {
-    /// register, login, login Google, konfirmasi reset password
+    /// register, login, login Google, konfirmasi reset password, verifikasi email
     Auth,
     /// `/auth/me` dan avatar
     Profile,
@@ -27,6 +27,8 @@ pub enum ApiRoute {
     Login,
     Google,
     ResetConfirm,
+    VerifyConfirm,
+    VerifyResend,
     MeGet,
     MePatch,
     AvatarPost,
@@ -74,6 +76,8 @@ const TABLE: &[(&str, &str, ApiRoute, Group)] = &[
     ("POST", "/api/v1/auth/login", ApiRoute::Login, Group::Auth),
     ("POST", "/api/v1/auth/google", ApiRoute::Google, Group::Auth),
     ("POST", "/api/v1/auth/reset-password/confirm", ApiRoute::ResetConfirm, Group::Auth),
+    ("POST", "/api/v1/auth/verify-email/confirm", ApiRoute::VerifyConfirm, Group::Auth),
+    ("POST", "/api/v1/auth/verify-email/resend", ApiRoute::VerifyResend, Group::Auth),
     ("GET", "/api/v1/auth/me", ApiRoute::MeGet, Group::Profile),
     ("PATCH", "/api/v1/auth/me", ApiRoute::MePatch, Group::Profile),
     ("POST", "/api/v1/auth/me/avatar", ApiRoute::AvatarPost, Group::Profile),
@@ -173,11 +177,16 @@ mod tests {
         let m = match_route(&Method::PATCH, "/api/v1/meetings/m1/participants/p1/attendance").unwrap();
         assert_eq!((m.group, m.params), (Group::Meetings, vec!["m1".to_string(), "p1".to_string()]));
         assert_eq!(match_path_any_method("/api/v1/me/action-items"), Some(Group::ActionItems));
+        // verifikasi email
+        let m = match_route(&Method::POST, "/api/v1/auth/verify-email/confirm").unwrap();
+        assert_eq!((m.route, m.group), (ApiRoute::VerifyConfirm, Group::Auth));
+        assert_eq!(match_route(&Method::POST, "/api/v1/auth/verify-email/resend").unwrap().route, ApiRoute::VerifyResend);
+        assert_eq!(match_route(&Method::GET, "/api/v1/auth/verify-email/confirm"), None);
         // semua rute bisa dicapai
         for (m, pattern, route, _) in TABLE {
             let path = pattern.replace('*', "id");
             assert_eq!(match_route(&Method::from_bytes(m.as_bytes()).unwrap(), &path).map(|x| x.route), Some(*route));
         }
-        assert_eq!(TABLE.len(), 35);
+        assert_eq!(TABLE.len(), 37);
     }
 }

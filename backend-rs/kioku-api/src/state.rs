@@ -15,7 +15,7 @@ pub struct ApiState {
     /// Limiter portal check-in (`CHECKIN_RATE_LIMIT_PER_MINUTE`), terpisah dari limiter auth.
     pub checkin_limiter: FixedWindow,
     pub google: GoogleVerifier,
-    /// Ada kalau kelompok `admin` atau `meetings` aktif.
+    /// Ada kalau kelompok `auth`, `profile`, `admin` atau `meetings` aktif.
     pub mailer: Option<Mailer>,
     /// Ada kalau kelompok `profile` aktif.
     pub storage: Option<Storage>,
@@ -32,7 +32,7 @@ impl ApiState {
             limiter: FixedWindow::new(cfg.auth_rate_limit_per_minute),
             checkin_limiter: FixedWindow::new(cfg.checkin_rate_limit_per_minute),
             google: GoogleVerifier::new(cfg.google_certs_url.clone(), cfg.google_client_id.clone()),
-            mailer: cfg.smtp.clone().map(|s| Mailer::new(s, cfg.app_base_url.clone(), cfg.password_reset_expire_minutes)).transpose()?,
+            mailer: cfg.smtp.clone().map(|s| Mailer::new(s, cfg.app_base_url.clone(), cfg.password_reset_expire_minutes, cfg.email_verification_expire_minutes)).transpose()?,
             storage: cfg.s3.as_ref().map(Storage::new),
             cfg,
         })

@@ -31,6 +31,8 @@ pub const DEFAULTS: &[(&str, &str)] = &[
     ("GOOGLE_CALENDAR_API_BASE_URL", "https://www.googleapis.com/calendar/v3"),
     ("GOOGLE_OAUTH_TOKEN_URL", "https://oauth2.googleapis.com/token"),
     ("CALENDAR_API_TIMEOUT_SECONDS", "10"),
+    // verifikasi email (kelompok auth/profile)
+    ("EMAIL_VERIFICATION_TOKEN_EXPIRE_MINUTES", "1440"),
 ];
 
 const ENV: Env = Env { defaults: DEFAULTS };
@@ -57,13 +59,15 @@ pub struct ApiConfig {
     pub jwt_secret: String,
     pub jwt_expire_minutes: i64,
     pub password_reset_expire_minutes: i64,
+    pub email_verification_expire_minutes: i64,
     pub auth_rate_limit_per_minute: u32,
     pub google_sso_enabled: bool,
     pub google_client_id: String,
     pub google_certs_url: String,
     pub app_base_url: String,
     pub avatar_max_size_mb: i64,
-    /// Ada kalau kelompok `admin` aktif (email reset password).
+    /// Ada kalau kelompok `auth`/`profile` (email verifikasi), `admin` (reset password) atau
+    /// `meetings` (undangan) aktif.
     pub smtp: Option<SmtpConfig>,
     /// Ada kalau kelompok `profile` aktif (avatar).
     pub s3: Option<S3Config>,
@@ -92,7 +96,7 @@ impl ApiConfig {
             return Ok(None);
         }
         let need = |name: &str| ENV.required(name).with_context(|| format!("dibutuhkan kelompok {groups:?}"));
-        let smtp = if groups.contains(&Group::Admin) || groups.contains(&Group::Meetings) {
+        let smtp = if [Group::Auth, Group::Profile, Group::Admin, Group::Meetings].iter().any(|g| groups.contains(g)) {
             Some(SmtpConfig {
                 host: need("SMTP_HOST")?,
                 port: ENV.parse("SMTP_PORT").context("SMTP_PORT")?,
@@ -136,6 +140,7 @@ impl ApiConfig {
             jwt_secret: need("JWT_SECRET_KEY")?,
             jwt_expire_minutes: ENV.parse("JWT_EXPIRE_MINUTES")?,
             password_reset_expire_minutes: ENV.parse("PASSWORD_RESET_TOKEN_EXPIRE_MINUTES")?,
+            email_verification_expire_minutes: ENV.parse("EMAIL_VERIFICATION_TOKEN_EXPIRE_MINUTES")?,
             auth_rate_limit_per_minute: ENV.parse("AUTH_RATE_LIMIT_PER_MINUTE")?,
             google_sso_enabled: ENV.parse_bool("GOOGLE_SSO_ENABLED")?,
             google_client_id: ENV.required("GOOGLE_CLIENT_ID")?,
@@ -184,7 +189,13 @@ mod tests {
 
     #[test]
     fn api_config_requires_jwt_only_when_group_enabled() {
-        with_env(&[("JWT_SECRET_KEY", None), ("DATABASE_URL", Some("postgresql://x/y"))], || {
+        let env = [
+            ("JWT_SECRET_KEY", None),
+            ("DATABASE_URL", Some("postgresql://x/y")),
+            ("SMTP_HOST", Some("mailhog")),
+            ("SMTP_PORT", Some("1025")),
+        ];
+        with_env(&env, || {
             assert!(ApiConfig::from_env(&[]).unwrap().is_none());
             let err = ApiConfig::from_env(&[Group::Auth]).unwrap_err();
             assert!(format!("{err:#}").contains("JWT_SECRET_KEY"), "{err:#}");
@@ -204,14 +215,21 @@ mod tests {
             ("MINIO_PUBLIC_ENDPOINT", None),
         ];
         with_env(&base, || {
-            let cfg = ApiConfig::from_env(&[Group::Auth, Group::Profile]).unwrap().unwrap();
-            assert!(cfg.smtp.is_none());
-            assert_eq!(cfg.s3.unwrap().public_endpoint, "minio:9000");
+            let err = ApiConfig::from_env(&[Group::Auth]).unwrap_err();
+            assert!(format!("{err:#}").contains("SMTP_HOST"), "email verifikasi register butuh SMTP: {err:#}");
+            let err = ApiConfig::from_env(&[Group::Profile]).unwrap_err();
+            assert!(format!("{err:#}").contains("SMTP_HOST"), "email verifikasi ganti email butuh SMTP: {err:#}");
             let err = ApiConfig::from_env(&[Group::Admin]).unwrap_err();
             assert!(format!("{err:#}").contains("SMTP_HOST"), "{err:#}");
             let err = ApiConfig::from_env(&[Group::Meetings]).unwrap_err();
             assert!(format!("{err:#}").contains("SMTP_HOST"), "undangan butuh SMTP: {err:#}");
             assert!(ApiConfig::from_env(&[Group::Checkin, Group::ActionItems]).unwrap().unwrap().smtp.is_none());
+        });
+        let with_smtp = [&base[..2], &[("SMTP_HOST", Some("mailhog")), ("SMTP_PORT", Some("1025"))], &base[3..]].concat();
+        with_env(&with_smtp, || {
+            let cfg = ApiConfig::from_env(&[Group::Profile]).unwrap().unwrap();
+            assert_eq!(cfg.s3.unwrap().public_endpoint, "minio:9000");
+            assert!(ApiConfig::from_env(&[Group::Checkin]).unwrap().unwrap().s3.is_none());
         });
     }
 }

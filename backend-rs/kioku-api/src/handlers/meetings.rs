@@ -116,9 +116,10 @@ async fn invite(
     Ok(())
 }
 
-/// Tambah peserta `peserta` (akun dicari dengan email persis).
+/// Tambah peserta `peserta` (akun dicari dengan email persis; hanya akun yang emailnya sudah
+/// terverifikasi yang ditautkan).
 async fn add_guest(tx: &mut Transaction<'_, Postgres>, meeting_id: Uuid, email: &str) -> Result<NewGuest, ApiError> {
-    let u = sqlx::query("SELECT id, name FROM users WHERE email = $1 LIMIT 1").bind(email).fetch_optional(&mut **tx).await?;
+    let u = sqlx::query("SELECT id, name FROM users WHERE email = $1 AND email_verified_at IS NOT NULL LIMIT 1").bind(email).fetch_optional(&mut **tx).await?;
     let (user_id, name) = match &u {
         Some(r) => (Some(r.try_get::<Uuid, _>("id")?), r.try_get::<String, _>("name")?),
         None => (None, email.to_string()),

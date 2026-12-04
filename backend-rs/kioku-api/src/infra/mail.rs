@@ -1,5 +1,5 @@
-//! Email yang dikirim gateway: reset password (kelompok `admin`) dan undangan rapat + QR
-//! (kelompok `meetings`). Transport, aturan MIME, dan template ada di `kioku_common::mail`.
+//! Email yang dikirim gateway: verifikasi email (kelompok `auth`/`profile`), reset password
+//! (kelompok `admin`) dan undangan rapat + QR (kelompok `meetings`). Transport, aturan MIME, dan template ada di `kioku_common::mail`.
 //! Reset: error kirim tidak ditelan (pemanggil menjawab 500 tanpa audit log). Undangan: pemanggil
 //! menelan error dan mencatat `email_logs.status = failed`, sama seperti Python.
 
@@ -13,6 +13,25 @@ pub struct Mailer {
     smtp: Smtp,
     app_base_url: String,
     reset_minutes: i64,
+    verify_minutes: i64,
+}
+
+/// `verification_validity_text` (services/email.py).
+pub fn validity_text(minutes: i64) -> String {
+    if minutes % 60 == 0 {
+        format!("{} jam", minutes / 60)
+    } else {
+        format!("{minutes} menit")
+    }
+}
+
+/// `send_email_verification_email`: isi HTML persis f-string Python.
+pub fn verification_email_html(name: &str, url: &str, intro: &str, validity: &str) -> String {
+    format!(
+        "<html><body>\n<p>Yth. {name},</p>\n<p>{intro} Klik tautan berikut untuk memverifikasi alamat email ini — tautan berlaku {validity}:</p>\n\
+<p><a href=\"{url}\" style=\"font-size:16px;font-weight:bold;\">Verifikasi Email Saya &rarr;</a></p>\n\
+<p>Kalau Anda tidak merasa melakukan ini, abaikan email ini.</p>\n<p>Terima kasih.</p>\n</body></html>"
+    )
 }
 
 /// Isi HTML persis f-string Python (termasuk baris baru dan entitas `&rarr;`).
@@ -25,12 +44,20 @@ pub fn reset_email_html(name: &str, reset_url: &str, minutes: i64) -> String {
 }
 
 impl Mailer {
-    pub fn new(smtp: SmtpConfig, app_base_url: String, reset_minutes: i64) -> anyhow::Result<Self> {
+    pub fn new(smtp: SmtpConfig, app_base_url: String, reset_minutes: i64, verify_minutes: i64) -> anyhow::Result<Self> {
         let smtp = Smtp::new(
             smtp,
-            "kelompok rute admin/meetings (email reset password & undangan) — atau keluarkan kelompok itu dari GATEWAY_RUST_ROUTES",
+            "kelompok rute auth/profile/admin/meetings (email verifikasi, reset password & undangan) — atau keluarkan kelompok itu dari GATEWAY_RUST_ROUTES",
         )?;
-        Ok(Mailer { smtp, app_base_url, reset_minutes })
+        Ok(Mailer { smtp, app_base_url, reset_minutes, verify_minutes })
+    }
+
+    /// Tautan verifikasi email; `intro` = kalimat pembuka sesuai jenis (register / ganti email).
+    pub async fn send_email_verification(&self, to_email: &str, to_name: &str, token: &str, intro: &str) -> anyhow::Result<()> {
+        let url = format!("{}/verify-email/{token}", self.app_base_url);
+        let html = verification_email_html(to_name, &url, intro, &validity_text(self.verify_minutes));
+        let msg = self.smtp.message(to_email, "Verifikasi Email Akun Kioku Anda", &html, vec![])?;
+        self.smtp.send(msg).await
     }
 
     pub async fn send_password_reset(&self, to_email: &str, to_name: &str, token: &str) -> Result<(), ApiError> {
@@ -75,5 +102,14 @@ mod tests {
         assert_eq!(c["subject"], "Reset Password Akun Kioku Anda");
         assert_eq!((c["content_type"].as_str(), c["part_type"].as_str()), (Some("multipart/mixed"), Some("text/html")));
         assert_eq!((c["part_charset"].as_str(), c["part_cte"].as_str()), (Some("utf-8"), Some("base64")));
+    }
+
+    #[test]
+    fn verification_html_matches_python_template() {
+        // Salinan literal f-string `send_email_verification_email` (services/email.py).
+        let want = "<html><body>\n<p>Yth. Budi,</p>\n<p>Terima kasih telah mendaftar di Kioku. Klik tautan berikut untuk memverifikasi alamat email ini — tautan berlaku 24 jam:</p>\n<p><a href=\"http://app/verify-email/T\" style=\"font-size:16px;font-weight:bold;\">Verifikasi Email Saya &rarr;</a></p>\n<p>Kalau Anda tidak merasa melakukan ini, abaikan email ini.</p>\n<p>Terima kasih.</p>\n</body></html>";
+        let got = verification_email_html("Budi", "http://app/verify-email/T", "Terima kasih telah mendaftar di Kioku.", &validity_text(1440));
+        assert_eq!(got, want);
+        assert_eq!(validity_text(90), "90 menit");
     }
 }

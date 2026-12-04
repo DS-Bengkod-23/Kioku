@@ -49,6 +49,10 @@ pub struct CurrentUser {
     pub password_hash: Option<String>,
     pub role: Role,
     pub suspended_at: Option<DateTime<Utc>>,
+    /// NULL = email belum diverifikasi (akun tidak bisa login).
+    pub email_verified_at: Option<DateTime<Utc>>,
+    /// Email baru yang menunggu konfirmasi (`PATCH /auth/me`).
+    pub pending_email: Option<String>,
     pub job_title: Option<String>,
     pub department: Option<String>,
     pub bio: Option<String>,
@@ -56,8 +60,8 @@ pub struct CurrentUser {
     pub created_at: Option<DateTime<Utc>>,
 }
 
-pub const USER_COLUMNS: &str = "id, email, name, password_hash, role::text AS role, suspended_at, job_title, \
-                                department, bio, avatar_object_key, created_at";
+pub const USER_COLUMNS: &str = "id, email, name, password_hash, role::text AS role, suspended_at, \
+                                email_verified_at, pending_email, job_title, department, bio, avatar_object_key, created_at";
 
 impl CurrentUser {
     pub fn from_row(row: &sqlx::postgres::PgRow) -> Result<CurrentUser, ApiError> {
@@ -70,6 +74,8 @@ impl CurrentUser {
             password_hash: row.try_get("password_hash")?,
             role: Role::parse(&role).ok_or_else(|| ApiError::internal(format!("role tak dikenal: {role}")))?,
             suspended_at: row.try_get("suspended_at")?,
+            email_verified_at: row.try_get("email_verified_at")?,
+            pending_email: row.try_get("pending_email")?,
             job_title: row.try_get("job_title")?,
             department: row.try_get("department")?,
             bio: row.try_get("bio")?,
@@ -177,6 +183,8 @@ mod tests {
             password_hash: None,
             role: Role::User,
             suspended_at: suspended.then(Utc::now),
+            email_verified_at: None,
+            pending_email: None,
             job_title: None,
             department: None,
             bio: None,

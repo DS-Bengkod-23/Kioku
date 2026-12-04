@@ -70,6 +70,29 @@ pub fn password_reset_token(sub: Uuid, password_hash: &str, secret: &str, expire
     )
 }
 
+/// `create_email_verification_token(user_id, email, password_hash)` di `services/auth.py`: klaim
+/// `email` = alamat yang dibuktikan, `pwd` = sidik jari hash password ("" kalau tanpa password).
+pub fn email_verify_token(
+    sub: Uuid,
+    email: &str,
+    password_hash: Option<&str>,
+    secret: &str,
+    expire_minutes: i64,
+    now: i64,
+) -> String {
+    let pwd = password_hash.filter(|h| !h.is_empty()).map(password_fingerprint).unwrap_or_default();
+    encode_hs256(
+        &[
+            ("sub", PyValue::Str(PyStr::new(sub.to_string()))),
+            ("purpose", PyValue::Str(PyStr::new("email_verify"))),
+            ("email", PyValue::Str(PyStr::new(email))),
+            ("pwd", PyValue::Str(PyStr::new(pwd))),
+            ("exp", PyValue::Int((now + expire_minutes * 60).to_string())),
+        ],
+        secret,
+    )
+}
+
 /// `json.loads(bytes.decode("utf-8"))` dan harus objek.
 fn json_object(raw: &[u8]) -> Option<Claims> {
     let text = std::str::from_utf8(raw).ok()?;
@@ -205,6 +228,17 @@ pub fn reset_subject(claims: &Claims) -> Option<(Uuid, String)> {
     Some((Uuid::parse_str(str_claim(claims, "sub")?).ok()?, fingerprint))
 }
 
+/// (user, email yang dibuktikan, sidik jari password) token verifikasi email
+/// (`decode_email_verification_token`).
+pub fn verify_subject(claims: &Claims) -> Option<(Uuid, String, String)> {
+    if str_claim(claims, "purpose") != Some("email_verify") {
+        return None;
+    }
+    let email = str_claim(claims, "email")?.to_string();
+    let fingerprint = str_claim(claims, "pwd")?.to_string();
+    Some((Uuid::parse_str(str_claim(claims, "sub")?).ok()?, email, fingerprint))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -270,5 +304,22 @@ mod tests {
         let claims = decode_hs256(&access, "s", now()).unwrap();
         assert_eq!(access_subject(&claims), Some(id));
         assert_eq!(reset_subject(&claims), None);
+        assert_eq!(verify_subject(&claims), None);
+    }
+
+    #[test]
+    fn email_verify_token_roundtrip() {
+        let id = Uuid::new_v4();
+        let tok = email_verify_token(id, "a@x.com", Some("$2b$h"), "s", 30, now());
+        let claims = decode_hs256(&tok, "s", now()).unwrap();
+        assert_eq!(verify_subject(&claims), Some((id, "a@x.com".to_string(), password_fingerprint("$2b$h"))));
+        assert_eq!(access_subject(&claims), None, "token verifikasi bukan access token");
+        assert_eq!(reset_subject(&claims), None);
+        let keys: Vec<&str> = claims.iter().map(|(k, _)| k.text.as_str()).collect();
+        assert_eq!(keys, ["sub", "purpose", "email", "pwd", "exp"]);
+
+        let no_pw = email_verify_token(id, "a@x.com", None, "s", 30, now());
+        let claims = decode_hs256(&no_pw, "s", now()).unwrap();
+        assert_eq!(verify_subject(&claims).unwrap().2, "");
     }
 }

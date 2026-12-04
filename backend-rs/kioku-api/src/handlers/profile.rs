@@ -7,6 +7,7 @@ use kioku_common::pycompat::py_isoformat_utc;
 use kioku_common::pyjson::{PyStr, PyValue};
 
 use super::common::{dict, finish, json, json_body, object, opt_s, s, text};
+use super::verify::{send_verification, VerifyKind};
 use crate::fastapi::auth::{bearer_user, now_secs, CurrentUser, USER_COLUMNS};
 use crate::fastapi::error::{ErrorItem, LocPart};
 use crate::fastapi::multipart::{read_form, FormValue};
@@ -36,6 +37,7 @@ pub fn profile_json(st: &ApiState, u: &CurrentUser) -> Result<PyValue, ApiError>
         ("id", s(u.id.to_string())),
         ("name", s(u.name.clone())),
         ("email", s(u.email.clone())),
+        ("pending_email", opt_s(u.pending_email.clone())),
         ("role", s(u.role.as_str())),
         ("job_title", opt_s(u.job_title.clone())),
         ("department", opt_s(u.department.clone())),
@@ -67,13 +69,20 @@ pub async fn me_patch(st: &ApiState, req: Request<Body>) -> Result<Response<Body
         }
     }
     finish(errs)?;
-    // email berubah ke nilai yang sudah dipakai user lain → 400 (null tidak pernah cocok: `IS NULL`)
-    if let Some((_, Some(email))) = set.iter().find(|(k, _)| *k == "email") {
-        if !email.lone_surrogate && email.text != user.email {
-            let taken = sqlx::query("SELECT 1 FROM users WHERE email = $1 LIMIT 1").bind(&email.text).fetch_optional(&st.db).await?;
+    // Email baru tidak langsung berlaku: disimpan di pending_email sampai tautan di email itu diklik.
+    // Sama dengan email sekarang = batalkan permintaan. `email: null` tetap diteruskan apa adanya.
+    let mut verify_target: Option<String> = None;
+    if let Some(pos) = set.iter().position(|(k, v)| *k == "email" && matches!(v, Some(e) if !e.lone_surrogate)) {
+        let email = set.remove(pos).1.expect("dicek di atas").text;
+        if email == user.email {
+            set.push(("pending_email", None));
+        } else {
+            let taken = sqlx::query("SELECT 1 FROM users WHERE email = $1 LIMIT 1").bind(&email).fetch_optional(&st.db).await?;
             if taken.is_some() {
                 return Err(ApiError::detail(StatusCode::BAD_REQUEST, "Email sudah terdaftar"));
             }
+            set.push(("pending_email", Some(PyStr::new(email.clone()))));
+            verify_target = Some(email);
         }
     }
     if !set.is_empty() {
@@ -85,7 +94,11 @@ pub async fn me_patch(st: &ApiState, req: Request<Body>) -> Result<Response<Body
         }
         q.execute(&st.db).await?;
     }
-    json(StatusCode::OK, &profile_json(st, &reload(st, user.id).await?)?)
+    let fresh = reload(st, user.id).await?;
+    if let Some(target) = verify_target {
+        send_verification(st, fresh.id, &fresh.name, &target, fresh.password_hash.as_deref(), VerifyKind::Change).await;
+    }
+    json(StatusCode::OK, &profile_json(st, &fresh)?)
 }
 
 /// Ekstensi dari nama file: `filename.rsplit(".", 1)[-1].lower()` kalau ada titik, selain itu "".
