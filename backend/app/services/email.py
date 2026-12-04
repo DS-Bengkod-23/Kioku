@@ -1,3 +1,4 @@
+import html
 import smtplib
 import uuid
 import logging
@@ -27,6 +28,12 @@ def _smtp_connection():
     return conn
 
 
+def _esc(value: str) -> str:
+    """Teks dari pengguna (nama, judul, lokasi, tugas) di-escape sebelum masuk HTML email, supaya
+    nama seperti `</p><a href=...>` tidak menjadi tautan sungguhan di email dari pengirim Kioku."""
+    return html.escape(value)
+
+
 def send_invitation_email(
     recipient_email: str,
     recipient_name: str,
@@ -43,12 +50,12 @@ def send_invitation_email(
     qr_bytes = generate_qr_bytes(checkin_url)
 
     body_html = f"""<html><body>
-<p>Yth. {recipient_name},</p>
+<p>Yth. {_esc(recipient_name)},</p>
 <p>Anda diundang untuk menghadiri rapat berikut:</p>
 <ul>
-  <li><b>Judul:</b> {meeting_title}</li>
+  <li><b>Judul:</b> {_esc(meeting_title)}</li>
   <li><b>Waktu:</b> {scheduled_str}</li>
-  <li><b>Lokasi:</b> {location_str}</li>
+  <li><b>Lokasi:</b> {_esc(location_str)}</li>
 </ul>
 <p>Konfirmasi kehadiran Anda melalui tautan berikut:<br>
 <a href="{checkin_url}">{checkin_url}</a></p>
@@ -119,8 +126,8 @@ def send_notulen_email(
         else ""
     )
     body_html = f"""<html><body>
-{version_notice}<p>Yth. {recipient_name},</p>
-<p>Rapat <b>{meeting_title}</b> pada {scheduled_str} telah selesai diproses.</p>
+{version_notice}<p>Yth. {_esc(recipient_name)},</p>
+<p>Rapat <b>{_esc(meeting_title)}</b> pada {scheduled_str} telah selesai diproses.</p>
 <p>Notulen lengkap (ringkasan, keputusan, dan action item Anda) tersedia di portal peserta:</p>
 <p><a href="{checkin_url}" style="font-size:16px;font-weight:bold;">Buka Portal Saya &rarr;</a></p>
 <p>Notulen PDF terlampir pada email ini.</p>
@@ -175,7 +182,7 @@ def send_password_reset_email(recipient_email: str, recipient_name: str, reset_t
     reset_url = f"{settings.APP_BASE_URL}/reset-password/{reset_token}"
 
     body_html = f"""<html><body>
-<p>Yth. {recipient_name},</p>
+<p>Yth. {_esc(recipient_name)},</p>
 <p>Admin telah memicu reset password untuk akun Anda. Klik tautan berikut untuk membuat password baru sendiri
 — tautan ini cuma berlaku {settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES} menit dan cuma bisa dipakai sekali:</p>
 <p><a href="{reset_url}" style="font-size:16px;font-weight:bold;">Reset Password Saya &rarr;</a></p>
@@ -211,7 +218,7 @@ def send_email_verification_email(recipient_email: str, recipient_name: str, tok
     validity = verification_validity_text(settings.EMAIL_VERIFICATION_TOKEN_EXPIRE_MINUTES)
 
     body_html = f"""<html><body>
-<p>Yth. {recipient_name},</p>
+<p>Yth. {_esc(recipient_name)},</p>
 <p>{_VERIFICATION_INTRO[kind]} Klik tautan berikut untuk memverifikasi alamat email ini — tautan berlaku {validity}:</p>
 <p><a href="{verify_url}" style="font-size:16px;font-weight:bold;">Verifikasi Email Saya &rarr;</a></p>
 <p>Kalau Anda tidak merasa melakukan ini, abaikan email ini.</p>
@@ -243,11 +250,11 @@ def send_action_item_reminder_email(
     due_str = due_date.strftime("%d %B %Y")
 
     body_html = f"""<html><body>
-<p>Yth. {recipient_name},</p>
+<p>Yth. {_esc(recipient_name)},</p>
 <p>Ini pengingat bahwa tugas berikut jatuh tempo <b>besok, {due_str}</b>:</p>
 <ul>
-  <li><b>Tugas:</b> {task}</li>
-  <li><b>Rapat:</b> {meeting_title}</li>
+  <li><b>Tugas:</b> {_esc(task)}</li>
+  <li><b>Rapat:</b> {_esc(meeting_title)}</li>
 </ul>
 <p><a href="{action_url}" style="font-size:16px;font-weight:bold;">Buka &rarr;</a></p>
 <p>Terima kasih.</p>

@@ -108,15 +108,24 @@ pub async fn confirm(st: &ApiState, req: Request<Body>) -> Result<Response<Body>
     let verified: Option<DateTime<Utc>> = row.try_get("email_verified_at")?;
     let hash: Option<String> = row.try_get("password_hash")?;
 
+    let now_fp = hash.as_deref().filter(|h| !h.is_empty()).map(password_fingerprint).unwrap_or_default();
     if pending.as_deref() == Some(email.as_str()) {
-        // Ganti email: alamat tujuan bisa sudah diambil akun lain sejak tautan dikirim.
-        let taken = sqlx::query("SELECT 1 FROM users WHERE email = $1 AND id <> $2 LIMIT 1")
+        if now_fp != fingerprint {
+            return Err(invalid()); // password diganti sejak tautan dibuat (mis. setelah sesi dicuri lalu direset)
+        }
+        // Ganti email: alamat tujuan bisa sudah diambil akun lain sejak tautan dikirim. Akun yang belum
+        // terverifikasi tidak dihitung: yang mengklik tautan ini terbukti pemilik inbox-nya, jadi baris
+        // itu (penyerobot, atau pendaftaran lama yang tak pernah selesai) dihapus.
+        let other = sqlx::query("SELECT id, email_verified_at FROM users WHERE email = $1 AND id <> $2 LIMIT 1 FOR UPDATE")
             .bind(&email)
             .bind(user_id)
             .fetch_optional(&mut *tx)
             .await?;
-        if taken.is_some() {
-            return Err(ApiError::detail(StatusCode::BAD_REQUEST, "Email sudah terdaftar"));
+        if let Some(o) = other {
+            if o.try_get::<Option<DateTime<Utc>>, _>("email_verified_at")?.is_some() {
+                return Err(ApiError::detail(StatusCode::BAD_REQUEST, "Email sudah terdaftar"));
+            }
+            sqlx::query("DELETE FROM users WHERE id = $1").bind(o.try_get::<Uuid, _>("id")?).execute(&mut *tx).await?;
         }
         sqlx::query(
             "UPDATE users SET email = $1, pending_email = NULL, email_verified_at = COALESCE(email_verified_at, $2) \
@@ -131,7 +140,6 @@ pub async fn confirm(st: &ApiState, req: Request<Body>) -> Result<Response<Body>
         if verified.is_some() {
             return detail_only(StatusCode::OK, "Email berhasil diverifikasi"); // klik kedua: tanpa perubahan
         }
-        let now_fp = hash.as_deref().filter(|h| !h.is_empty()).map(password_fingerprint).unwrap_or_default();
         if now_fp != fingerprint {
             return Err(invalid()); // tautan dari sebelum register ulang
         }

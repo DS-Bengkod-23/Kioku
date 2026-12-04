@@ -4,11 +4,14 @@
 //! - pengirim `SMTP_USER or "noreply@kioku.local"`;
 //! - bagian HTML dengan aturan charset `MIMEText(body, "html")`: teks ASCII → `us-ascii` + `7bit`,
 //!   selain itu `utf-8` + `base64`;
-//! - template HTML persis f-string Python (tanpa escape HTML, sama seperti Python).
+//! - template HTML persis f-string Python; teks dari pengguna (nama, judul, lokasi, tugas) di-escape
+//!   seperti `html.escape` (`_esc` di Python).
 //!
 //! Diuji terhadap email asli Python di `parity/oracle/oracle.json` (`mail`, `reset_email`).
 
 use chrono::{NaiveDate, NaiveDateTime};
+
+pub use crate::pycompat::py_html_escape as esc;
 use lettre::message::header::{ContentTransferEncoding, ContentType};
 use lettre::message::{Attachment, Body, Mailbox, MultiPart, SinglePart};
 use lettre::transport::smtp::authentication::Credentials;
@@ -117,6 +120,7 @@ pub fn invitation_subject(meeting_title: &str) -> String {
 /// `send_invitation_email`: `location` kosong ditulis `-`.
 pub fn invitation_html(recipient_name: &str, meeting_title: &str, scheduled_str: &str, location: &str, checkin_url: &str) -> String {
     let location_str = if location.is_empty() { "-" } else { location };
+    let (recipient_name, meeting_title, location_str) = (esc(recipient_name), esc(meeting_title), esc(location_str));
     format!(
         "<html><body>\n<p>Yth. {recipient_name},</p>\n<p>Anda diundang untuk menghadiri rapat berikut:</p>\n<ul>\n  \
 <li><b>Judul:</b> {meeting_title}</li>\n  <li><b>Waktu:</b> {scheduled_str}</li>\n  <li><b>Lokasi:</b> {location_str}</li>\n\
@@ -131,6 +135,7 @@ pub fn reminder_subject(task: &str) -> String {
 
 /// `send_action_item_reminder_email`.
 pub fn reminder_html(recipient_name: &str, task: &str, due_str: &str, meeting_title: &str, action_url: &str) -> String {
+    let (recipient_name, task, meeting_title) = (esc(recipient_name), esc(task), esc(meeting_title));
     format!(
         "<html><body>\n<p>Yth. {recipient_name},</p>\n<p>Ini pengingat bahwa tugas berikut jatuh tempo <b>besok, {due_str}</b>:</p>\n\
 <ul>\n  <li><b>Tugas:</b> {task}</li>\n  <li><b>Rapat:</b> {meeting_title}</li>\n</ul>\n\

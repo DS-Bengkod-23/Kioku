@@ -22,6 +22,21 @@ from app.tasks.calendar_sync import sync_meeting_calendar_task, delete_meeting_c
 logger = logging.getLogger(__name__)
 
 
+def _guest_user_id(db: Session, meeting_id: uuid.UUID, email: str) -> uuid.UUID | None:
+    """Akun pemilik email undangan, tapi hanya kalau akun itu belum punya baris di rapat ini (mis. ia
+    diundang dengan email lamanya sebelum ganti email) — satu user tidak boleh punya dua baris peserta.
+    Sama dengan penjaga NOT EXISTS di link_participants_by_email."""
+    user = find_verified_user_by_email(db, email)
+    if user is None:
+        return None
+    already = (
+        db.query(MeetingParticipant.id)
+        .filter(MeetingParticipant.meeting_id == meeting_id, MeetingParticipant.user_id == user.id)
+        .first()
+    )
+    return None if already else user.id
+
+
 def create_meeting(db: Session, organizer_id: uuid.UUID, data: MeetingCreate) -> Meeting:
     organizer_user = db.query(User).filter(User.id == organizer_id).first()
     if not organizer_user:
@@ -53,10 +68,9 @@ def create_meeting(db: Session, organizer_id: uuid.UUID, data: MeetingCreate) ->
     for email in dict.fromkeys(data.participant_emails):  # dedupe, pertahankan urutan
         if email == organizer_user.email:
             continue
-        existing_user = find_verified_user_by_email(db, email)
         p = MeetingParticipant(
             meeting_id=meeting.id,
-            user_id=existing_user.id if existing_user else None,
+            user_id=_guest_user_id(db, meeting.id, email),
             email=email,
             role=ParticipantRole.peserta
         )
@@ -221,10 +235,9 @@ def update_meeting(db: Session, meeting_id: uuid.UUID, user_id: uuid.UUID, data:
         to_add = [e for e in new_emails if e not in existing_peserta]
         new_participants = []
         for email in to_add:
-            existing_user = find_verified_user_by_email(db, email)
             p = MeetingParticipant(
                 meeting_id=meeting.id,
-                user_id=existing_user.id if existing_user else None,
+                user_id=_guest_user_id(db, meeting.id, email),
                 email=email,
                 role=ParticipantRole.peserta,
             )

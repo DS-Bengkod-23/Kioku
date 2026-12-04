@@ -7550,7 +7550,7 @@
   "part_type": "text/html",
   "part_charset": "utf-8",
   "part_cte": "base64",
-  "html": "<html><body>\n<p>Yth. Budi <Santoso> & co,</p>\n<p>Admin telah memicu reset password untuk akun Anda. Klik tautan berikut untuk membuat password baru sendiri\n\u2014 tautan ini cuma berlaku 30 menit dan cuma bisa dipakai sekali:</p>\n<p><a href=\"http://app.test/reset-password/tok.en-123\" style=\"font-size:16px;font-weight:bold;\">Reset Password Saya &rarr;</a></p>\n<p>Kalau Anda tidak meminta ini, abaikan email ini \u2014 password Anda tidak akan berubah kecuali Anda membuka\ntautan di atas.</p>\n<p>Terima kasih.</p>\n</body></html>",
+  "html": "<html><body>\n<p>Yth. Budi &lt;Santoso&gt; &amp; co,</p>\n<p>Admin telah memicu reset password untuk akun Anda. Klik tautan berikut untuk membuat password baru sendiri\n\u2014 tautan ini cuma berlaku 30 menit dan cuma bisa dipakai sekali:</p>\n<p><a href=\"http://app.test/reset-password/tok.en-123\" style=\"font-size:16px;font-weight:bold;\">Reset Password Saya &rarr;</a></p>\n<p>Kalau Anda tidak meminta ini, abaikan email ini \u2014 password Anda tidak akan berubah kecuali Anda membuka\ntautan di atas.</p>\n<p>Terima kasih.</p>\n</body></html>",
   "rcpt": [
    "budi@example.com"
   ]
@@ -9284,7 +9284,7 @@
       "charset": "utf-8",
       "cte": "base64",
       "disposition": null,
-      "text": "<html><body>\n<p>Yth. Siti \u00c4,</p>\n<p>Anda diundang untuk menghadiri rapat berikut:</p>\n<ul>\n  <li><b>Judul:</b> Rapat <Tim> & \u00c9valuasi</li>\n  <li><b>Waktu:</b> 03 December 2026 09:05</li>\n  <li><b>Lokasi:</b> -</li>\n</ul>\n<p>Konfirmasi kehadiran Anda melalui tautan berikut:<br>\n<a href=\"http://app.test/check-in/Tok_en-123abc\">http://app.test/check-in/Tok_en-123abc</a></p>\n<p>Atau scan QR code yang terlampir pada email ini.</p>\n<p>Terima kasih.</p>\n</body></html>"
+      "text": "<html><body>\n<p>Yth. Siti \u00c4,</p>\n<p>Anda diundang untuk menghadiri rapat berikut:</p>\n<ul>\n  <li><b>Judul:</b> Rapat &lt;Tim&gt; &amp; \u00c9valuasi</li>\n  <li><b>Waktu:</b> 03 December 2026 09:05</li>\n  <li><b>Lokasi:</b> -</li>\n</ul>\n<p>Konfirmasi kehadiran Anda melalui tautan berikut:<br>\n<a href=\"http://app.test/check-in/Tok_en-123abc\">http://app.test/check-in/Tok_en-123abc</a></p>\n<p>Atau scan QR code yang terlampir pada email ini.</p>\n<p>Terima kasih.</p>\n</body></html>"
      },
      {
       "type": "image/png",
@@ -9659,6 +9659,9 @@
   "ACTION_ITEM_REMINDER_HOUR_UTC": 8,
   "PIPELINE_HEARTBEAT_SECONDS": 100,
   "REMINDER_DB_MAX_CONNECTIONS": 2,
-  "EMAIL_VERIFICATION_TOKEN_EXPIRE_MINUTES": 1440
+  "EMAIL_VERIFICATION_TOKEN_EXPIRE_MINUTES": 1440,
+  "GOOGLE_CERTS_TIMEOUT_SECONDS": 120,
+  "GEMINI_UPLOAD_STATUS_RETRIES": 3,
+  "PIPELINE_DB_MAX_CONNECTIONS": 5
  }
 }

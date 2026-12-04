@@ -77,7 +77,11 @@ pub async fn me_patch(st: &ApiState, req: Request<Body>) -> Result<Response<Body
         if email == user.email {
             set.push(("pending_email", None));
         } else {
-            let taken = sqlx::query("SELECT 1 FROM users WHERE email = $1 LIMIT 1").bind(&email).fetch_optional(&st.db).await?;
+            // Akun belum terverifikasi tidak memblokir: ia dihapus saat tautan konfirmasi diklik.
+            let taken = sqlx::query("SELECT 1 FROM users WHERE email = $1 AND email_verified_at IS NOT NULL LIMIT 1")
+                .bind(&email)
+                .fetch_optional(&st.db)
+                .await?;
             if taken.is_some() {
                 return Err(ApiError::detail(StatusCode::BAD_REQUEST, "Email sudah terdaftar"));
             }

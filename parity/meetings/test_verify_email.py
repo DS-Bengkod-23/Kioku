@@ -8,7 +8,9 @@ import pytest
 from jose import jwt as jose_jwt
 
 from app.config import settings
-from app.services.auth import create_email_verification_token
+from sqlalchemy import text
+
+from app.services.auth import create_email_verification_token, create_password_reset_token
 from auth_helpers import access_token_for, google_token, hashed
 from mhelpers import U, Req, add_meeting, check, sid, verify_token_from_mail
 
@@ -85,6 +87,22 @@ CASES = {
         confirm_from_mail("org.baru@luar.test")],
         lambda db: add_meeting(db, "m1", ORG, [BUDI], outsiders=["org.baru@luar.test"])),
     "verify_token_as_bearer_401": ([Req("GET", ME, headers={"authorization": f"Bearer {belum_token()}"})], None),
+    # perbaikan review: nama di-escape di HTML email; penyerobot belum-terverifikasi tidak memblokir ganti
+    # email (barisnya dihapus saat dikonfirmasi); tautan ganti email gugur setelah password diganti;
+    # undangan tidak memberi satu user dua baris di satu rapat.
+    "verify_name_is_escaped_in_email": ([reg(name='</p><a href="https://evil.example/login">Login ulang</a>')], None),
+    "verify_change_over_unverified_squatter": ([
+        Req("PATCH", ME, as_user="budi", json={"email": BELUM.mail}), confirm_from_mail(BELUM.mail)], None),
+    "verify_change_link_dies_after_password_reset": ([
+        Req("PATCH", ME, as_user="budi", json={"email": "budi.baru@example.com"}),
+        Req("POST", "/api/v1/auth/reset-password/confirm", json={
+            "token": create_password_reset_token(BUDI.id, hashed("rahasia123")), "new_password": "password-baru"}),
+        confirm_from_mail("budi.baru@example.com")], None),
+    "verify_invite_no_second_row_for_same_user": ([
+        Req("PATCH", f"/api/v1/meetings/{sid('m1')}", as_user="org",
+            json={"participant_emails": [BUDI.mail, "budi.baru@example.com"]})],
+        lambda db: (add_meeting(db, "m1", ORG, [BUDI]),
+                    db.execute(text("UPDATE users SET email = 'budi.baru@example.com' WHERE id = :i"), {"i": BUDI.id}))),
 }
 
 GINA = U("gina", email="gina@example.com", name="Gina Penyerobot", verified=False)

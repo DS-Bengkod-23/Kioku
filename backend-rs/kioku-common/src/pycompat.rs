@@ -123,6 +123,22 @@ pub fn py_strip(s: &str) -> &str {
     s.trim_matches(py_isspace)
 }
 
+/// `html.escape(s)` Python (quote=True): `&` dulu, lalu `<`, `>`, `"`, `'` → `&#x27;`.
+pub fn py_html_escape(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#x27;"),
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
 /// Kesalahan `str.format` yang mungkin muncul dari template prompt.
 #[derive(Debug, PartialEq, Eq)]
 pub enum FormatError {

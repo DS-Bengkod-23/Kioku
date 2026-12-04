@@ -190,3 +190,70 @@ def test_resend_always_202(client, outbox, make_user):
         assert (r.status_code, r.json()) == (
             202, {"detail": "Kalau email terdaftar dan belum diverifikasi, tautan verifikasi baru sudah dikirim"})
     assert [(to, kind) for to, _, kind in outbox] == [("belum@example.com", "register")]
+
+
+def test_unverified_squatter_does_not_block_email_change(client, outbox, make_user, auth_headers, db_session):
+    user = make_user(email="lama@example.com")
+    squatter_id = make_user(email="baru@example.com", verified=False).id
+    r = client.patch(ME, json={"email": "baru@example.com"}, headers=auth_headers(user))
+    assert (r.status_code, r.json()["pending_email"]) == (200, "baru@example.com")
+    assert _confirm(client, outbox[0][1]).status_code == 200
+    db_session.expire_all()
+    assert db_session.get(User, user.id).email == "baru@example.com"
+    # pemilik inbox terbukti: baris penyerobot dihapus
+    assert db_session.query(User.id).filter(User.id == squatter_id).first() is None
+
+
+def test_change_link_dies_after_password_change(client, outbox, make_user, auth_headers, db_session):
+    from app.services.auth import hash_password
+
+    user = make_user(email="lama@example.com")
+    client.patch(ME, json={"email": "penyerang@example.com"}, headers=auth_headers(user))
+    db_session.get(User, user.id).password_hash = hash_password("password-baru")  # mis. lewat reset password
+    db_session.commit()
+    assert (_confirm(client, outbox[0][1]).status_code, _confirm(client, outbox[0][1]).json()) == (400, INVALID)
+    db_session.expire_all()
+    assert db_session.get(User, user.id).email == "lama@example.com"
+
+
+def test_verification_email_escapes_name():
+    import email as email_lib
+
+    from app.services import email as email_service
+
+    sent = {}
+
+    class FakeSMTP:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def sendmail(self, from_addr, to_addrs, msg):
+            sent["raw"] = msg
+
+    name = '</p><a href="https://evil.example/login">Login ulang</a><p>'
+    with patch.object(email_service, "_smtp_connection", lambda: FakeSMTP()):
+        email_service.send_email_verification_email("korban@example.com", name, "tok", "register")
+    html = email_lib.message_from_string(sent["raw"]).get_payload()[0].get_payload(decode=True).decode()
+    assert 'href="https://evil' not in html
+    assert "&lt;/p&gt;&lt;a href=&quot;https://evil.example/login&quot;&gt;" in html
+
+
+def test_invite_does_not_give_a_user_two_rows_in_one_meeting(client, make_user, auth_headers, db_session):
+    organizer = make_user()
+    member = make_user(email="lama@example.com")
+    with patch("app.services.meeting.send_invitation_email"), \
+            patch("app.services.meeting.sync_meeting_calendar_task"):
+        mid = client.post("/api/v1/meetings/", headers=auth_headers(organizer), json={
+            "title": "Rapat", "scheduled_at": "2027-01-04T02:00:00Z", "participant_emails": ["lama@example.com"],
+        }).json()["id"]
+        db_session.get(User, member.id).email = "baru@example.com"  # ganti email setelah diundang
+        db_session.commit()
+        r = client.patch(f"/api/v1/meetings/{mid}", headers=auth_headers(organizer),
+                         json={"participant_emails": ["lama@example.com", "baru@example.com"]})
+    assert r.status_code == 200, r.text
+    rows = db_session.query(MeetingParticipant).filter(MeetingParticipant.meeting_id == mid).all()
+    assert sorted((p.email, p.user_id == member.id) for p in rows if p.role.value == "peserta") == [
+        ("baru@example.com", False), ("lama@example.com", True)]

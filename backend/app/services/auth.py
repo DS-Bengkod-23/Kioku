@@ -1,3 +1,4 @@
+import functools
 import hashlib
 import io
 import logging
@@ -253,10 +254,19 @@ def confirm_email_verification(db: Session, token: str) -> None:
     if user is None:
         raise invalid
     now = datetime.now(timezone.utc)
+    current = password_fingerprint(user.password_hash) if user.password_hash else ""
     if user.pending_email is not None and user.pending_email == email:
-        # Ganti email: alamat tujuan bisa sudah diambil akun lain sejak tautan dikirim.
-        if db.query(User).filter(User.email == email, User.id != user.id).first():
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email sudah terdaftar")
+        if current != fingerprint:
+            raise invalid  # password diganti sejak tautan dibuat (mis. setelah sesi dicuri lalu direset)
+        # Ganti email: alamat tujuan bisa sudah diambil akun lain sejak tautan dikirim. Akun yang belum
+        # terverifikasi tidak dihitung: yang mengklik tautan ini terbukti pemilik inbox-nya, jadi baris
+        # itu (penyerobot, atau pendaftaran lama yang tak pernah selesai) dihapus.
+        other = db.query(User).filter(User.email == email, User.id != user.id).with_for_update().first()
+        if other is not None:
+            if other.email_verified_at is not None:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email sudah terdaftar")
+            db.delete(other)
+            db.flush()
         user.email = email
         user.pending_email = None
         if user.email_verified_at is None:
@@ -265,7 +275,6 @@ def confirm_email_verification(db: Session, token: str) -> None:
         if user.email_verified_at is not None:
             db.rollback()
             return  # klik kedua / pemindai tautan: tetap sukses, tanpa perubahan
-        current = password_fingerprint(user.password_hash) if user.password_hash else ""
         if current != fingerprint:
             raise invalid  # tautan dari sebelum register ulang
         user.email_verified_at = now
@@ -287,7 +296,7 @@ def authenticate_google(db: Session, id_token_str: str) -> User:
         # dari setting supaya test paritas bisa memakai kunci tiruan.
         payload = google_id_token.verify_token(
             id_token_str,
-            google_requests.Request(),
+            functools.partial(google_requests.Request(), timeout=settings.GOOGLE_CERTS_TIMEOUT_SECONDS),
             audience=settings.GOOGLE_CLIENT_ID,
             certs_url=settings.GOOGLE_ID_TOKEN_CERTS_URL,
         )
@@ -352,7 +361,8 @@ def update_profile(db: Session, user: User, data: UserProfileUpdateRequest) -> U
         if new_email == user.email:
             user.pending_email = None  # kembali ke email sekarang = batalkan permintaan
         else:
-            if db.query(User).filter(User.email == new_email).first():
+            # Akun belum terverifikasi tidak memblokir: ia dihapus saat tautan konfirmasi diklik.
+            if find_verified_user_by_email(db, new_email):
                 raise HTTPException(status_code=400, detail="Email sudah terdaftar")
             user.pending_email = verify_target = new_email
     for field, value in update_data.items():

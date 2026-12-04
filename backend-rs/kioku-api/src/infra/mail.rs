@@ -4,7 +4,7 @@
 //! menelan error dan mencatat `email_logs.status = failed`, sama seperti Python.
 
 use chrono::NaiveDateTime;
-use kioku_common::mail::{self, Smtp, SmtpConfig};
+use kioku_common::mail::{self, esc, Smtp, SmtpConfig};
 
 use super::qr::qr_png;
 use crate::fastapi::ApiError;
@@ -27,6 +27,7 @@ pub fn validity_text(minutes: i64) -> String {
 
 /// `send_email_verification_email`: isi HTML persis f-string Python.
 pub fn verification_email_html(name: &str, url: &str, intro: &str, validity: &str) -> String {
+    let name = esc(name);
     format!(
         "<html><body>\n<p>Yth. {name},</p>\n<p>{intro} Klik tautan berikut untuk memverifikasi alamat email ini — tautan berlaku {validity}:</p>\n\
 <p><a href=\"{url}\" style=\"font-size:16px;font-weight:bold;\">Verifikasi Email Saya &rarr;</a></p>\n\
@@ -36,6 +37,7 @@ pub fn verification_email_html(name: &str, url: &str, intro: &str, validity: &st
 
 /// Isi HTML persis f-string Python (termasuk baris baru dan entitas `&rarr;`).
 pub fn reset_email_html(name: &str, reset_url: &str, minutes: i64) -> String {
+    let name = esc(name);
     format!(
         "<html><body>\n<p>Yth. {name},</p>\n<p>Admin telah memicu reset password untuk akun Anda. Klik tautan berikut untuk membuat password baru sendiri\n\
 — tautan ini cuma berlaku {minutes} menit dan cuma bisa dipakai sekali:</p>\n<p><a href=\"{reset_url}\" style=\"font-size:16px;font-weight:bold;\">Reset Password Saya &rarr;</a></p>\n\
@@ -106,9 +108,10 @@ mod tests {
 
     #[test]
     fn verification_html_matches_python_template() {
-        // Salinan literal f-string `send_email_verification_email` (services/email.py).
-        let want = "<html><body>\n<p>Yth. Budi,</p>\n<p>Terima kasih telah mendaftar di Kioku. Klik tautan berikut untuk memverifikasi alamat email ini — tautan berlaku 24 jam:</p>\n<p><a href=\"http://app/verify-email/T\" style=\"font-size:16px;font-weight:bold;\">Verifikasi Email Saya &rarr;</a></p>\n<p>Kalau Anda tidak merasa melakukan ini, abaikan email ini.</p>\n<p>Terima kasih.</p>\n</body></html>";
-        let got = verification_email_html("Budi", "http://app/verify-email/T", "Terima kasih telah mendaftar di Kioku.", &validity_text(1440));
+        // Salinan literal f-string `send_email_verification_email` (services/email.py); nama di-escape
+        // seperti `html.escape` Python.
+        let want = "<html><body>\n<p>Yth. Budi &lt;/p&gt;&#x27;&amp;&quot;,</p>\n<p>Terima kasih telah mendaftar di Kioku. Klik tautan berikut untuk memverifikasi alamat email ini — tautan berlaku 24 jam:</p>\n<p><a href=\"http://app/verify-email/T\" style=\"font-size:16px;font-weight:bold;\">Verifikasi Email Saya &rarr;</a></p>\n<p>Kalau Anda tidak merasa melakukan ini, abaikan email ini.</p>\n<p>Terima kasih.</p>\n</body></html>";
+        let got = verification_email_html("Budi </p>'&\"", "http://app/verify-email/T", "Terima kasih telah mendaftar di Kioku.", &validity_text(1440));
         assert_eq!(got, want);
         assert_eq!(validity_text(90), "90 menit");
     }
