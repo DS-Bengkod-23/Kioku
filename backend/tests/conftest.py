@@ -103,12 +103,15 @@ def client():
 
 @pytest.fixture
 def make_user(db_session):
-    def _make(role: UserRole = UserRole.user, email: str | None = None, password: str = "password123") -> User:
+    def _make(
+        role: UserRole = UserRole.user, email: str | None = None, password: str = "password123", verified: bool = True
+    ) -> User:
         user = User(
             email=email or f"{uuid.uuid4()}@example.com",
             name="Test User",
             password_hash=hash_password(password),
             role=role,
+            email_verified_at=datetime.now(timezone.utc) if verified else None,
         )
         db_session.add(user)
         db_session.commit()

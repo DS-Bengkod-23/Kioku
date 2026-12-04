@@ -882,6 +882,8 @@ RUST_SETTINGS = [
     "CALENDAR_API_TIMEOUT_SECONDS", "REMINDER_ENGINE", "ACTION_ITEM_REMINDER_HOUR_UTC",
     # perbaikan review Tahap 4 (angka yang tadinya tertanam di kode)
     "PIPELINE_HEARTBEAT_SECONDS", "REMINDER_DB_MAX_CONNECTIONS",
+    # verifikasi email
+    "EMAIL_VERIFICATION_TOKEN_EXPIRE_MINUTES",
 ]
 
 

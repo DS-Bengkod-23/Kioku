@@ -10,6 +10,7 @@ Beda perilaku dengan seeder otomatis: script ini MENOLAK kalau emailnya sudah ad
 sedangkan seeder otomatis akan menaikkan role akun tersebut.
 """
 import argparse
+from datetime import datetime, timezone
 import os
 import sys
 
@@ -33,6 +34,7 @@ def seed_admin(email: str, password: str, name: str) -> None:
             name=name,
             password_hash=hash_password(password),
             role=UserRole.superadmin,
+            email_verified_at=datetime.now(timezone.utc),
         )
         db.add(user)
         db.commit()

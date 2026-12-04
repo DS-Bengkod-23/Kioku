@@ -47,6 +47,11 @@ class User(Base):
     # boolean needed. Checked on every request in _decode_user_token, not
     # just at login.
     suspended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # NULL = email belum dibuktikan (klik tautan verifikasi). Akun seperti itu tidak bisa login dan
+    # tidak pernah ditautkan ke undangan rapat atau login Google (lihat services/auth.py).
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Email baru yang diminta lewat PATCH /auth/me; baru menggantikan `email` setelah tautan diklik.
+    pending_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     job_title: Mapped[str | None] = mapped_column(String(255), nullable=True)
     department: Mapped[str | None] = mapped_column(String(255), nullable=True)
     bio: Mapped[str | None] = mapped_column(Text, nullable=True)

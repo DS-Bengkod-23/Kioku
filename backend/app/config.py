@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     CHECKIN_TOKEN_EXPIRE_HOURS: int = 24
     # Umur link reset password yang dikirim lewat email (token JWT purpose=password_reset).
     PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 30
+    # Umur tautan verifikasi email (register & ganti email; token JWT purpose=email_verify).
+    EMAIL_VERIFICATION_TOKEN_EXPIRE_MINUTES: int = 1440
     # Batas percobaan per IP per menit untuk register, login, dan login Google
     # (masing-masing endpoint punya hitungan sendiri). Dipakai FastAPI dan gateway Rust.
     AUTH_RATE_LIMIT_PER_MINUTE: int = 10

@@ -17,6 +17,7 @@ Idempotent, dan sengaja konservatif terhadap akun yang sudah ada:
 """
 import sys
 from dataclasses import dataclass
+from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
@@ -77,6 +78,8 @@ def seed_accounts(db: Session, accounts: list[SeedAccount]) -> None:
                     password_hash=hash_password(account.password),
                     role=account.role,
                     auth_provider=AuthProvider.local,
+                    # Email dari .env pengelola server: dianggap sudah terverifikasi.
+                    email_verified_at=datetime.now(timezone.utc),
                 )
             )
             db.commit()
