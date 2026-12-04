@@ -1,4 +1,4 @@
-import uuid
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 from sqlalchemy.orm import Session
 from app.config import settings
@@ -14,6 +14,8 @@ from app.schemas.auth import (
     UserProfileUpdateRequest,
     GoogleAuthRequest,
     PasswordResetConfirmRequest,
+    VerifyEmailConfirmRequest,
+    VerifyEmailResendRequest,
 )
 from app.services.auth import (
     hash_password,
@@ -27,6 +29,10 @@ from app.services.auth import (
     build_profile_response,
     upload_avatar,
     delete_avatar,
+    register_user,
+    confirm_email_verification,
+    resend_verification,
+    link_participants_by_email,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -35,18 +41,8 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 @limiter.limit(f"{settings.AUTH_RATE_LIMIT_PER_MINUTE}/minute")
 def register(request: Request, body: UserRegister, db: Session = Depends(get_db)):
-    if db.query(User).filter(User.email == body.email).first():
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email sudah terdaftar")
-    user = User(
-        id=uuid.uuid4(),
-        email=body.email,
-        name=body.name,
-        password_hash=hash_password(body.password),
-    )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-    return user
+    # Akun baru belum bisa login sampai tautan verifikasi di emailnya diklik.
+    return register_user(db, body.name, body.email, body.password)
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -58,6 +54,9 @@ def login(request: Request, body: UserLogin, db: Session = Depends(get_db)):
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Email atau password salah",
         )
+    # Dicek setelah password benar, jadi tidak membocorkan apa pun ke yang salah menebak password.
+    if user.email_verified_at is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Email belum diverifikasi")
     return TokenResponse(
         access_token=create_access_token({"sub": str(user.id)}),
         id=user.id,
@@ -92,8 +91,26 @@ def confirm_password_reset(body: PasswordResetConfirmRequest, db: Session = Depe
             detail="Token reset tidak valid atau sudah expired",
         )
     user.password_hash = hash_password(body.new_password)
+    if user.email_verified_at is None:
+        # Tautan reset dikirim ke users.email, jadi membukanya juga membuktikan email itu.
+        user.email_verified_at = datetime.now(timezone.utc)
+        link_participants_by_email(db, user.id, user.email)
     db.commit()
     return {"detail": "Password berhasil direset"}
+
+
+@router.post("/verify-email/confirm")
+def confirm_verify_email(body: VerifyEmailConfirmRequest, db: Session = Depends(get_db)):
+    confirm_email_verification(db, body.token)
+    return {"detail": "Email berhasil diverifikasi"}
+
+
+@router.post("/verify-email/resend", status_code=status.HTTP_202_ACCEPTED)
+@limiter.limit(f"{settings.AUTH_RATE_LIMIT_PER_MINUTE}/minute")
+def resend_verify_email(request: Request, body: VerifyEmailResendRequest, db: Session = Depends(get_db)):
+    # Jawaban sama apa pun hasilnya: endpoint tanpa login ini tidak memberi tahu email mana yang terdaftar.
+    resend_verification(db, body.email)
+    return {"detail": "Kalau email terdaftar dan belum diverifikasi, tautan verifikasi baru sudah dikirim"}
 
 
 @router.get("/me", response_model=UserProfileResponse)

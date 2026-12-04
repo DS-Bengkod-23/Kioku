@@ -194,6 +194,40 @@ tautan di atas.</p>
         conn.sendmail(msg["From"], [recipient_email], msg.as_string())
 
 
+_VERIFICATION_INTRO = {
+    "register": "Terima kasih telah mendaftar di Kioku.",
+    "change": "Ada permintaan mengganti email akun Kioku Anda ke alamat ini.",
+}
+
+
+def verification_validity_text(minutes: int) -> str:
+    return f"{minutes // 60} jam" if minutes % 60 == 0 else f"{minutes} menit"
+
+
+def send_email_verification_email(recipient_email: str, recipient_name: str, token: str, kind: str) -> None:
+    # Tidak menelan exception (pola send_password_reset_email); yang memutuskan gagal kirim
+    # boleh diabaikan adalah pemanggilnya (services/auth.py::send_verification).
+    verify_url = f"{settings.APP_BASE_URL}/verify-email/{token}"
+    validity = verification_validity_text(settings.EMAIL_VERIFICATION_TOKEN_EXPIRE_MINUTES)
+
+    body_html = f"""<html><body>
+<p>Yth. {recipient_name},</p>
+<p>{_VERIFICATION_INTRO[kind]} Klik tautan berikut untuk memverifikasi alamat email ini — tautan berlaku {validity}:</p>
+<p><a href="{verify_url}" style="font-size:16px;font-weight:bold;">Verifikasi Email Saya &rarr;</a></p>
+<p>Kalau Anda tidak merasa melakukan ini, abaikan email ini.</p>
+<p>Terima kasih.</p>
+</body></html>"""
+
+    msg = MIMEMultipart("mixed")
+    msg["Subject"] = "Verifikasi Email Akun Kioku Anda"
+    msg["From"] = settings.SMTP_USER or "noreply@kioku.local"
+    msg["To"] = recipient_email
+    msg.attach(MIMEText(body_html, "html"))
+
+    with _smtp_connection() as conn:
+        conn.sendmail(msg["From"], [recipient_email], msg.as_string())
+
+
 def send_action_item_reminder_email(
     recipient_email: str,
     recipient_name: str,

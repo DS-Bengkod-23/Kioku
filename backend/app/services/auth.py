@@ -1,5 +1,6 @@
 import hashlib
 import io
+import logging
 import uuid
 from datetime import datetime, timedelta, timezone
 from jose import JWTError, jwt
@@ -7,6 +8,7 @@ from passlib.context import CryptContext
 from PIL import Image
 from fastapi import Depends, HTTPException, Request, UploadFile, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 from google.oauth2 import id_token as google_id_token
 from google.auth.transport import requests as google_requests
@@ -15,7 +17,12 @@ from app.config import settings
 from app.database import get_db
 from app.models.user import User, AuthProvider, UserRole
 from app.schemas.auth import UserProfileResponse, UserProfileUpdateRequest
+from app.services import email as email_service
 from app.services import storage
+
+logger = logging.getLogger(__name__)
+
+VERIFY_INVALID = "Tautan verifikasi tidak valid atau sudah kedaluwarsa"
 
 # Ekstensi yang diterima buat avatar, dan format Pillow yang harus terdeteksi
 # untuk masing-masing -- sama seperti mutagen di services/recording.py, ini
@@ -161,6 +168,119 @@ def decode_password_reset_token(token: str) -> tuple[uuid.UUID, str]:
         ) from e
 
 
+def create_email_verification_token(user_id: uuid.UUID, email: str, password_hash: str | None) -> str:
+    """Tautan verifikasi email (register & ganti email). `email` = alamat yang dibuktikan; `pwd` =
+    sidik jari hash password saat dibuat, jadi tautan register gugur begitu akun belum-terverifikasi
+    ditimpa register ulang. Klaim `purpose` membuatnya tidak pernah sah sebagai access token."""
+    payload = {
+        "sub": str(user_id),
+        "purpose": "email_verify",
+        "email": email,
+        "pwd": password_fingerprint(password_hash) if password_hash else "",
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=settings.EMAIL_VERIFICATION_TOKEN_EXPIRE_MINUTES),
+    }
+    return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm="HS256")
+
+
+def decode_email_verification_token(token: str) -> tuple[uuid.UUID, str, str]:
+    """(user_id, email yang dibuktikan, sidik jari password)."""
+    try:
+        payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=["HS256"])
+        if payload.get("purpose") != "email_verify":
+            raise ValueError("wrong token purpose")
+        email, fingerprint = payload["email"], payload["pwd"]
+        if not isinstance(email, str) or not isinstance(fingerprint, str):
+            raise ValueError("bad claims")
+        return uuid.UUID(payload["sub"]), email, fingerprint
+    except (JWTError, ValueError, KeyError, TypeError) as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=VERIFY_INVALID) from e
+
+
+def link_participants_by_email(db: Session, user_id: uuid.UUID, email: str) -> None:
+    """Tautkan baris peserta tanpa pemilik dengan email ini ke user yang baru membuktikan email itu.
+    Dipanggil di setiap titik verifikasi (konfirmasi tautan, login Google, reset password). NOT EXISTS:
+    user yang sudah punya baris di rapat itu tidak mendapat baris kedua. Tidak commit."""
+    db.flush()
+    db.execute(
+        text(
+            "UPDATE meeting_participants mp SET user_id = :uid"
+            " WHERE mp.user_id IS NULL AND mp.email = :email"
+            " AND NOT EXISTS (SELECT 1 FROM meeting_participants x"
+            " WHERE x.meeting_id = mp.meeting_id AND x.user_id = :uid)"
+        ),
+        {"uid": user_id, "email": email},
+    )
+
+
+def find_verified_user_by_email(db: Session, email: str) -> User | None:
+    """Akun pemilik email untuk undangan rapat: hanya akun yang emailnya sudah terbukti."""
+    return db.query(User).filter(User.email == email, User.email_verified_at.isnot(None)).first()
+
+
+def send_verification(user: User, email: str, kind: str) -> None:
+    """Kirim tautan verifikasi ke `email` (kind "register" / "change"). Dipanggil setelah commit;
+    gagal kirim hanya dicatat — user bisa meminta kirim ulang."""
+    token = create_email_verification_token(user.id, email, user.password_hash)
+    try:
+        email_service.send_email_verification_email(email, user.name, token, kind)
+    except Exception:
+        logger.exception("Gagal mengirim email verifikasi ke %s", email)
+
+
+def register_user(db: Session, name: str, email: str, password: str) -> User:
+    # Akun belum-terverifikasi dengan email yang sama ditimpa: siapa pun yang memegang inbox-nya yang
+    # akhirnya mengaktifkan akun, jadi penyerobot tidak bisa mengunci email orang lain.
+    user = db.query(User).filter(User.email == email).with_for_update().first()
+    if user is not None and user.email_verified_at is not None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email sudah terdaftar")
+    if user is None:
+        user = User(id=uuid.uuid4(), email=email, name=name, password_hash=hash_password(password))
+        db.add(user)
+    else:
+        user.name = name
+        user.password_hash = hash_password(password)
+    db.commit()
+    db.refresh(user)
+    send_verification(user, user.email, "register")
+    return user
+
+
+def confirm_email_verification(db: Session, token: str) -> None:
+    user_id, email, fingerprint = decode_email_verification_token(token)
+    invalid = HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=VERIFY_INVALID)
+    # FOR UPDATE: konfirmasi bersamaan untuk akun yang sama dijalankan satu per satu.
+    user = db.query(User).filter(User.id == user_id).with_for_update().first()
+    if user is None:
+        raise invalid
+    now = datetime.now(timezone.utc)
+    if user.pending_email is not None and user.pending_email == email:
+        # Ganti email: alamat tujuan bisa sudah diambil akun lain sejak tautan dikirim.
+        if db.query(User).filter(User.email == email, User.id != user.id).first():
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email sudah terdaftar")
+        user.email = email
+        user.pending_email = None
+        if user.email_verified_at is None:
+            user.email_verified_at = now
+    elif user.email == email:
+        if user.email_verified_at is not None:
+            db.rollback()
+            return  # klik kedua / pemindai tautan: tetap sukses, tanpa perubahan
+        current = password_fingerprint(user.password_hash) if user.password_hash else ""
+        if current != fingerprint:
+            raise invalid  # tautan dari sebelum register ulang
+        user.email_verified_at = now
+    else:
+        raise invalid
+    link_participants_by_email(db, user.id, email)
+    db.commit()
+
+
+def resend_verification(db: Session, email: str) -> None:
+    user = db.query(User).filter(User.email == email).first()
+    if user is not None and user.email_verified_at is None and user.password_hash:
+        send_verification(user, user.email, "register")
+
+
 def authenticate_google(db: Session, id_token_str: str) -> User:
     try:
         # Sama dengan google_id_token.verify_oauth2_token, tapi alamat sertifikatnya
@@ -198,6 +318,13 @@ def authenticate_google(db: Session, id_token_str: str) -> User:
         user = db.query(User).filter(User.email == email).first()
         if user is not None:
             user.google_sub = google_sub
+            if user.email_verified_at is None:
+                # Google sudah membuktikan email ini milik si pemegang token. Akun belum-terverifikasi
+                # dengan email yang sama dibuat orang lain (atau pemiliknya sendiri yang belum klik
+                # tautan): password-nya dibuang supaya pembuatnya tidak bisa masuk lagi.
+                user.email_verified_at = datetime.now(timezone.utc)
+                user.password_hash = None
+                link_participants_by_email(db, user.id, email)
         else:
             user = User(
                 id=uuid.uuid4(),
@@ -206,8 +333,10 @@ def authenticate_google(db: Session, id_token_str: str) -> User:
                 password_hash=None,
                 auth_provider=AuthProvider.google,
                 google_sub=google_sub,
+                email_verified_at=datetime.now(timezone.utc),
             )
             db.add(user)
+            link_participants_by_email(db, user.id, email)
     db.commit()
     db.refresh(user)
     return user
@@ -215,13 +344,23 @@ def authenticate_google(db: Session, id_token_str: str) -> User:
 
 def update_profile(db: Session, user: User, data: UserProfileUpdateRequest) -> User:
     update_data = data.model_dump(exclude_unset=True)
-    if "email" in update_data and update_data["email"] != user.email:
-        if db.query(User).filter(User.email == update_data["email"]).first():
-            raise HTTPException(status_code=400, detail="Email sudah terdaftar")
+    verify_target = None
+    # Email baru tidak langsung berlaku: disimpan di pending_email sampai tautan di email itu diklik.
+    # `email: null` tetap diteruskan apa adanya seperti sebelumnya.
+    if update_data.get("email") is not None:
+        new_email = update_data.pop("email")
+        if new_email == user.email:
+            user.pending_email = None  # kembali ke email sekarang = batalkan permintaan
+        else:
+            if db.query(User).filter(User.email == new_email).first():
+                raise HTTPException(status_code=400, detail="Email sudah terdaftar")
+            user.pending_email = verify_target = new_email
     for field, value in update_data.items():
         setattr(user, field, value)
     db.commit()
     db.refresh(user)
+    if verify_target is not None:
+        send_verification(user, verify_target, "change")
     return user
 
 
@@ -231,6 +370,7 @@ def build_profile_response(user: User) -> UserProfileResponse:
         id=user.id,
         name=user.name,
         email=user.email,
+        pending_email=user.pending_email,
         role=user.role,
         job_title=user.job_title,
         department=user.department,

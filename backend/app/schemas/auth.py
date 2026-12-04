@@ -40,6 +40,8 @@ class UserProfileResponse(BaseModel):
     id: UUID
     name: str
     email: str
+    # Email baru yang menunggu klik tautan konfirmasi (PATCH /auth/me); None kalau tidak ada.
+    pending_email: Optional[str] = None
     role: UserRole
     job_title: Optional[str] = None
     department: Optional[str] = None
@@ -53,6 +55,14 @@ class UserProfileResponse(BaseModel):
 class PasswordResetConfirmRequest(BaseModel):
     token: str
     new_password: str
+
+
+class VerifyEmailConfirmRequest(BaseModel):
+    token: str
+
+
+class VerifyEmailResendRequest(BaseModel):
+    email: str
 
 
 class UserProfileUpdateRequest(BaseModel):

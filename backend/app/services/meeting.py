@@ -16,6 +16,7 @@ from app.models.calendar_sync_event import CalendarSyncEvent
 from app.schemas.meeting import MeetingCreate, MeetingUpdate, MeetingListResponse
 from app.services.invitation import create_invitations
 from app.services.email import send_invitation_email
+from app.services.auth import find_verified_user_by_email
 from app.tasks.calendar_sync import sync_meeting_calendar_task, delete_meeting_calendar_events_task
 
 logger = logging.getLogger(__name__)
@@ -52,7 +53,7 @@ def create_meeting(db: Session, organizer_id: uuid.UUID, data: MeetingCreate) ->
     for email in dict.fromkeys(data.participant_emails):  # dedupe, pertahankan urutan
         if email == organizer_user.email:
             continue
-        existing_user = db.query(User).filter(User.email == email).first()
+        existing_user = find_verified_user_by_email(db, email)
         p = MeetingParticipant(
             meeting_id=meeting.id,
             user_id=existing_user.id if existing_user else None,
@@ -220,7 +221,7 @@ def update_meeting(db: Session, meeting_id: uuid.UUID, user_id: uuid.UUID, data:
         to_add = [e for e in new_emails if e not in existing_peserta]
         new_participants = []
         for email in to_add:
-            existing_user = db.query(User).filter(User.email == email).first()
+            existing_user = find_verified_user_by_email(db, email)
             p = MeetingParticipant(
                 meeting_id=meeting.id,
                 user_id=existing_user.id if existing_user else None,

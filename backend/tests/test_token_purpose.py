@@ -30,6 +30,13 @@ def test_calendar_state_token_rejected_as_access_token(client, make_user):
     _assert_rejected(_get_me(client, create_calendar_state_token(user.id)))
 
 
+def test_email_verification_token_rejected_as_access_token(client, make_user):
+    from app.services.auth import create_email_verification_token
+
+    user = make_user()
+    _assert_rejected(_get_me(client, create_email_verification_token(user.id, user.email, user.password_hash)))
+
+
 def test_access_token_still_accepted(client, make_user):
     user = make_user()
     response = _get_me(client, create_access_token({"sub": str(user.id)}))
