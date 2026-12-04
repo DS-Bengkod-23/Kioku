@@ -127,6 +127,10 @@ def test_register_on_one_engine_login_on_other(http, db, make, use):
         r = send(http[make], reg(email=email, password=pw), next_ip())
         assert r.status_code == 201, r.text
         r = send(http[use], login(email, pw), next_ip())
+        assert r.status_code == 403, r.text  # belum klik tautan verifikasi
+        db.execute(__import__("sqlalchemy").text("UPDATE users SET email_verified_at = now() WHERE email=:e"), {"e": email})
+        db.commit()
+        r = send(http[use], login(email, pw), next_ip())
         assert r.status_code == 200, r.text
         stored = db.execute(__import__("sqlalchemy").text("SELECT password_hash FROM users WHERE email=:e"), {"e": email}).scalar()
         db.rollback()

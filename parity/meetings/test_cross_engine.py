@@ -44,6 +44,20 @@ def test_meeting_written_by_one_engine_is_readable_by_the_other(http, db, fresh,
 
 
 @pytest.mark.parametrize("writer,reader", [("native", "direct"), ("direct", "native")])
+def test_verification_link_from_one_engine_is_confirmed_by_the_other(http, db, fresh, writer, reader):
+    from mhelpers import verify_token_from_mail
+
+    mail = f"lintas.{writer}@example.com"
+    body = {"name": "Lintas", "email": mail, "password": "rahasia123"}
+    assert http[writer].post("/api/v1/auth/register", json=body).status_code == 201
+    login = {"email": mail, "password": "rahasia123"}
+    assert http[reader].post("/api/v1/auth/login", json=login).status_code == 403
+    confirmed = http[reader].post("/api/v1/auth/verify-email/confirm", json={"token": verify_token_from_mail(mail)})
+    assert confirmed.status_code == 200
+    assert http[writer].post("/api/v1/auth/login", json=login).status_code == 200
+
+
+@pytest.mark.parametrize("writer,reader", [("native", "direct"), ("direct", "native")])
 def test_action_item_written_by_one_engine_is_used_by_the_other(http, db, fresh, writer, reader):
     mid = http[writer].post("/api/v1/meetings/", json=CREATE, headers=h(ORG)).json()["id"]
     detail = http[writer].get(f"/api/v1/meetings/{mid}", headers=h(ORG)).json()

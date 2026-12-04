@@ -70,6 +70,9 @@ class U:
     bio: str | None = None
     avatar_object_key: str | None = None
     extra: dict = field(default_factory=dict)
+    # verifikasi email: default terverifikasi supaya kasus lama tidak berubah
+    verified: bool = True
+    pending_email: str | None = None
 
     @property
     def id(self) -> uuid.UUID:
@@ -86,12 +89,14 @@ def seed(db, users: list[U], extra_sql: list[tuple[str, dict]] = ()) -> None:
         db.execute(
             text(
                 "INSERT INTO users (id, email, name, password_hash, auth_provider, role, google_sub, suspended_at,"
-                " job_title, department, bio, avatar_object_key, created_at) VALUES (:id, :email, :name, :pw,"
-                " CAST(:ap AS authprovider), CAST(:role AS userrole), :gs, :susp, :jt, :dep, :bio, :av, :ca)"
+                " job_title, department, bio, avatar_object_key, created_at, email_verified_at, pending_email)"
+                " VALUES (:id, :email, :name, :pw, CAST(:ap AS authprovider), CAST(:role AS userrole), :gs, :susp,"
+                " :jt, :dep, :bio, :av, :ca, :ver, :pend)"
             ),
             dict(id=u.id, email=u.mail, name=u.name or u.key.title(), pw=pw, ap=u.auth_provider, role=u.role,
                  gs=u.google_sub, susp=SEED_TIME if u.suspended else None, jt=u.job_title, dep=u.department,
-                 bio=u.bio, av=u.avatar_object_key, ca=SEED_TIME),
+                 bio=u.bio, av=u.avatar_object_key, ca=SEED_TIME, ver=SEED_TIME if u.verified else None,
+                 pend=u.pending_email),
         )
     for sql, params in extra_sql:
         db.execute(text(sql), params)
@@ -265,7 +270,8 @@ def db_snapshot(db, norm: Norm, seeds: list[U]) -> dict:
     users = []
     for r in db.execute(text(
         "SELECT id, email, name, password_hash, auth_provider::text, role::text, google_sub, suspended_at, job_title,"
-        " department, bio, avatar_object_key, created_at FROM users ORDER BY email, name"
+        " department, bio, avatar_object_key, created_at, email_verified_at, pending_email FROM users"
+        " ORDER BY email, name"
     )).mappings():
         pw = r["password_hash"]
         if pw is not None and pw == seed_hashes.get(str(r["id"])):
@@ -274,7 +280,8 @@ def db_snapshot(db, norm: Norm, seeds: list[U]) -> dict:
             pw = "<bcrypt-new>"
         users.append([norm.uuid(str(r["id"])), r["email"], r["name"], pw, r["auth_provider"], r["role"],
                       r["google_sub"], _ts(r["suspended_at"]), r["job_title"], r["department"], r["bio"],
-                      norm.value(r["avatar_object_key"]) if r["avatar_object_key"] else None, _ts(r["created_at"])])
+                      norm.value(r["avatar_object_key"]) if r["avatar_object_key"] else None, _ts(r["created_at"]),
+                      _ts(r["email_verified_at"]), r["pending_email"]])
     audit = [
         [norm.uuid(str(r["actor_id"])) if r["actor_id"] else None, r["action"], r["target_type"],
          norm.uuid(str(r["target_id"])), r["reason"], _ts(r["created_at"])]

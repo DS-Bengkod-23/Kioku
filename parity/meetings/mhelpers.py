@@ -30,6 +30,7 @@ MAILHOG = "http://mailhog:8025"
 MOCK = "http://mock-gemini:8090"
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{43}$")
 TOKEN_IN_RE = re.compile(r"(?<=/check-in/)[A-Za-z0-9_-]{43}")
+VERIFY_LINK_RE = re.compile(r"(?<=/verify-email/)[A-Za-z0-9_.-]+")
 TS_RE = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{6})?Z$")
 # Waktu yang dibuat "sekarang" (oleh seed relatif atau oleh engine) wajar beda antar-run; waktu yang
 # jauh dari sekarang (dari request/seed tetap) harus sama persis.
@@ -66,6 +67,9 @@ class Norm(BaseNorm):
                 return ts_norm(datetime.fromisoformat(v.replace("Z", "+00:00")))
             if "/check-in/" in v:
                 v = TOKEN_IN_RE.sub(lambda m: self.tok(m.group(0)), v)
+            if "/verify-email/" in v:
+                # JWT verifikasi: `exp` beda antar-run; isinya dibandingkan lewat respons/DB, bukan teks tautan
+                v = VERIFY_LINK_RE.sub("<jwt>", v)
         return super().value(v)
 
 
@@ -219,6 +223,8 @@ def db_snapshot(db, norm: Norm) -> dict:
                         " ai.ai_assignee_text, ai.ai_due_date_text, ai.reminder_sent_at FROM action_items ai"
                         " JOIN meetings m ON m.id = ai.meeting_id"
                         " LEFT JOIN meeting_participants p ON p.id = ai.assignee_participant_id ORDER BY m.title, ai.task",
+        "users": "SELECT email, name, pending_email, email_verified_at, password_hash IS NOT NULL AS has_pw,"
+                 " google_sub FROM users ORDER BY email",
         "email_logs": "SELECT recipient, type::text, status::text, sent_at FROM email_logs ORDER BY recipient, type",
         "calendar_sync_events": "SELECT p.email, e.google_event_id FROM calendar_sync_events e"
                                 " JOIN meeting_participants p ON p.id = e.meeting_participant_id ORDER BY p.email",
@@ -246,6 +252,21 @@ def new_mails(marker: str | None) -> list[str]:
         if len(items) < 50:
             return out[::-1]
         start += 50
+
+
+def verify_token_from_mail(address: str, back: int = 0) -> str:
+    """Token di tautan verifikasi email ke `address` (`back`=0 terbaru, 1 sebelumnya, ...)."""
+    items = httpx.get(f"{MAILHOG}/api/v2/search", params={"kind": "to", "query": address}, timeout=10).json()["items"]
+    tokens = []
+    for it in items:  # terbaru dulu
+        msg = email.message_from_string(it["Raw"]["Data"])
+        for part in msg.walk():
+            if part.get_content_type() == "text/html":
+                found = VERIFY_LINK_RE.search(part.get_payload(decode=True).decode(part.get_content_charset()))
+                if found:
+                    tokens.append(found.group(0))
+    assert len(tokens) > back, f"tautan verifikasi ke {address} tidak ditemukan ({len(tokens)} email)"
+    return tokens[back]
 
 
 def mail_snapshot(raws: list[str], norm: Norm) -> list:
@@ -347,6 +368,7 @@ def run_on(client, db, users, reqs, setup=None, calendar=None, direct=False) -> 
     marker = mail_marker()
     responses = []
     for r in reqs:
+        r = r() if callable(r) else r  # langkah yang butuh hasil langkah sebelumnya (mis. token dari email)
         responses.append(response_snapshot(CanonResponse(send(client, r, ip)), norm))
         if calendar is not None:
             drain_python_tasks() if direct else settle_rust_sync()
