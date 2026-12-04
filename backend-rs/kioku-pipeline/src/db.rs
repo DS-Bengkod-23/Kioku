@@ -41,7 +41,10 @@ const ATTEMPTS_EXHAUSTED: &str =
 pub async fn claim(pool: &PgPool, lease_seconds: i64, max_retries: u32) -> Result<Option<Job>, PipelineError> {
     sqlx::query(
         "UPDATE recordings SET processing_status = 'failed', error_message = $2,
-                pipeline_locked_until = NULL, pipeline_next_attempt_at = NULL
+                pipeline_locked_until = NULL, pipeline_next_attempt_at = NULL,
+                -- naikkan fence: percobaan basi yang kuncinya habis tidak boleh lagi menulis
+                -- (set_step/save_results) ke rekaman yang sudah ditandai gagal di sini
+                pipeline_attempts = pipeline_attempts + 1
           WHERE pipeline_attempts - pipeline_givebacks > $1
             AND processing_status IN ('queued', 'transcribing', 'diarizing', 'extracting')
             AND (pipeline_locked_until IS NULL OR pipeline_locked_until < now())",
@@ -314,6 +317,19 @@ pub async fn save_results(pool: &PgPool, job: &Job, r: &Results) -> Result<(), P
         .execute(&mut *tx)
         .await
         .map_err(infra)?;
+    // Langkah terakhir (`extract` → `completed`) ikut transaksi yang sama: kalau dipisah, restart/crash
+    // tepat sesudah commit hasil meninggalkan rekaman `extracting` yang lalu diproses ulang dari awal.
+    sqlx::query(&format!(
+        "UPDATE recordings
+            SET processing_steps = COALESCE(processing_steps, '{{}}'::jsonb) || jsonb_build_object('extract', 'completed'),
+                processing_status = 'completed'
+          WHERE {OWNED}"
+    ))
+    .bind(job.recording_id)
+    .bind(job.fence)
+    .execute(&mut *tx)
+    .await
+    .map_err(infra)?;
     tx.commit().await.map_err(infra)
 }
 
@@ -498,7 +514,8 @@ mod tests {
         sqlx::query("DELETE FROM notulen_versions WHERE meeting_id = $1").bind(job.meeting_id).execute(&pool).await.unwrap();
         cleanup(&pool, &job).await;
         assert_eq!((status.as_str(), locked, summaries), ("completed", true, 1));
-        assert_eq!(steps, Some(serde_json::json!({"upload": "completed"})));
+        // langkah terakhir & status rekaman ikut transaksi hasil (bukan set_step terpisah)
+        assert_eq!(steps, Some(serde_json::json!({"upload": "completed", "extract": "completed"})));
     }
 
     #[tokio::test]
@@ -514,6 +531,9 @@ mod tests {
             .unwrap();
         // Rekaman lain di database paritas boleh ikut terambil; yang dicek hanya rekaman ini.
         let _ = claim(&pool, 300, 3).await.unwrap();
+        // Percobaan terakhir yang dikira mati ternyata masih jalan: tulisannya harus ditolak (fence naik).
+        let stale_step = set_step(&pool, &dead, "transcribe", "diarizing").await.unwrap_err();
+        let stale_save = save_results(&pool, &dead, &sample_results()).await.unwrap_err();
         let (status, error, locked, _) = lease_state(&pool, &dead).await;
         let attempts: i32 = sqlx::query_scalar("SELECT pipeline_attempts FROM recordings WHERE id = $1")
             .bind(dead.recording_id)
@@ -523,7 +543,8 @@ mod tests {
         cleanup(&pool, &dead).await;
         assert_eq!(status, "failed");
         assert!(error.unwrap_or_default().contains("PIPELINE_MAX_RETRIES"));
-        assert_eq!((locked, attempts), (None, 4));
+        assert_eq!((locked, attempts), (None, 5));
+        assert_eq!((stale_step.kind, stale_save.kind), (ErrorKind::LeaseLost, ErrorKind::LeaseLost));
     }
 
     #[tokio::test]

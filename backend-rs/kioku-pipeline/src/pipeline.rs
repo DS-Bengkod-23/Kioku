@@ -443,8 +443,8 @@ pub async fn run_attempt(ctx: &Ctx, job: &Job) -> Result<(), PipelineError> {
     let items = extract_action_items(ctx, &transcript_text, &names).await?;
 
     let results = build_results(segments, summary, items, &participants);
+    // save_results juga menandai langkah `extract` selesai dan status `completed` (satu transaksi).
     db::save_results(&ctx.pool, job, &results).await?;
-    db::set_step(&ctx.pool, job, "extract", "completed").await?;
     drop(tmp);
     Ok(())
 }
