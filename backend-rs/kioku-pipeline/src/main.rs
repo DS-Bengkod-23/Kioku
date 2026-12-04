@@ -4,6 +4,9 @@
 //! `PIPELINE_ENGINE=rust`. Maks `PIPELINE_MAX_CONCURRENT` rekaman bersamaan; tiap
 //! rekaman dikunci (lease) dan kuncinya diperpanjang selama diproses, jadi kalau
 //! worker mati rekaman diambil ulang setelah kunci habis.
+//!
+//! Juga menjalankan pengingat action item harian saat `REMINDER_ENGINE=rust` (Tahap 4),
+//! terlepas dari `PIPELINE_ENGINE`.
 
 mod config;
 mod db;
@@ -12,6 +15,7 @@ mod errors;
 mod gemini;
 mod guards;
 mod pipeline;
+mod reminders;
 mod storage;
 
 use anyhow::Result;
@@ -52,9 +56,23 @@ async fn main() -> Result<()> {
             stop.cancel();
         });
     }
+    let reminders = match reminders::config_from_env()? {
+        Some(rcfg) => {
+            let stop = stop.clone();
+            Some(tokio::spawn(async move {
+                if let Err(e) = reminders::run_loop(rcfg, stop).await {
+                    tracing::error!("pengingat action item berhenti: {e:#}");
+                }
+            }))
+        }
+        None => None,
+    };
     if cfg.engine != "rust" {
         tracing::info!("PIPELINE_ENGINE={}: worker Rust menganggur, rekaman diproses Celery", cfg.engine);
         stop.cancelled().await;
+        if let Some(h) = reminders {
+            let _ = h.await;
+        }
         return Ok(());
     }
     let pool = PgPoolOptions::new()
@@ -116,6 +134,9 @@ async fn main() -> Result<()> {
     while jobs.join_next().await.is_some() {}
     ctx.cleanup.close();
     ctx.cleanup.wait().await;
+    if let Some(h) = reminders {
+        let _ = h.await;
+    }
     Ok(())
 }
 

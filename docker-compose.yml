@@ -147,6 +147,7 @@ services:
 
   # Worker Rust pemroses rekaman (rewrite Tahap 1). Hanya bekerja kalau
   # PIPELINE_ENGINE=rust di .env; kalau "python" ia menganggur (±beberapa MB RAM).
+  # Sejak Tahap 4 juga mengirim pengingat action item harian kalau REMINDER_ENGINE=rust.
   pipeline-worker:
     build:
       context: .
@@ -159,6 +160,8 @@ services:
     environment:
       - DATABASE_URL=postgresql://meetmate:${POSTGRES_PASSWORD:-meetmate}@postgres:5432/meetmate
       - MINIO_ENDPOINT=minio:9000
+      # Pengingat action item (REMINDER_ENGINE=rust) mengirim lewat SMTP yang sama dengan Celery.
+      - SMTP_HOST=${SMTP_HOST_DOCKER:-mailhog}
     depends_on:
       backend-api:
         condition: service_started

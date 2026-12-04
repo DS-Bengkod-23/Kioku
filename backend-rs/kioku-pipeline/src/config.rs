@@ -28,6 +28,13 @@ pub const DEFAULTS: &[(&str, &str)] = &[
     ("PIPELINE_MAX_CONCURRENT", "3"),
     ("PIPELINE_LEASE_SECONDS", "300"),
     ("PIPELINE_POLL_INTERVAL_SECONDS", "5"),
+    // Pengingat action item (Tahap 4, lihat reminders.rs)
+    ("REMINDER_ENGINE", "python"),
+    ("ACTION_ITEM_REMINDER_HOUR_UTC", "8"),
+    ("SMTP_USER", ""),
+    ("SMTP_PASSWORD", ""),
+    ("SMTP_USE_TLS", "false"),
+    ("APP_BASE_URL", "http://localhost:3000"),
 ];
 
 #[derive(Debug, Clone)]
