@@ -30,7 +30,7 @@ pub async fn handle(st: &ApiState, m: Matched, req: Request<Body>, client_ip: Ip
         ApiRoute::Login => auth::login(st, req, client_ip).await,
         ApiRoute::Google => auth::google(st, req, client_ip).await,
         ApiRoute::ResetConfirm => auth::reset_confirm(st, req).await,
-        ApiRoute::VerifyConfirm => verify::confirm(st, req).await,
+        ApiRoute::VerifyConfirm => verify::confirm(st, req, client_ip).await,
         ApiRoute::VerifyResend => verify::resend(st, req, client_ip).await,
         ApiRoute::MeGet => profile::me_get(st, req).await,
         ApiRoute::MePatch => profile::me_patch(st, req).await,

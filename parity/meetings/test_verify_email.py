@@ -31,12 +31,12 @@ def login(email=BARU, password="rahasia123"):
     return Req("POST", LOGIN, json={"email": email, "password": password})
 
 
-def confirm_from_mail(address, back=0):
-    return lambda: Req("POST", CONFIRM, json={"token": verify_token_from_mail(address, back)})
+def confirm_from_mail(address, back=0, password="rahasia123"):
+    return lambda: Req("POST", CONFIRM, json={"token": verify_token_from_mail(address, back), "password": password})
 
 
-def confirm(token):
-    return Req("POST", CONFIRM, json={"token": token})
+def confirm(token, password="rahasia123"):
+    return Req("POST", CONFIRM, json={"token": token, "password": password})
 
 
 def expired_token() -> str:
@@ -54,7 +54,8 @@ CASES = {
     "verify_reregister_old_link_dies": ([
         reg(password="pertama123"), reg(password="kedua12345", name="Pemilik Asli"),
         confirm_from_mail(BARU, back=1), login(password="kedua12345"),
-        confirm_from_mail(BARU, back=0), login(password="kedua12345"), login(password="pertama123")], None),
+        confirm_from_mail(BARU, back=0, password="kedua12345"), login(password="kedua12345"),
+        login(password="pertama123")], None),
     "verify_register_on_verified_400": ([reg(email=BUDI.mail)], None),
     "verify_confirm_twice": ([reg(), confirm_from_mail(BARU), confirm_from_mail(BARU)], None),
     "verify_bad_tokens": ([
@@ -103,13 +104,33 @@ CASES = {
             json={"participant_emails": [BUDI.mail, "budi.baru@example.com"]})],
         lambda db: (add_meeting(db, "m1", ORG, [BUDI]),
                     db.execute(text("UPDATE users SET email = 'budi.baru@example.com' WHERE id = :i"), {"i": BUDI.id}))),
+    # perbaikan review (pre-account hijacking): konfirmasi butuh password akun, jadi korban yang mengklik
+    # tautan dari pendaftaran penyerang tidak mengaktifkan akun berpassword penyerang.
+    "verify_victim_cannot_activate_attackers_account": ([
+        reg(password="penyerang1"), confirm_from_mail(BARU, password="milikku123"), login(password="penyerang1"),
+        reg(password="milikku123"), confirm_from_mail(BARU, password="milikku123"), login(password="milikku123")],
+        None),
+    "verify_change_wrong_password_400": ([
+        Req("PATCH", ME, as_user="budi", json={"email": "korban@example.com"}),
+        confirm_from_mail("korban@example.com", password="bukan-password"), Req("GET", ME, as_user="budi")], None),
+    "verify_confirm_password_validation_422": ([
+        Req("POST", CONFIRM, json={"token": "x"}), Req("POST", CONFIRM, json={"token": "x", "password": 12}),
+        Req("POST", CONFIRM, json={"password": None})], None),
+    "verify_stale_link_wins_over_wrong_password": ([confirm(belum_token(), password="salah"),
+                                                   confirm(belum_token(email="lain@example.com"), password="salah")],
+                                                  None),
+    "verify_google_only_cannot_change_email": ([
+        Req("PATCH", ME, as_user="gugel", json={"email": "gugel.baru@example.com"}),
+        Req("PATCH", ME, as_user="gugel", json={"email": "gugel@example.com", "job_title": "Desainer"})], None),
 }
 
 GINA = U("gina", email="gina@example.com", name="Gina Penyerobot", verified=False)
+GUGEL = U("gugel", email="gugel@example.com", name="Gugel", password=None)
+EXTRA_USERS = {"verify_google_takeover": [GINA], "verify_google_only_cannot_change_email": [GUGEL]}
 
 
 @pytest.mark.parametrize("name", list(CASES))
 def test_verify_email(http, db, name):
     reqs, setup = CASES[name]
-    users = USERS + [GINA] if name == "verify_google_takeover" else USERS
+    users = USERS + EXTRA_USERS.get(name, [])
     check(http, db, users, reqs, setup)

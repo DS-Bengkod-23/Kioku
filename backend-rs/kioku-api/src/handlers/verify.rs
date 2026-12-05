@@ -16,10 +16,12 @@ use super::common::{detail_only, finish, json_body, object, text};
 use crate::fastapi::auth::now_secs;
 use crate::fastapi::validate::{field_str, take};
 use crate::fastapi::ApiError;
+use crate::security::password::verify_password;
 use crate::security::jwt::{decode_hs256, email_verify_token, password_fingerprint, verify_subject, JwtError};
 use crate::state::ApiState;
 
 pub const INVALID: &str = "Tautan verifikasi tidak valid atau sudah kedaluwarsa";
+const WRONG_PASSWORD: &str = "Password salah";
 const RESEND_DETAIL: &str = "Kalau email terdaftar dan belum diverifikasi, tautan verifikasi baru sudah dikirim";
 
 #[derive(Clone, Copy, Debug)]
@@ -80,12 +82,28 @@ pub async fn send_verification(
     }
 }
 
-pub async fn confirm(st: &ApiState, req: Request<Body>) -> Result<Response<Body>, ApiError> {
+/// `_require_password`: mengklik tautan hanya membuktikan inbox; password membuktikan bahwa yang
+/// mengklik juga yang membuat akun/permintaan ini (mencegah pendaftaran dengan email korban lalu
+/// menunggu korban mengklik tautannya).
+async fn require_password(hash: &Option<String>, password: String) -> Result<(), ApiError> {
+    let wrong = || ApiError::detail(StatusCode::BAD_REQUEST, WRONG_PASSWORD);
+    let hash = hash.clone().filter(|h| !h.is_empty()).ok_or_else(wrong)?;
+    if verify_password(password, hash).await? {
+        Ok(())
+    } else {
+        Err(wrong())
+    }
+}
+
+pub async fn confirm(st: &ApiState, req: Request<Body>, ip: IpAddr) -> Result<Response<Body>, ApiError> {
     let (_, body) = json_body(req).await?;
     let obj = object(&body)?;
     let mut errs = vec![];
     let token = take(&mut errs, field_str(obj, "token"));
+    let password = take(&mut errs, field_str(obj, "password"));
     finish(errs)?;
+    rate_limit(st, "verify_confirm", ip)?;
+    let password = text(password.unwrap())?;
     let invalid = || ApiError::detail(StatusCode::BAD_REQUEST, INVALID);
     let claims = match decode_hs256(&text(token.unwrap())?, &st.cfg.jwt_secret, now_secs()) {
         Ok(c) => c,
@@ -113,6 +131,7 @@ pub async fn confirm(st: &ApiState, req: Request<Body>) -> Result<Response<Body>
         if now_fp != fingerprint {
             return Err(invalid()); // password diganti sejak tautan dibuat (mis. setelah sesi dicuri lalu direset)
         }
+        require_password(&hash, password).await?;
         // Ganti email: alamat tujuan bisa sudah diambil akun lain sejak tautan dikirim. Akun yang belum
         // terverifikasi tidak dihitung: yang mengklik tautan ini terbukti pemilik inbox-nya, jadi baris
         // itu (penyerobot, atau pendaftaran lama yang tak pernah selesai) dihapus.
@@ -143,6 +162,7 @@ pub async fn confirm(st: &ApiState, req: Request<Body>) -> Result<Response<Body>
         if now_fp != fingerprint {
             return Err(invalid()); // tautan dari sebelum register ulang
         }
+        require_password(&hash, password).await?;
         sqlx::query("UPDATE users SET email_verified_at = $1 WHERE id = $2")
             .bind(Utc::now())
             .bind(user_id)

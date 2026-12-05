@@ -19,6 +19,7 @@ use crate::state::ApiState;
 
 /// `_AVATAR_FORMAT_BY_EXT` (urutan sama dengan dict Python, dipakai di pesan error).
 const AVATAR_FORMATS: &[(&str, &str)] = &[("jpg", "JPEG"), ("jpeg", "JPEG"), ("png", "PNG"), ("webp", "WEBP")];
+const CHANGE_EMAIL_NEEDS_PASSWORD: &str = "Akun ini belum punya password, padahal ganti email harus dikonfirmasi dengan password. Buat password dulu lewat Lupa password, lalu ganti email lagi.";
 const PROFILE_FIELDS: &[&str] = &["name", "email", "job_title", "department", "bio"];
 
 fn storage(st: &ApiState) -> Result<&Storage, ApiError> {
@@ -77,6 +78,11 @@ pub async fn me_patch(st: &ApiState, req: Request<Body>) -> Result<Response<Body
         if email == user.email {
             set.push(("pending_email", None));
         } else {
+            // Tautannya dikonfirmasi dengan password (verify.rs `require_password`); akun Google tanpa
+            // password tidak akan pernah bisa mengonfirmasinya.
+            if user.password_hash.as_deref().map_or(true, str::is_empty) {
+                return Err(ApiError::detail(StatusCode::BAD_REQUEST, CHANGE_EMAIL_NEEDS_PASSWORD));
+            }
             // Akun belum terverifikasi tidak memblokir: ia dihapus saat tautan konfirmasi diklik.
             let taken = sqlx::query("SELECT 1 FROM users WHERE email = $1 AND email_verified_at IS NOT NULL LIMIT 1")
                 .bind(&email)

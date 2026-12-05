@@ -24,6 +24,11 @@ from app.services import storage
 logger = logging.getLogger(__name__)
 
 VERIFY_INVALID = "Tautan verifikasi tidak valid atau sudah kedaluwarsa"
+VERIFY_WRONG_PASSWORD = "Password salah"
+CHANGE_EMAIL_NEEDS_PASSWORD = (
+    "Akun ini belum punya password, padahal ganti email harus dikonfirmasi dengan password. "
+    "Buat password dulu lewat Lupa password, lalu ganti email lagi."
+)
 
 # Ekstensi yang diterima buat avatar, dan format Pillow yang harus terdeteksi
 # untuk masing-masing -- sama seperti mutagen di services/recording.py, ini
@@ -246,7 +251,15 @@ def register_user(db: Session, name: str, email: str, password: str) -> User:
     return user
 
 
-def confirm_email_verification(db: Session, token: str) -> None:
+def _require_password(user: User, password: str) -> None:
+    # Mengklik tautan hanya membuktikan inbox; password membuktikan bahwa yang mengklik juga yang
+    # membuat akun/permintaan ini. Tanpa ini, penyerang bisa mendaftar dengan email korban lalu
+    # menunggu korban mengklik tautannya (akun aktif dengan password penyerang).
+    if not user.password_hash or not verify_password(password, user.password_hash):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=VERIFY_WRONG_PASSWORD)
+
+
+def confirm_email_verification(db: Session, token: str, password: str) -> None:
     user_id, email, fingerprint = decode_email_verification_token(token)
     invalid = HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=VERIFY_INVALID)
     # FOR UPDATE: konfirmasi bersamaan untuk akun yang sama dijalankan satu per satu.
@@ -258,6 +271,7 @@ def confirm_email_verification(db: Session, token: str) -> None:
     if user.pending_email is not None and user.pending_email == email:
         if current != fingerprint:
             raise invalid  # password diganti sejak tautan dibuat (mis. setelah sesi dicuri lalu direset)
+        _require_password(user, password)
         # Ganti email: alamat tujuan bisa sudah diambil akun lain sejak tautan dikirim. Akun yang belum
         # terverifikasi tidak dihitung: yang mengklik tautan ini terbukti pemilik inbox-nya, jadi baris
         # itu (penyerobot, atau pendaftaran lama yang tak pernah selesai) dihapus.
@@ -277,6 +291,7 @@ def confirm_email_verification(db: Session, token: str) -> None:
             return  # klik kedua / pemindai tautan: tetap sukses, tanpa perubahan
         if current != fingerprint:
             raise invalid  # tautan dari sebelum register ulang
+        _require_password(user, password)
         user.email_verified_at = now
     else:
         raise invalid
@@ -361,6 +376,10 @@ def update_profile(db: Session, user: User, data: UserProfileUpdateRequest) -> U
         if new_email == user.email:
             user.pending_email = None  # kembali ke email sekarang = batalkan permintaan
         else:
+            # Tautannya dikonfirmasi dengan password (lihat _require_password); akun Google tanpa
+            # password tidak akan pernah bisa mengonfirmasinya.
+            if not user.password_hash:
+                raise HTTPException(status_code=400, detail=CHANGE_EMAIL_NEEDS_PASSWORD)
             # Akun belum terverifikasi tidak memblokir: ia dihapus saat tautan konfirmasi diklik.
             if find_verified_user_by_email(db, new_email):
                 raise HTTPException(status_code=400, detail="Email sudah terdaftar")

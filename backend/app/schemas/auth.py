@@ -59,6 +59,7 @@ class PasswordResetConfirmRequest(BaseModel):
 
 class VerifyEmailConfirmRequest(BaseModel):
     token: str
+    password: str
 
 
 class VerifyEmailResendRequest(BaseModel):

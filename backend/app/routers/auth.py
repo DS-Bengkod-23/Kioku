@@ -100,8 +100,10 @@ def confirm_password_reset(body: PasswordResetConfirmRequest, db: Session = Depe
 
 
 @router.post("/verify-email/confirm")
-def confirm_verify_email(body: VerifyEmailConfirmRequest, db: Session = Depends(get_db)):
-    confirm_email_verification(db, body.token)
+@limiter.limit(f"{settings.AUTH_RATE_LIMIT_PER_MINUTE}/minute")
+def confirm_verify_email(request: Request, body: VerifyEmailConfirmRequest, db: Session = Depends(get_db)):
+    # Password wajib (lihat _require_password di services/auth.py), jadi dibatasi seperti login.
+    confirm_email_verification(db, body.token, body.password)
     return {"detail": "Email berhasil diverifikasi"}
 
 

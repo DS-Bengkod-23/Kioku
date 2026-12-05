@@ -52,7 +52,8 @@ def test_verification_link_from_one_engine_is_confirmed_by_the_other(http, db, f
     assert http[writer].post("/api/v1/auth/register", json=body).status_code == 201
     login = {"email": mail, "password": "rahasia123"}
     assert http[reader].post("/api/v1/auth/login", json=login).status_code == 403
-    confirmed = http[reader].post("/api/v1/auth/verify-email/confirm", json={"token": verify_token_from_mail(mail)})
+    confirmed = http[reader].post("/api/v1/auth/verify-email/confirm", json={"token": verify_token_from_mail(mail),
+                                                                                 "password": "rahasia123"})
     assert confirmed.status_code == 200
     assert http[writer].post("/api/v1/auth/login", json=login).status_code == 200
 
