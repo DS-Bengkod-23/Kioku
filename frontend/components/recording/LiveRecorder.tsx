@@ -111,7 +111,7 @@ export default function LiveRecorder({ meetingId, onFinalized, onBusyChange }: P
       {(rec.phase === "idle" || rec.phase === "acquiring") && (
         <>
           <fieldset className="space-y-2" disabled={rec.phase === "acquiring"}>
-            <legend className="text-[11px] font-medium text-slate-700 mb-2">Jenis rapat</legend>
+            <legend className="text-[11px] font-medium text-ink-700 mb-2">Jenis rapat</legend>
             <div className="grid grid-cols-2 gap-2">
               <ModeOption
                 checked={mode === "in_person"}
@@ -133,19 +133,19 @@ export default function LiveRecorder({ meetingId, onFinalized, onBusyChange }: P
           </fieldset>
 
           {env && !env.tabAudio && (
-            <p className="text-[10px] text-slate-500">
+            <p className="text-[10px] text-ink-500">
               Rekam rapat online (audio tab) hanya tersedia di Chrome atau Edge desktop. Di browser ini
               hanya mode tatap muka.
             </p>
           )}
 
           {mode === "online" && env?.tabAudio && (
-            <div className="rounded-lg bg-indigo-50 border border-indigo-100 px-3 py-2 text-[11px] text-indigo-800 space-y-1">
+            <div className="rounded-lg bg-brand-50 border border-brand-100 px-3 py-2 text-[11px] text-brand-800 space-y-1">
               <p className="font-semibold">Setelah menekan Rekam:</p>
               <p>
                 Pilih <strong>tab rapat</strong> dan centang <strong>&ldquo;Bagikan audio tab&rdquo;</strong>.
               </p>
-              <p className="text-indigo-700/80">
+              <p className="text-brand-700/80">
                 Buka Zoom, Teams, atau Meet di tab browser. Audio dari aplikasi desktop tidak bisa direkam.
               </p>
             </div>
@@ -157,7 +157,7 @@ export default function LiveRecorder({ meetingId, onFinalized, onBusyChange }: P
             type="button"
             onClick={() => void rec.start(mode)}
             disabled={!rec.configReady || rec.phase === "acquiring"}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold py-2.5 transition"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-seal-600 hover:bg-seal-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold py-2.5 transition"
           >
             {rec.phase === "acquiring" ? (
               <>
@@ -170,7 +170,7 @@ export default function LiveRecorder({ meetingId, onFinalized, onBusyChange }: P
             )}
           </button>
           {maxHours > 0 && (
-            <p className="text-[10px] text-slate-500 text-center">
+            <p className="text-[10px] text-ink-500 text-center">
               Maks. {maxHours} jam · rekaman berhenti otomatis di batas ini
             </p>
           )}
@@ -196,23 +196,23 @@ export default function LiveRecorder({ meetingId, onFinalized, onBusyChange }: P
       {/* ============ Sedang merekam ============ */}
       {rec.phase === "recording" && (
         <div className="space-y-3">
-          <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-4 text-center">
-            <div className="flex items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-wider text-rose-600">
-              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-600" aria-hidden="true" />
+          <div className="rounded-xl border border-seal-200 bg-seal-50/60 p-4 text-center">
+            <div className="flex items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-wider text-seal-600">
+              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-seal-600" aria-hidden="true" />
               Merekam
             </div>
             <p
-              className="mt-1 font-mono text-3xl font-semibold tabular-nums text-slate-800"
+              className="mt-1 font-mono text-3xl font-semibold tabular-nums text-ink-800"
               role="timer"
               aria-label={`Durasi rekaman ${elapsedLabel}`}
             >
               {elapsedLabel}
             </p>
-            {maxLabel && <p className="text-[10px] text-slate-500">Batas {maxLabel}</p>}
+            {maxLabel && <p className="text-[10px] text-ink-500">Batas {maxLabel}</p>}
             <p
               className={cn(
                 "mt-2 text-[11px] flex items-center justify-center gap-1",
-                retrying ? "text-amber-700" : "text-slate-500"
+                retrying ? "text-amber-700" : "text-ink-500"
               )}
             >
               {retrying ? (
@@ -242,7 +242,7 @@ export default function LiveRecorder({ meetingId, onFinalized, onBusyChange }: P
               <button
                 type="button"
                 onClick={() => setDarkMode(true)}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium py-2.5 transition"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 text-xs font-medium py-2.5 transition"
               >
                 <Moon size={14} aria-hidden="true" /> Layar gelap
               </button>
@@ -251,7 +251,7 @@ export default function LiveRecorder({ meetingId, onFinalized, onBusyChange }: P
               <AlertDialogTrigger asChild>
                 <button
                   type="button"
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold py-2.5 transition"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-900 hover:bg-brand-800 text-white text-xs font-semibold py-2.5 transition"
                 >
                   <Square size={12} fill="currentColor" aria-hidden="true" /> Selesai
                 </button>
@@ -276,16 +276,16 @@ export default function LiveRecorder({ meetingId, onFinalized, onBusyChange }: P
 
       {/* ============ Menggabungkan ============ */}
       {(rec.phase === "finishing" || rec.phase === "finalizing" || rec.phase === "finalized") && (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center space-y-1">
-          <Loader2 size={20} className="mx-auto animate-spin text-indigo-600" aria-hidden="true" />
-          <p className="text-xs font-semibold text-slate-700">
+        <div className="rounded-xl border border-ink-200 bg-ink-50 p-4 text-center space-y-1">
+          <Loader2 size={20} className="mx-auto animate-spin text-brand-600" aria-hidden="true" />
+          <p className="text-xs font-semibold text-ink-700">
             {rec.phase === "finishing" && pendingCount > 0
               ? `Mengirim sisa rekaman (${pendingCount} potongan)...`
               : rec.phase === "finalized"
                 ? "Rekaman siap, AI mulai memproses..."
                 : "Menggabungkan rekaman..."}
           </p>
-          {rec.elapsedMs > 0 && <p className="text-[10px] text-slate-500">Durasi {elapsedLabel}</p>}
+          {rec.elapsedMs > 0 && <p className="text-[10px] text-ink-500">Durasi {elapsedLabel}</p>}
           {retrying && (
             <p className="text-[11px] text-amber-700">Koneksi terputus, mengirim ulang...</p>
           )}
@@ -378,10 +378,10 @@ function ModeOption({
   return (
     <label
       className={cn(
-        "flex cursor-pointer flex-col items-start gap-1 rounded-xl border p-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-400",
+        "flex cursor-pointer flex-col items-start gap-1 rounded-xl border p-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-400",
         checked
-          ? "border-indigo-500 bg-indigo-50 text-indigo-700"
-          : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300"
+          ? "border-brand-500 bg-brand-50 text-brand-700"
+          : "border-ink-200 bg-white text-ink-600 hover:border-brand-300"
       )}
     >
       <input
@@ -393,7 +393,7 @@ function ModeOption({
       />
       {icon}
       <span className="text-[11px] font-semibold">{label}</span>
-      <span className="text-[10px] text-slate-500">{hint}</span>
+      <span className="text-[10px] text-ink-500">{hint}</span>
     </label>
   );
 }
@@ -438,9 +438,9 @@ function ActionButton({
       onClick={onClick}
       className={cn(
         "rounded-lg px-3 py-1.5 text-[11px] font-semibold transition",
-        variant === "primary" && "bg-indigo-600 hover:bg-indigo-700 text-white",
-        variant === "secondary" && "bg-white border border-slate-200 hover:bg-slate-50 text-slate-700",
-        variant === "ghost" && "text-slate-600 hover:text-slate-800 underline"
+        variant === "primary" && "bg-brand-900 hover:bg-brand-800 text-white",
+        variant === "secondary" && "bg-white border border-ink-200 hover:bg-ink-50 text-ink-700",
+        variant === "ghost" && "text-ink-600 hover:text-ink-800 underline"
       )}
     >
       {children}
