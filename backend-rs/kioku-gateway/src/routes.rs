@@ -16,6 +16,7 @@ pub enum RouteGroup {
     Meetings,
     Checkin,
     ActionItems,
+    Recordings,
 }
 
 impl RouteGroup {
@@ -28,6 +29,7 @@ impl RouteGroup {
             RouteGroup::Meetings => Some(Group::Meetings),
             RouteGroup::Checkin => Some(Group::Checkin),
             RouteGroup::ActionItems => Some(Group::ActionItems),
+            RouteGroup::Recordings => Some(Group::Recordings),
             RouteGroup::Health | RouteGroup::Config => None,
         }
     }
@@ -46,8 +48,9 @@ impl FromStr for RouteGroup {
             "meetings" => Ok(Self::Meetings),
             "checkin" => Ok(Self::Checkin),
             "action_items" => Ok(Self::ActionItems),
+            "recordings" => Ok(Self::Recordings),
             other => Err(format!(
-                "kelompok rute tidak dikenal: {other:?} (yang ada: health, config, auth, profile, admin, meetings, checkin, action_items)"
+                "kelompok rute tidak dikenal: {other:?} (yang ada: health, config, auth, profile, admin, meetings, checkin, action_items, recordings)"
             )),
         }
     }

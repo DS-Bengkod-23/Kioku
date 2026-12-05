@@ -19,6 +19,9 @@ pub enum Group {
     Checkin,
     /// action item (buat/ubah/hapus) dan `/me/action-items`
     ActionItems,
+    /// rekaman (upload, status, audio, hapus) dan sesi rekam langsung; pekerjaan latarnya
+    /// (finalize, sweep, hapus audio otomatis) ikut pindah ke `pipeline-worker`
+    Recordings,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -60,6 +63,14 @@ pub enum ApiRoute {
     ActionItemPatch,
     ActionItemDelete,
     MyActionItems,
+    RecordingUpload,
+    RecordingStatus,
+    RecordingAudio,
+    SessionStart,
+    SessionChunk,
+    SessionFinish,
+    SessionGet,
+    RecordingDelete,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -112,6 +123,15 @@ const TABLE: &[(&str, &str, ApiRoute, Group)] = &[
     ("PATCH", "/api/v1/action-items/*", ApiRoute::ActionItemPatch, Group::ActionItems),
     ("DELETE", "/api/v1/action-items/*", ApiRoute::ActionItemDelete, Group::ActionItems),
     ("GET", "/api/v1/me/action-items", ApiRoute::MyActionItems, Group::ActionItems),
+    // Urutan deklarasi router rekaman FastAPI.
+    ("POST", "/api/v1/meetings/*/recording", ApiRoute::RecordingUpload, Group::Recordings),
+    ("GET", "/api/v1/meetings/*/recording/status", ApiRoute::RecordingStatus, Group::Recordings),
+    ("GET", "/api/v1/meetings/*/recording/audio", ApiRoute::RecordingAudio, Group::Recordings),
+    ("POST", "/api/v1/meetings/*/recording/sessions", ApiRoute::SessionStart, Group::Recordings),
+    ("PUT", "/api/v1/meetings/*/recording/sessions/*/chunks/*", ApiRoute::SessionChunk, Group::Recordings),
+    ("POST", "/api/v1/meetings/*/recording/sessions/*/finish", ApiRoute::SessionFinish, Group::Recordings),
+    ("GET", "/api/v1/meetings/*/recording/sessions/*", ApiRoute::SessionGet, Group::Recordings),
+    ("DELETE", "/api/v1/meetings/*/recording", ApiRoute::RecordingDelete, Group::Recordings),
 ];
 
 fn match_pattern(pattern: &str, path: &str) -> Option<Vec<String>> {
@@ -170,7 +190,10 @@ mod tests {
         assert_eq!(match_route(&Method::POST, "/api/v1/meetings"), None);
         assert_eq!(match_route(&Method::GET, "/api/v1/meetings/x/notulen.pdf"), None);
         assert_eq!(match_route(&Method::GET, "/api/v1/check-in/t/notulen.pdf"), None);
-        assert_eq!(match_route(&Method::POST, "/api/v1/meetings/x/recording"), None);
+        assert_eq!(match_route(&Method::POST, "/api/v1/meetings/x/recording").unwrap().group, Group::Recordings);
+        assert_eq!(match_route(&Method::GET, "/api/v1/meetings/x/recording"), None);
+        let m = match_route(&Method::PUT, "/api/v1/meetings/m/recording/sessions/s/chunks/3").unwrap();
+        assert_eq!((m.route, m.params), (ApiRoute::SessionChunk, vec!["m".to_string(), "s".to_string(), "3".to_string()]));
         assert_eq!(match_route(&Method::PATCH, "/api/v1/meetings/x/summary"), None);
         assert_eq!(match_route(&Method::GET, "/api/v1/meetings/search").unwrap().route, ApiRoute::MeetingSearch);
         assert_eq!(match_route(&Method::PATCH, "/api/v1/meetings/search").unwrap().route, ApiRoute::MeetingPatch);
@@ -187,6 +210,6 @@ mod tests {
             let path = pattern.replace('*', "id");
             assert_eq!(match_route(&Method::from_bytes(m.as_bytes()).unwrap(), &path).map(|x| x.route), Some(*route));
         }
-        assert_eq!(TABLE.len(), 37);
+        assert_eq!(TABLE.len(), 45);
     }
 }

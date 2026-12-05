@@ -34,6 +34,17 @@ pub const DEFAULTS: &[(&str, &str)] = &[
     ("CALENDAR_API_TIMEOUT_SECONDS", "10"),
     // verifikasi email (kelompok auth/profile)
     ("EMAIL_VERIFICATION_TOKEN_EXPIRE_MINUTES", "1440"),
+    // Tahap 5 (recordings)
+    ("PIPELINE_ENGINE", "python"),
+    ("LLM_PROVIDER", "gemini"),
+    ("ALLOWED_AUDIO_FORMATS", "mp3,mp4,wav,m4a"),
+    ("MAX_UPLOAD_SIZE_MB", "200"),
+    ("MAX_AUDIO_DURATION_HOURS", "2"),
+    ("OPENAI_TRANSCRIBE_MAX_UPLOAD_MB", "25"),
+    ("RECORDING_CHUNK_SECONDS", "10"),
+    ("RECORDING_CHUNK_MAX_SIZE_MB", "5"),
+    ("RECORDING_CHUNK_COUNT_TOLERANCE_PERCENT", "10"),
+    ("RECORDING_AUDIO_RETENTION_DAYS", "30"),
 ];
 
 const ENV: Env = Env { defaults: DEFAULTS };
@@ -71,8 +82,10 @@ pub struct ApiConfig {
     /// Ada kalau kelompok `auth`/`profile` (email verifikasi), `admin` (reset password) atau
     /// `meetings` (undangan) aktif.
     pub smtp: Option<SmtpConfig>,
-    /// Ada kalau kelompok `profile` aktif (avatar).
+    /// Ada kalau kelompok `profile` (avatar) atau `recordings` aktif.
     pub s3: Option<S3Config>,
+    /// Ada kalau kelompok `recordings` aktif.
+    pub recordings: Option<RecordingConfig>,
     pub checkin_rate_limit_per_minute: u32,
     pub checkin_token_expire_hours: i64,
     /// Ada kalau kelompok `meetings` aktif dan `GOOGLE_CALENDAR_SYNC_ENABLED`.
@@ -89,6 +102,61 @@ pub struct CalendarConfig {
     pub api_base_url: String,
     pub token_url: String,
     pub timeout_seconds: u64,
+}
+
+/// Setting kelompok `recordings` (endpoint rekaman + sesi rekam langsung).
+#[derive(Clone, Debug)]
+pub struct RecordingConfig {
+    /// `settings.allowed_audio_formats_list` (strip per item, item kosong tidak dibuang).
+    pub allowed_formats: Vec<String>,
+    pub limits: kioku_recording::store::StoreLimits,
+    pub chunk_seconds: i64,
+    pub chunk_max_size_mb: i64,
+    pub chunk_count_tolerance_percent: i64,
+    pub audio_retention_days: i64,
+}
+
+impl RecordingConfig {
+    /// `max_chunk_count()`.
+    pub fn max_chunk_count(&self) -> i64 {
+        kioku_recording::session::max_chunk_count(
+            self.limits.max_audio_duration_hours,
+            self.chunk_count_tolerance_percent,
+            self.chunk_seconds,
+        )
+    }
+
+    fn from_env() -> Result<RecordingConfig> {
+        // Rust tidak mengantre Celery: rekaman `queued` hanya diambil worker Rust, dan worker itu
+        // hanya bicara dengan Gemini.
+        let engine = ENV.required("PIPELINE_ENGINE")?;
+        anyhow::ensure!(engine == "rust", "kelompok recordings butuh PIPELINE_ENGINE=rust (sekarang {engine:?})");
+        let provider = ENV.required("LLM_PROVIDER")?;
+        anyhow::ensure!(provider == "gemini", "kelompok recordings butuh LLM_PROVIDER=gemini (sekarang {provider:?})");
+        let allowed: Vec<String> = ENV.required("ALLOWED_AUDIO_FORMATS")?.split(',').map(|f| kioku_common::pycompat::py_strip(f).to_string()).collect();
+        // Validasi isi hanya meniru mutagen untuk format ini; format lain tidak boleh lolos tanpa cek.
+        if let Some(bad) = allowed.iter().find(|f| !kioku_recording::probe::SUPPORTED_EXTS.contains(&f.as_str())) {
+            anyhow::bail!(
+                "ALLOWED_AUDIO_FORMATS berisi {bad:?}; kelompok recordings hanya mendukung {:?}",
+                kioku_recording::probe::SUPPORTED_EXTS
+            );
+        }
+        let chunk_seconds: i64 = ENV.parse("RECORDING_CHUNK_SECONDS")?;
+        anyhow::ensure!(chunk_seconds > 0, "RECORDING_CHUNK_SECONDS harus > 0");
+        Ok(RecordingConfig {
+            allowed_formats: allowed,
+            limits: kioku_recording::store::StoreLimits {
+                max_upload_size_mb: ENV.parse("MAX_UPLOAD_SIZE_MB")?,
+                max_audio_duration_hours: ENV.parse("MAX_AUDIO_DURATION_HOURS")?,
+                llm_provider: provider,
+                openai_transcribe_max_upload_mb: ENV.parse("OPENAI_TRANSCRIBE_MAX_UPLOAD_MB")?,
+            },
+            chunk_seconds,
+            chunk_max_size_mb: ENV.parse("RECORDING_CHUNK_MAX_SIZE_MB")?,
+            chunk_count_tolerance_percent: ENV.parse("RECORDING_CHUNK_COUNT_TOLERANCE_PERCENT")?,
+            audio_retention_days: ENV.parse("RECORDING_AUDIO_RETENTION_DAYS")?,
+        })
+    }
 }
 
 impl ApiConfig {
@@ -109,7 +177,8 @@ impl ApiConfig {
         } else {
             None
         };
-        let s3 = if groups.contains(&Group::Profile) {
+        let recordings = if groups.contains(&Group::Recordings) { Some(RecordingConfig::from_env()?) } else { None };
+        let s3 = if groups.contains(&Group::Profile) || groups.contains(&Group::Recordings) {
             let endpoint = need("MINIO_ENDPOINT")?;
             let public = ENV.required("MINIO_PUBLIC_ENDPOINT")?;
             Some(S3Config {
@@ -152,6 +221,7 @@ impl ApiConfig {
             avatar_max_size_mb: ENV.parse("AVATAR_MAX_SIZE_MB")?,
             smtp,
             s3,
+            recordings,
             checkin_rate_limit_per_minute: ENV.parse("CHECKIN_RATE_LIMIT_PER_MINUTE")?,
             checkin_token_expire_hours: ENV.parse("CHECKIN_TOKEN_EXPIRE_HOURS")?,
             calendar,
@@ -234,5 +304,37 @@ mod tests {
             assert_eq!(cfg.s3.unwrap().public_endpoint, "minio:9000");
             assert!(ApiConfig::from_env(&[Group::Checkin]).unwrap().unwrap().s3.is_none());
         });
+    }
+
+    #[test]
+    fn recordings_needs_rust_engine_gemini_and_probe_formats() {
+        let base = [
+            ("JWT_SECRET_KEY", Some("s")),
+            ("DATABASE_URL", Some("postgresql://x/y")),
+            ("MINIO_ENDPOINT", Some("minio:9000")),
+            ("MINIO_ACCESS_KEY", Some("a")),
+            ("MINIO_SECRET_KEY", Some("b")),
+            ("MINIO_BUCKET", Some("kioku")),
+            ("MINIO_PUBLIC_ENDPOINT", None),
+            ("LLM_PROVIDER", None),
+            ("ALLOWED_AUDIO_FORMATS", None),
+        ];
+        let run = |extra: &[(&str, Option<&str>)]| {
+            let vars = [&base[..], extra].concat();
+            with_env(&vars, || ApiConfig::from_env(&[Group::Recordings]).map(|c| c.unwrap()))
+        };
+        let err = run(&[("PIPELINE_ENGINE", None)]).unwrap_err();
+        assert!(format!("{err:#}").contains("PIPELINE_ENGINE=rust"), "{err:#}");
+        let err = run(&[("PIPELINE_ENGINE", Some("rust")), ("LLM_PROVIDER", Some("openai"))]).unwrap_err();
+        assert!(format!("{err:#}").contains("LLM_PROVIDER=gemini"), "{err:#}");
+        let err = run(&[("PIPELINE_ENGINE", Some("rust")), ("ALLOWED_AUDIO_FORMATS", Some("mp3,flac"))]).unwrap_err();
+        assert!(format!("{err:#}").contains("\"flac\""), "{err:#}");
+        let err = run(&[("PIPELINE_ENGINE", Some("rust")), ("ALLOWED_AUDIO_FORMATS", Some("mp3,"))]).unwrap_err();
+        assert!(format!("{err:#}").contains("\"\""), "{err:#}");
+        let cfg = run(&[("PIPELINE_ENGINE", Some("rust")), ("ALLOWED_AUDIO_FORMATS", Some(" mp3 , wav"))]).unwrap();
+        let rec = cfg.recordings.unwrap();
+        assert_eq!(rec.allowed_formats, ["mp3", "wav"]);
+        assert_eq!(rec.max_chunk_count(), 792);
+        assert!(cfg.s3.is_some() && cfg.smtp.is_none());
     }
 }

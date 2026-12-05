@@ -53,6 +53,8 @@ impl ErrorItem {
 pub enum ApiError {
     /// `HTTPException(status, detail)`; `bearer_challenge` = header `WWW-Authenticate: Bearer`.
     Detail { status: StatusCode, detail: String, bearer_challenge: bool },
+    /// `DetailedHTTPException`: `{"detail": ..., **extra}` (field tambahan sejajar `detail`).
+    DetailExtra { status: StatusCode, detail: String, extra: Vec<(&'static str, PyValue)> },
     /// `RequestValidationError` → 422.
     Validation(Vec<ErrorItem>),
     /// slowapi `_rate_limit_exceeded_handler`; isi = teks batas, mis. `10 per 1 minute`.
@@ -81,6 +83,14 @@ impl ApiError {
                     resp.headers_mut().insert(header::WWW_AUTHENTICATE, HeaderValue::from_static("Bearer"));
                 }
                 (resp, true)
+            }
+            ApiError::DetailExtra { status, detail, extra } => {
+                let mut items = vec![(PyStr::new("detail"), PyValue::Str(PyStr::new(detail)))];
+                items.extend(extra.into_iter().map(|(k, v)| (PyStr::new(k), v)));
+                match dumps(&PyValue::Dict(items)) {
+                    Ok(body) => (json_response(status, body), true),
+                    Err(_) => internal_response(),
+                }
             }
             ApiError::Validation(items) => {
                 let detail = PyValue::Dict(vec![(

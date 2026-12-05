@@ -23,6 +23,7 @@ multer = "3"
 png = "0.17"
 qrcode = { version = "0.14", default-features = false }
 kioku-common = { path = "../kioku-common", features = ["s3", "mail"] }
+kioku-recording = { path = "../kioku-recording" }
 lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls", "rustls", "ring", "webpki-roots", "hostname"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 rsa = { version = "0.9", features = ["sha2"] }

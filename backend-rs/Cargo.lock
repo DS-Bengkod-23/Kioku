@@ -1882,6 +1882,7 @@ dependencies = [
  "http-body-util",
  "image-webp",
  "kioku-common",
+ "kioku-recording",
  "lettre",
  "multer",
  "png",

@@ -21,6 +21,8 @@ pub struct ApiState {
     pub storage: Option<Storage>,
     /// Ada kalau kelompok `meetings` aktif dan `GOOGLE_CALENDAR_SYNC_ENABLED`.
     pub calendar: Option<Arc<CalendarSync>>,
+    /// Ada kalau kelompok `recordings` aktif (objek rekaman + potongan rekam langsung).
+    pub rec_storage: Option<kioku_recording::storage::RecStorage>,
 }
 
 impl ApiState {
@@ -34,6 +36,9 @@ impl ApiState {
             google: GoogleVerifier::new(cfg.google_certs_url.clone(), cfg.google_client_id.clone(), cfg.google_certs_timeout),
             mailer: cfg.smtp.clone().map(|s| Mailer::new(s, cfg.app_base_url.clone(), cfg.password_reset_expire_minutes, cfg.email_verification_expire_minutes)).transpose()?,
             storage: cfg.s3.as_ref().map(Storage::new),
+            rec_storage: cfg.recordings.as_ref().zip(cfg.s3.as_ref()).map(|(_, s3)| {
+                kioku_recording::storage::RecStorage::new(&s3.endpoint, s3.secure, &s3.access_key, &s3.secret_key, &s3.bucket)
+            }),
             cfg,
         })
     }

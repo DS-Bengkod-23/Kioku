@@ -9,6 +9,8 @@ pub mod common;
 pub mod meeting_view;
 mod meetings;
 mod profile;
+mod recording_sessions;
+pub mod recordings;
 mod verify;
 
 use std::net::IpAddr;
@@ -61,6 +63,14 @@ pub async fn handle(st: &ApiState, m: Matched, req: Request<Body>, client_ip: Ip
         ApiRoute::ActionItemPatch => action_items::update(st, m.clone(), req).await,
         ApiRoute::ActionItemDelete => action_items::delete(st, m.clone(), req).await,
         ApiRoute::MyActionItems => action_items::mine(st, req).await,
+        ApiRoute::RecordingUpload => recordings::upload(st, m.clone(), req).await,
+        ApiRoute::RecordingStatus => recordings::status(st, m.clone(), req).await,
+        ApiRoute::RecordingAudio => recordings::audio(st, m.clone(), req).await,
+        ApiRoute::RecordingDelete => recordings::delete(st, m.clone(), req).await,
+        ApiRoute::SessionStart => recording_sessions::start(st, m.clone(), req).await,
+        ApiRoute::SessionChunk => recording_sessions::put_chunk(st, m.clone(), req).await,
+        ApiRoute::SessionFinish => recording_sessions::finish_session(st, m.clone(), req).await,
+        ApiRoute::SessionGet => recording_sessions::get(st, m.clone(), req).await,
     };
     match result {
         Ok(resp) => (resp, true),
