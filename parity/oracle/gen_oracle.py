@@ -605,6 +605,78 @@ def limits_text() -> str:
     return str(parse("10/minute"))
 
 
+AUDIO_DIR = Path(__file__).with_name("audio")
+
+
+def _audio_corpus() -> dict:
+    """Korpus kecil untuk tiruan mutagen di Rust (Tahap 5). Dibuat ffmpeg sekali lalu di-commit;
+    file yang sudah ada tidak dibuat ulang supaya hasil oracle stabil."""
+    import subprocess
+
+    AUDIO_DIR.mkdir(exist_ok=True)
+    sine = ["-f", "lavfi", "-i", "sine=frequency=440:duration=1.5"]
+    exact = ["-fflags", "+bitexact", "-flags:a", "+bitexact", "-map_metadata", "-1"]
+    made = {
+        "cbr_lame.mp3": sine + ["-c:a", "libmp3lame", "-b:a", "64k"],
+        "vbr_lame.mp3": sine + ["-c:a", "libmp3lame", "-q:a", "6"],
+        "no_xing.mp3": sine + ["-c:a", "libmp3lame", "-b:a", "64k", "-write_xing", "0"],
+        "no_id3.mp3": sine + ["-c:a", "libmp3lame", "-b:a", "64k", "-id3v2_version", "0", "-write_xing", "0"],
+        "mono_22k.mp3": sine + ["-c:a", "libmp3lame", "-ac", "1", "-ar", "22050", "-b:a", "32k"],
+        "aac.m4a": sine + ["-c:a", "aac", "-b:a", "48k"],
+        "faststart.m4a": sine + ["-c:a", "aac", "-b:a", "48k", "-movflags", "+faststart"],
+        "aac.mp4": sine + ["-c:a", "aac", "-b:a", "48k", "-f", "mp4"],
+        "pcm16.wav": sine + ["-c:a", "pcm_s16le", "-ar", "44100", "-ac", "2"],
+        "pcm8_mono.wav": sine + ["-c:a", "pcm_u8", "-ar", "8000", "-ac", "1"],
+        "pcm_11k.wav": ["-f", "lavfi", "-i", "sine=frequency=300:duration=0.7777", "-c:a", "pcm_s16le", "-ar", "11025"],
+        "vbr_no_xing.mp3": sine + ["-c:a", "libmp3lame", "-q:a", "6", "-write_xing", "0"],
+        "audio.flac": sine + ["-c:a", "flac"],
+        "audio.ogg": sine + ["-c:a", "libvorbis"],
+    }
+    for name, args in made.items():
+        path = AUDIO_DIR / name
+        if not path.exists():
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *args, *exact, str(path)], check=True)
+
+    def derive(name: str, data: bytes) -> None:
+        path = AUDIO_DIR / name
+        if not path.exists():
+            path.write_bytes(data)
+
+    m4a = (AUDIO_DIR / "aac.m4a").read_bytes()
+    mp3 = (AUDIO_DIR / "cbr_lame.mp3").read_bytes()
+    wav = (AUDIO_DIR / "pcm16.wav").read_bytes()
+    derive("truncated.m4a", m4a[: len(m4a) // 3])
+    derive("truncated_head.mp3", mp3[:300])
+    derive("truncated.wav", wav[:30])
+    derive("odd_data.wav", wav[:-1])
+    derive("not_audio.txt", b"Notulen rapat Kioku, bukan audio. Formatnya mp4? tidak.\n" * 4)
+    derive("id3_v25.mp3", b"ID3\x05\x00\x00\x00\x00\x00\x10" + mp3[10:])
+    derive("id3_too_long.mp3", b"ID3\x04\x00\x00\x00\x7f\x7f\x7f" + mp3[10:2000])
+    derive("sync_garbage.mp3", b"\xff\xfb" + bytes(range(256)) * 8)
+    derive("riff_not_wave.wav", b"RIFF\x24\x00\x00\x00AVI " + wav[12:200])
+    return {p.name: p for p in sorted(AUDIO_DIR.iterdir())}
+
+
+def mutagen_cases() -> dict:
+    """`mutagen.File(io.BytesIO(data))` persis seperti store_recording_result: jenis hasil
+    (nama kelas, atau null kalau None/exception) dan repr(info.length)."""
+    import io
+
+    from mutagen import File as MutagenFile
+
+    out = {}
+    for name, path in _audio_corpus().items():
+        try:
+            audio = MutagenFile(io.BytesIO(path.read_bytes()))
+        except Exception:
+            audio = None
+        if audio is None or audio.info is None:
+            out[name] = {"kind": None, "length": None}
+        else:
+            out[name] = {"kind": type(audio).__name__, "length": repr(audio.info.length)}
+    return out
+
+
 def content_type_cases() -> list:
     """Aturan FastAPI memilih parse JSON: email.message.Message().get_content_maintype/subtype."""
     import email.message
@@ -924,6 +996,7 @@ if __name__ == "__main__":
                 "mail": mail_cases(),
                 "qr": qr_cases(),
                 "fernet": fernet_case(),
+                "mutagen": mutagen_cases(),
                 "settings_defaults": settings_defaults(),
             },
             ensure_ascii=True,
