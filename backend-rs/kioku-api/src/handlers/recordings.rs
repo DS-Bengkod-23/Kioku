@@ -46,6 +46,8 @@ pub(super) fn store_err(e: StoreError) -> ApiError {
             ApiError::detail(StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), detail)
         }
         StoreError::Internal(e) => ApiError::Internal(e),
+        // Hanya mungkin dengan `SessionFinalize` (worker), bukan dari upload endpoint.
+        StoreError::LeaseLost => ApiError::internal("klaim sesi hilang"),
     }
 }
 
@@ -137,7 +139,7 @@ pub async fn upload(st: &ApiState, m: Matched, req: Request<Body>) -> Result<Res
             format!("Invalid file format. Allowed: {}", cfg.allowed_formats.join(", ")),
         ));
     }
-    let stored = store::store_recording_result(&st.db, rec_storage(st)?, &cfg.limits, meeting_id, path, &ext)
+    let stored = store::store_recording_result(&st.db, rec_storage(st)?, &cfg.limits, meeting_id, path, &ext, None)
         .await
         .map_err(store_err)?;
     json(

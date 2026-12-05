@@ -11,7 +11,6 @@
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{anyhow, Result};
@@ -20,9 +19,8 @@ use kioku_common::env::Env;
 use kioku_common::pycompat::py_strip;
 use kioku_recording::session::{chunk_key, chunk_prefix, contiguous_prefix_length, ext_for_mime, index_of_key};
 use kioku_recording::storage::RecStorage;
-use kioku_recording::store::{self, StoreError, StoreLimits};
+use kioku_recording::store::{self, SessionFinalize, StoreError, StoreLimits};
 use sqlx::{PgPool, Row};
-use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
@@ -114,28 +112,31 @@ pub fn config_from_env() -> Result<Option<RecConfig>> {
 
 // ---- antrean finalize (kunci + fencing) ------------------------------------------------------
 
-/// Sesi yang sedang difinalisasi worker ini. `fence` = nilai `finalize_locked_until` milik klaim
-/// ini; setiap tulisan disaring dengannya, jadi percobaan yang kuncinya sudah diambil percobaan
-/// lain tidak bisa menimpa apa pun. `None` = sudah selesai (heartbeat berhenti).
-#[derive(Clone)]
+/// Sesi yang sedang difinalisasi worker ini. `claim` = `finalize_claim` yang ditulis saat klaim;
+/// nilainya tetap selama klaim ini (heartbeat hanya menggeser `finalize_locked_until`), dan setiap
+/// tulisan disaring dengannya. Klaim baru = UUID baru, jadi percobaan lama tidak bisa menimpa apa
+/// pun, juga kalau heartbeat-nya terputus di tengah query.
+#[derive(Clone, Debug)]
 pub struct Claimed {
     pub id: Uuid,
     pub meeting_id: Uuid,
     pub mime_type: String,
     pub chunk_count: i32,
-    fence: Arc<Mutex<Option<DateTime<Utc>>>>,
+    pub claim: Uuid,
 }
 
 /// Ambil satu sesi `finalizing` yang belum dikunci (atau kuncinya habis).
 pub async fn claim(pool: &PgPool, lease: Duration) -> Result<Option<Claimed>> {
+    let token = Uuid::new_v4();
     let row = sqlx::query(
-        "UPDATE recording_sessions s SET finalize_locked_until = now() + make_interval(secs => $1) \
+        "UPDATE recording_sessions s SET finalize_locked_until = now() + make_interval(secs => $1), finalize_claim = $2 \
          FROM (SELECT id FROM recording_sessions WHERE status = 'finalizing' \
                  AND (finalize_locked_until IS NULL OR finalize_locked_until < now()) \
                ORDER BY last_activity_at, id LIMIT 1 FOR UPDATE SKIP LOCKED) c \
-         WHERE s.id = c.id RETURNING s.id, s.meeting_id, s.mime_type, s.chunk_count, s.finalize_locked_until",
+         WHERE s.id = c.id RETURNING s.id, s.meeting_id, s.mime_type, s.chunk_count",
     )
     .bind(lease.as_secs_f64())
+    .bind(token)
     .fetch_optional(pool)
     .await?;
     let Some(r) = row else { return Ok(None) };
@@ -144,53 +145,40 @@ pub async fn claim(pool: &PgPool, lease: Duration) -> Result<Option<Claimed>> {
         meeting_id: r.try_get("meeting_id")?,
         mime_type: r.try_get("mime_type")?,
         chunk_count: r.try_get("chunk_count")?,
-        fence: Arc::new(Mutex::new(Some(r.try_get("finalize_locked_until")?))),
+        claim: token,
     }))
 }
 
-/// Perpanjang kunci. `Ok(false)` = kunci sudah bukan milik klaim ini (atau sudah selesai).
+/// Perpanjang kunci. `Ok(false)` = klaim sudah bukan milik percobaan ini (atau sesi sudah selesai).
 pub async fn extend(pool: &PgPool, c: &Claimed, lease: Duration) -> Result<bool> {
-    let mut fence = c.fence.lock().await;
-    let Some(current) = *fence else { return Ok(false) };
-    let row = sqlx::query(
+    let done = sqlx::query(
         "UPDATE recording_sessions SET finalize_locked_until = now() + make_interval(secs => $3) \
-         WHERE id = $1 AND status = 'finalizing' AND finalize_locked_until = $2 RETURNING finalize_locked_until",
+         WHERE id = $1 AND status = 'finalizing' AND finalize_claim = $2",
     )
     .bind(c.id)
-    .bind(current)
+    .bind(c.claim)
     .bind(lease.as_secs_f64())
-    .fetch_optional(pool)
+    .execute(pool)
     .await?;
-    match row {
-        Some(r) => {
-            *fence = Some(r.try_get("finalize_locked_until")?);
-            Ok(true)
-        }
-        None => Ok(false),
-    }
+    Ok(done.rows_affected() == 1)
 }
 
-/// Tulisan akhir yang dipagari kunci (selalu melepas kunci); `Ok(false)` = kunci hilang, tidak ada
-/// yang ditulis. `extra` = kolom tambahan; `$3` di dalamnya = `message`.
+/// Tulisan akhir yang dipagari klaim (selalu melepas kunci dan klaim); `Ok(false)` = klaim hilang,
+/// tidak ada yang ditulis. `extra` = kolom tambahan; `$3` di dalamnya = `message`.
 async fn fenced(pool: &PgPool, c: &Claimed, extra: &str, message: Option<&str>) -> Result<bool> {
-    let mut fence = c.fence.lock().await;
-    let Some(current) = fence.take() else { return Ok(false) };
     let sql = format!(
-        "UPDATE recording_sessions SET finalize_locked_until = NULL{extra}          WHERE id = $1 AND status = 'finalizing' AND finalize_locked_until = $2"
+        "UPDATE recording_sessions SET finalize_locked_until = NULL, finalize_claim = NULL{extra} \
+         WHERE id = $1 AND status = 'finalizing' AND finalize_claim = $2"
     );
-    let mut q = sqlx::query(&sql).bind(c.id).bind(current);
+    let mut q = sqlx::query(&sql).bind(c.id).bind(c.claim);
     if let Some(m) = message {
         q = q.bind(m);
     }
     Ok(q.execute(pool).await?.rows_affected() == 1)
 }
 
-/// Sukses: `finalized`, pesan dikosongkan.
-pub async fn mark_finalized(pool: &PgPool, c: &Claimed) -> Result<bool> {
-    fenced(pool, c, ", status = 'finalized', error_message = NULL, finished_at = now()", None).await
-}
-
 /// `_mark_failed`: `failed` + pesan; potongan dipertahankan untuk dicoba ulang lewat finish.
+/// (Sukses ditulis `store_recording_result` dalam transaksi rekaman, lihat `SessionFinalize`.)
 pub async fn mark_failed(pool: &PgPool, c: &Claimed, message: &str) -> Result<bool> {
     fenced(pool, c, ", status = 'failed', error_message = $3, finished_at = now()", Some(message)).await
 }
@@ -207,6 +195,8 @@ pub async fn give_back(pool: &PgPool, c: &Claimed) -> Result<bool> {
 pub enum FinalizeError {
     Message(String),
     Unexpected(anyhow::Error),
+    /// Klaim sudah bukan milik percobaan ini; tidak ada yang ditulis.
+    LeaseLost,
 }
 
 impl From<StoreError> for FinalizeError {
@@ -214,6 +204,7 @@ impl From<StoreError> for FinalizeError {
         match e {
             StoreError::Http { detail, .. } => FinalizeError::Message(detail),
             StoreError::Internal(e) => FinalizeError::Unexpected(e),
+            StoreError::LeaseLost => FinalizeError::LeaseLost,
         }
     }
 }
@@ -320,7 +311,24 @@ async fn finalize_work(pool: &PgPool, storage: &RecStorage, cfg: &RecConfig, c: 
         merged.flush().await.map_err(anyhow::Error::from)?;
     }
     convert_to_m4a(&src.0, &dst.0, cfg.sample_rate, cfg.bitrate_kbps).await?;
-    store::store_recording_result(pool, storage, &cfg.limits, c.meeting_id, &dst.0, "m4a").await?;
+    // Task tersendiri: pembatalan percobaan (SIGTERM, klaim hilang, timeout) tidak memotongnya di
+    // antara commit dan pembersihan. Sesi `finalized` ditulis di transaksi rekaman; kalau klaimnya
+    // sudah dilepas/diambil alih, tidak ada yang ditulis dan objek barunya dihapus lagi.
+    let (pool, storage, limits) = (pool.clone(), storage.clone(), cfg.limits.clone());
+    let finalize = SessionFinalize { session_id: c.id, claim: c.claim };
+    let (meeting_id, session_id) = (c.meeting_id, c.id);
+    let stored = tokio::spawn(async move {
+        let r = store::store_recording_result(&pool, &storage, &limits, meeting_id, &dst.0, "m4a", Some(finalize)).await;
+        drop(dst);
+        if r.is_ok() {
+            tracing::info!(session = %session_id, "sesi rekam langsung difinalisasi");
+            if let Err(e) = storage.delete_prefix(&chunk_prefix(session_id)).await {
+                tracing::warn!(session = %session_id, error = %format!("{e:#}"), "Gagal membersihkan potongan sesi");
+            }
+        }
+        r
+    });
+    stored.await.map_err(anyhow::Error::from)??;
     Ok(())
 }
 
@@ -366,7 +374,12 @@ pub async fn finalize_one(pool: &PgPool, storage: &RecStorage, cfg: &RecConfig, 
     };
     drop(heartbeat);
     let written = match &outcome {
-        Ok(()) => mark_finalized(pool, &c).await,
+        // Sukses sudah tercatat (dan potongan dibersihkan) di dalam finalize_work.
+        Ok(()) => return,
+        Err(FinalizeError::LeaseLost) => {
+            tracing::warn!(session = %id, "klaim finalize hilang sebelum hasil dicatat; tidak ada yang ditulis");
+            return;
+        }
         Err(FinalizeError::Message(m)) => mark_failed(pool, &c, m).await,
         Err(FinalizeError::Unexpected(e)) => {
             tracing::error!(session = %id, error = %format!("{e:#}"), "Finalisasi sesi rekaman gagal tak terduga");
@@ -374,15 +387,9 @@ pub async fn finalize_one(pool: &PgPool, storage: &RecStorage, cfg: &RecConfig, 
         }
     };
     match (written, &outcome) {
-        (Ok(true), Ok(())) => {
-            tracing::info!(session = %id, "sesi rekam langsung difinalisasi");
-            if let Err(e) = storage.delete_prefix(&chunk_prefix(id)).await {
-                tracing::warn!(session = %id, error = %format!("{e:#}"), "Gagal membersihkan potongan sesi");
-            }
-        }
         (Ok(true), Err(FinalizeError::Message(m))) => tracing::warn!(session = %id, pesan = %m, "finalisasi gagal"),
-        (Ok(true), Err(_)) => {}
-        (Ok(false), _) => tracing::warn!(session = %id, "kunci finalize hilang sebelum hasil dicatat"),
+        (Ok(true), _) => {}
+        (Ok(false), _) => tracing::warn!(session = %id, "klaim finalize hilang sebelum hasil dicatat"),
         (Err(e), _) => tracing::error!(session = %id, error = %e, "gagal mencatat hasil finalize; sesi diambil ulang setelah kuncinya habis"),
     }
 }
@@ -395,60 +402,105 @@ pub struct SweepStats {
     pub abandoned: usize,
     pub failed_cleaned: usize,
     pub audio_deleted: usize,
+    /// Baris/bagian yang gagal (storage/DB sesaat); dicoba lagi putaran berikutnya.
+    pub errors: usize,
 }
 
 async fn ids(pool: &PgPool, sql: &str, cutoff: DateTime<Utc>) -> Result<Vec<Uuid>> {
     Ok(sqlx::query_scalar(sql).bind(cutoff).fetch_all(pool).await?)
 }
 
+/// Satu sesi terlantar: deret potongan berurutan → `finalizing`, tidak ada → `abandoned`.
+async fn sweep_abandoned_one(pool: &PgPool, storage: &RecStorage, id: Uuid, cutoff: DateTime<Utc>, stats: &mut SweepStats) -> Result<()> {
+    let present: BTreeSet<i64> = storage.list_objects(&chunk_prefix(id)).await?.iter().filter_map(|(k, _)| index_of_key(k)).collect();
+    let usable = contiguous_prefix_length(&present);
+    // Klaim atomik; potongan yang masuk sesaat setelah pemindaian membatalkannya.
+    let base = "WHERE id = $1 AND status = 'recording' AND last_activity_at < $2";
+    if usable == 0 {
+        let done = sqlx::query(&format!(
+            "UPDATE recording_sessions SET status = 'abandoned', error_message = $3, finished_at = now() {base}"
+        ))
+        .bind(id)
+        .bind(cutoff)
+        .bind(ABANDONED_EMPTY)
+        .execute(pool)
+        .await?;
+        if done.rows_affected() == 1 {
+            stats.abandoned += 1;
+            storage.delete_prefix(&chunk_prefix(id)).await?;
+        }
+    } else {
+        let done = sqlx::query(&format!(
+            "UPDATE recording_sessions SET status = 'finalizing', chunk_count = $3, last_activity_at = now(), \
+             finalize_locked_until = NULL, finalize_claim = NULL {base}"
+        ))
+        .bind(id)
+        .bind(cutoff)
+        .bind(usable as i32)
+        .execute(pool)
+        .await?;
+        stats.finalizing += done.rows_affected() as usize;
+    }
+    Ok(())
+}
+
+/// Satu sesi `failed` kedaluwarsa → `abandoned` + potongannya dihapus.
+async fn cleanup_failed_one(pool: &PgPool, storage: &RecStorage, id: Uuid, stats: &mut SweepStats) -> Result<()> {
+    // Klaim dulu, hapus kemudian: organizer yang mencoba ulang sesaat sebelumnya menang.
+    let done = sqlx::query("UPDATE recording_sessions SET status = 'abandoned' WHERE id = $1 AND status = 'failed'")
+        .bind(id)
+        .execute(pool)
+        .await?;
+    if done.rows_affected() == 1 {
+        stats.failed_cleaned += 1;
+        storage.delete_prefix(&chunk_prefix(id)).await?;
+    }
+    Ok(())
+}
+
+/// Satu rekaman kedaluwarsa: objek dulu, tanda kemudian (storage putus = dicoba lagi nanti).
+async fn delete_audio_one(pool: &PgPool, storage: &RecStorage, id: Uuid, key: &str, stats: &mut SweepStats) -> Result<()> {
+    storage.delete_file(key).await?;
+    let done = sqlx::query("UPDATE recordings SET audio_deleted_at = now() WHERE id = $1 AND audio_deleted_at IS NULL")
+        .bind(id)
+        .execute(pool)
+        .await?;
+    stats.audio_deleted += done.rows_affected() as usize;
+    Ok(())
+}
+
 /// `sweep_abandoned_sessions` + `cleanup_expired_failed_sessions` + hapus audio otomatis.
-pub async fn sweep(pool: &PgPool, storage: &RecStorage, cfg: &RecConfig, now: DateTime<Utc>) -> Result<SweepStats> {
+/// Tiap bagian dan tiap baris berdiri sendiri: kegagalan satu (storage/DB sesaat) dicatat di log
+/// dan dihitung di `errors`, sisanya tetap dikerjakan; yang gagal dicoba lagi di putaran berikutnya.
+pub async fn sweep(pool: &PgPool, storage: &RecStorage, cfg: &RecConfig, now: DateTime<Utc>) -> SweepStats {
     let mut stats = SweepStats::default();
+    let failed = |stats: &mut SweepStats, what: &str, id: Option<Uuid>, e: anyhow::Error| {
+        stats.errors += 1;
+        tracing::warn!(id = ?id, error = %format!("{e:#}"), "sweep rekaman: {what} gagal; dicoba lagi putaran berikutnya");
+    };
 
     let cutoff = now - cfg.abandon;
-    for id in ids(pool, "SELECT id FROM recording_sessions WHERE status = 'recording' AND last_activity_at < $1", cutoff).await? {
-        let present: BTreeSet<i64> = storage.list_objects(&chunk_prefix(id)).await?.iter().filter_map(|(k, _)| index_of_key(k)).collect();
-        let usable = contiguous_prefix_length(&present);
-        // Klaim atomik; potongan yang masuk sesaat setelah pemindaian membatalkannya.
-        let base = "WHERE id = $1 AND status = 'recording' AND last_activity_at < $2";
-        if usable == 0 {
-            let done = sqlx::query(&format!(
-                "UPDATE recording_sessions SET status = 'abandoned', error_message = $3, finished_at = now() {base}"
-            ))
-            .bind(id)
-            .bind(cutoff)
-            .bind(ABANDONED_EMPTY)
-            .execute(pool)
-            .await?;
-            if done.rows_affected() == 1 {
-                storage.delete_prefix(&chunk_prefix(id)).await?;
-                stats.abandoned += 1;
+    match ids(pool, "SELECT id FROM recording_sessions WHERE status = 'recording' AND last_activity_at < $1", cutoff).await {
+        Ok(list) => {
+            for id in list {
+                if let Err(e) = sweep_abandoned_one(pool, storage, id, cutoff, &mut stats).await {
+                    failed(&mut stats, "sesi terlantar", Some(id), e);
+                }
             }
-        } else {
-            let done = sqlx::query(&format!(
-                "UPDATE recording_sessions SET status = 'finalizing', chunk_count = $3, last_activity_at = now(), \
-                 finalize_locked_until = NULL {base}"
-            ))
-            .bind(id)
-            .bind(cutoff)
-            .bind(usable as i32)
-            .execute(pool)
-            .await?;
-            stats.finalizing += done.rows_affected() as usize;
         }
+        Err(e) => failed(&mut stats, "daftar sesi terlantar", None, e),
     }
 
     let cutoff = now - cfg.failed_retention;
-    for id in ids(pool, "SELECT id FROM recording_sessions WHERE status = 'failed' AND finished_at < $1", cutoff).await? {
-        // Klaim dulu, hapus kemudian: organizer yang mencoba ulang sesaat sebelumnya menang.
-        let done = sqlx::query("UPDATE recording_sessions SET status = 'abandoned' WHERE id = $1 AND status = 'failed'")
-            .bind(id)
-            .execute(pool)
-            .await?;
-        if done.rows_affected() == 1 {
-            storage.delete_prefix(&chunk_prefix(id)).await?;
-            stats.failed_cleaned += 1;
+    match ids(pool, "SELECT id FROM recording_sessions WHERE status = 'failed' AND finished_at < $1", cutoff).await {
+        Ok(list) => {
+            for id in list {
+                if let Err(e) = cleanup_failed_one(pool, storage, id, &mut stats).await {
+                    failed(&mut stats, "sesi gagal kedaluwarsa", Some(id), e);
+                }
+            }
         }
+        Err(e) => failed(&mut stats, "daftar sesi gagal", None, e),
     }
 
     if cfg.audio_retention_days > 0 {
@@ -459,22 +511,20 @@ pub async fn sweep(pool: &PgPool, storage: &RecStorage, cfg: &RecConfig, now: Da
         )
         .bind(cutoff)
         .fetch_all(pool)
-        .await?;
-        for r in due {
-            let (id, key): (Uuid, String) = (r.try_get("id")?, r.try_get("file_url")?);
-            // Objek dulu, tanda kemudian: kalau storage tak terhubung, dicoba lagi di putaran berikutnya.
-            if let Err(e) = storage.delete_file(&key).await {
-                tracing::warn!(recording = %id, error = %format!("{e:#}"), "gagal menghapus audio kedaluwarsa; dicoba lagi nanti");
-                continue;
+        .await;
+        match due {
+            Ok(rows) => {
+                for r in rows {
+                    let (id, key): (Uuid, String) = (r.get("id"), r.get("file_url"));
+                    if let Err(e) = delete_audio_one(pool, storage, id, &key, &mut stats).await {
+                        failed(&mut stats, "hapus audio kedaluwarsa", Some(id), e);
+                    }
+                }
             }
-            let done = sqlx::query("UPDATE recordings SET audio_deleted_at = now() WHERE id = $1 AND audio_deleted_at IS NULL")
-                .bind(id)
-                .execute(pool)
-                .await?;
-            stats.audio_deleted += done.rows_affected() as usize;
+            Err(e) => failed(&mut stats, "daftar audio kedaluwarsa", None, e.into()),
         }
     }
-    Ok(stats)
+    stats
 }
 
 // ---- loop --------------------------------------------------------------------------------------
@@ -491,10 +541,9 @@ pub async fn run(cfg: RecConfig, stop: CancellationToken) -> Result<()> {
         let (pool, storage, cfg, stop) = (pool.clone(), storage.clone(), cfg.clone(), stop.clone());
         tokio::spawn(async move {
             loop {
-                match sweep(&pool, &storage, &cfg, Utc::now()).await {
-                    Ok(s) if s != SweepStats::default() => tracing::info!(?s, "sweep rekaman selesai"),
-                    Ok(_) => {}
-                    Err(e) => tracing::error!("sweep rekaman gagal: {e:#}"),
+                let s = sweep(&pool, &storage, &cfg, Utc::now()).await;
+                if s != SweepStats::default() {
+                    tracing::info!(?s, "sweep rekaman selesai");
                 }
                 tokio::select! {
                     _ = tokio::time::sleep(cfg.sweep_interval) => {}
@@ -632,7 +681,7 @@ mod tests {
     }
 
     #[tokio::test]
-    #[ignore = "butuh Postgres (TEST_DATABASE_URL)"]
+    #[ignore = "butuh Postgres (TEST_DATABASE_URL) dan MinIO"]
     async fn claim_is_exclusive_and_fenced() {
         let pool = test_pool().await;
         neutralize(&pool).await;
@@ -645,11 +694,34 @@ mod tests {
         // kunci habis → percobaan lain mengambil; yang lama tidak boleh menulis lagi
         sqlx::query("UPDATE recording_sessions SET finalize_locked_until = now() - interval '1 second' WHERE id = $1").bind(id).execute(&pool).await.unwrap();
         let second = claim(&pool, Duration::from_secs(60)).await.unwrap().expect("diambil ulang");
+        assert_ne!(first.claim, second.claim);
         assert!(!extend(&pool, &first, Duration::from_secs(60)).await.unwrap());
         assert!(!mark_failed(&pool, &first, "basi").await.unwrap());
-        assert!(mark_failed(&pool, &second, "Konversi audio gagal: x").await.unwrap());
+        // percobaan basi yang sampai ke store: tidak ada rekaman, objeknya dihapus lagi
+        let storage = test_storage();
+        let audio = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../parity/oracle/audio/cbr_lame.mp3");
+        let stale = store::store_recording_result(&pool, &storage, &test_cfg(0).limits, m, &audio, "mp3",
+            Some(SessionFinalize { session_id: id, claim: first.claim })).await;
+        assert!(matches!(stale, Err(StoreError::LeaseLost)), "{stale:?}");
+        let recs: i64 = sqlx::query_scalar("SELECT count(*) FROM recordings WHERE meeting_id = $1").bind(m).fetch_one(&pool).await.unwrap();
+        assert_eq!(recs, 0);
+        assert!(storage.list_objects(&format!("recordings/{m}/")).await.unwrap().is_empty());
+        // give_back melepas kunci dan klaim → langsung bisa diambil lagi dengan klaim baru
+        assert!(give_back(&pool, &second).await.unwrap());
+        assert!(!mark_failed(&pool, &second, "basi").await.unwrap());
+        let third = claim(&pool, Duration::from_secs(60)).await.unwrap().expect("diambil lagi setelah give_back");
+        assert!(mark_failed(&pool, &third, "Konversi audio gagal: x").await.unwrap());
         assert_eq!(status(&pool, id).await, ("failed".into(), 0, Some("Konversi audio gagal: x".into())));
-        assert!(!extend(&pool, &second, Duration::from_secs(60)).await.unwrap(), "selesai = heartbeat berhenti");
+        assert!(!extend(&pool, &third, Duration::from_secs(60)).await.unwrap(), "selesai = heartbeat berhenti");
+
+        // sukses: rekaman `queued` dan sesi `finalized` ditulis dalam satu transaksi
+        sqlx::query("UPDATE recording_sessions SET status = 'finalizing' WHERE id = $1").bind(id).execute(&pool).await.unwrap();
+        let fourth = claim(&pool, Duration::from_secs(60)).await.unwrap().expect("sesi diambil");
+        let stored = store::store_recording_result(&pool, &storage, &test_cfg(0).limits, m, &audio, "mp3",
+            Some(SessionFinalize { session_id: id, claim: fourth.claim })).await.unwrap();
+        assert_eq!(status(&pool, id).await, ("finalized".into(), 0, None));
+        assert!(!give_back(&pool, &fourth).await.unwrap(), "sesi selesai tidak dikembalikan ke antrean");
+        storage.delete_file(&stored.file_url).await.unwrap();
     }
 
     #[tokio::test]
@@ -668,7 +740,7 @@ mod tests {
         let fresh = session(&pool, m3, u3, "recording", 1).await;
         let old_failed = session(&pool, m3, u3, "failed", 25 * 60).await;
         storage.put_bytes(&chunk_key(old_failed, 0), vec![1]).await.unwrap();
-        sweep(&pool, &storage, &test_cfg(0), Utc::now()).await.unwrap();
+        assert_eq!(sweep(&pool, &storage, &test_cfg(0), Utc::now()).await.errors, 0);
         assert_eq!(status(&pool, gap).await, ("finalizing".into(), 2, None));
         assert_eq!(status(&pool, empty).await, ("abandoned".into(), 0, Some(ABANDONED_EMPTY.into())));
         assert_eq!(status(&pool, fresh).await.0, "recording");
@@ -701,7 +773,7 @@ mod tests {
             .unwrap();
             cases.push((id, key, st == "completed" && days == 31 || st == "failed"));
         }
-        sweep(&pool, &storage, &test_cfg(30), Utc::now()).await.unwrap();
+        assert_eq!(sweep(&pool, &storage, &test_cfg(30), Utc::now()).await.errors, 0);
         for (id, key, expect_deleted) in cases {
             let deleted: Option<DateTime<Utc>> =
                 sqlx::query_scalar("SELECT audio_deleted_at FROM recordings WHERE id = $1").bind(id).fetch_one(&pool).await.unwrap();

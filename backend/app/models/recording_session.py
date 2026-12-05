@@ -60,3 +60,5 @@ class RecordingSession(Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Kunci worker Rust saat memfinalisasi (antrean = sesi `finalizing`); diabaikan Celery.
     finalize_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Fencing token klaim finalize worker Rust (tetap selama satu klaim); diabaikan Celery.
+    finalize_claim: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)

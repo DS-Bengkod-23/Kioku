@@ -35,6 +35,16 @@ pub enum StoreError {
     /// `HTTPException(status, detail)`.
     Http { status: u16, detail: String },
     Internal(anyhow::Error),
+    /// Finalize rekam langsung: klaim sesi sudah bukan milik percobaan ini; tidak ada yang ditulis.
+    LeaseLost,
+}
+
+/// Sesi rekam langsung yang ditandai `finalized` dalam transaksi yang sama dengan baris rekaman,
+/// dipagari `finalize_claim` (lihat `kioku-pipeline` recordings.rs).
+#[derive(Clone, Copy, Debug)]
+pub struct SessionFinalize {
+    pub session_id: Uuid,
+    pub claim: Uuid,
 }
 
 impl StoreError {
@@ -45,7 +55,7 @@ impl StoreError {
     pub fn detail(&self) -> Option<&str> {
         match self {
             StoreError::Http { detail, .. } => Some(detail),
-            StoreError::Internal(_) => None,
+            StoreError::Internal(_) | StoreError::LeaseLost => None,
         }
     }
 }
@@ -101,6 +111,7 @@ pub async fn store_recording_result(
     meeting_id: Uuid,
     file: &Path,
     ext: &str,
+    finalize: Option<SessionFinalize>,
 ) -> Result<Stored, StoreError> {
     let size = tokio::fs::metadata(file).await.map_err(anyhow::Error::from)?.len() as i64;
     if size > limits.max_upload_size_mb * 1024 * 1024 {
@@ -156,6 +167,22 @@ pub async fn store_recording_result(
 
     let result = async {
         let mut tx = db.begin().await?;
+        if let Some(f) = finalize {
+            // Pertama, supaya baris sesi terkunci sampai commit: rekaman + sesi `finalized` jadi satu
+            // langkah, dan percobaan yang klaimnya sudah diambil alih tidak menulis apa pun.
+            let done = sqlx::query(
+                "UPDATE recording_sessions SET status = 'finalized', error_message = NULL, finished_at = now(), \
+                 finalize_locked_until = NULL, finalize_claim = NULL \
+                 WHERE id = $1 AND status = 'finalizing' AND finalize_claim = $2",
+            )
+            .bind(f.session_id)
+            .bind(f.claim)
+            .execute(&mut *tx)
+            .await?;
+            if done.rows_affected() != 1 {
+                return Ok(None);
+            }
+        }
         let mut old_file_url: Option<String> = None;
         if let Some(old) = &existing {
             let old_id: Uuid = old.try_get("id")?;
@@ -188,12 +215,17 @@ pub async fn store_recording_result(
             sqlx::query("UPDATE meetings SET attendance_locked = true WHERE id = $1").bind(meeting_id).execute(&mut *tx).await?;
         }
         tx.commit().await?;
-        Ok::<_, sqlx::Error>((id, uploaded_at, old_file_url))
+        Ok::<_, sqlx::Error>(Some((id, uploaded_at, old_file_url)))
     }
     .await;
 
     let (id, uploaded_at, old_file_url) = match result {
-        Ok(v) => v,
+        Ok(Some(v)) => v,
+        Ok(None) => {
+            // Transaksi di-rollback (drop); objek yang baru diupload tidak boleh yatim.
+            storage.delete_file(&object_key).await?;
+            return Err(StoreError::LeaseLost);
+        }
         Err(e) if is_integrity(&e) => {
             // Dua upload serentak: yang kalah tidak boleh meninggalkan objek yatim.
             storage.delete_file(&object_key).await?;
