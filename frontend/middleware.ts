@@ -38,6 +38,13 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Halaman verifikasi email publik (link dari email, issue #39). Sengaja TIDAK
+  // masuk AUTH_ONLY_PATHS: user yang sedang login juga membukanya saat
+  // mengonfirmasi ganti email.
+  if (pathname.startsWith("/verify-email")) {
+    return NextResponse.next();
+  }
+
   if (!token) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("redirect", pathname);

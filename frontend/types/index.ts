@@ -167,6 +167,9 @@ export interface UserProfile {
   id: string;
   name: string;
   email: string;
+  // Email baru yang menunggu konfirmasi lewat tautan (issue #39). Email di atas
+  // tetap email lama sampai tautan di alamat baru diklik.
+  pending_email?: string | null;
   job_title: string | null;
   department: string | null;
   bio: string | null;

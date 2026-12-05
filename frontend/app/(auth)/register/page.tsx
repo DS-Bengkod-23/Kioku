@@ -3,12 +3,13 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, ShieldCheck, User, Mail, Lock, Sparkles } from "lucide-react";
+import { Eye, EyeOff, ShieldCheck, User, Mail, Lock, Sparkles, MailCheck, ArrowLeft } from "lucide-react";
 import KiokuLogo from "@/components/brand/KiokuLogo";
 import { toast } from "sonner";
 import { FormError } from "@/components/ui/form-error";
 import { extractApiError } from "@/lib/utils";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
+import ResendVerificationButton from "@/components/auth/ResendVerificationButton";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -24,6 +25,9 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isFlying, setIsFlying] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  // Diisi email tujuan setelah register berhasil: akun belum bisa login sampai
+  // tautan verifikasi di email diklik (issue #39), jadi tampilkan "Cek email Anda".
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   const [passwordStrength, setPasswordStrength] = useState({ score: 0, label: "Belum Diisi", color: "bg-ink-200" });
   const timeoutIds = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -74,16 +78,9 @@ export default function RegisterPage() {
       await import("@/lib/api").then(m =>
         m.registerUser({ name: formData.name, email: formData.email, password: formData.password })
       );
-      toast.success("Pendaftaran berhasil! Silakan login.");
-      // ID timeout disimpan & dibersihkan saat unmount (lihat pola yang sama di
-      // login/page.tsx) — supaya navigasi ke halaman lain di tengah animasi tidak
-      // ikut "diseret" balik oleh router.push yang tertunda.
-      const t1 = setTimeout(() => {
-        setIsFlying(true);
-        const t2 = setTimeout(() => router.push("/login"), 1000);
-        timeoutIds.current.push(t2);
-      }, 600);
-      timeoutIds.current.push(t1);
+      // 201 belum berarti bisa login: email verifikasi sudah otomatis terkirim.
+      setSentTo(formData.email.trim());
+      setIsLoading(false);
     } catch (err: any) {
       setFormError(extractApiError(err, "Pendaftaran gagal. Coba lagi."));
       setIsLoading(false);
@@ -168,6 +165,42 @@ export default function RegisterPage() {
               transition-all duration-1000 ease-in-out transform relative overflow-hidden
               ${isFlying ? "opacity-0 -translate-y-[100vh] scale-75 rotate-6 blur-md" : "opacity-100 translate-y-0 scale-100"}`}
           >
+            {sentTo ? (
+              <div className="py-2" role="status" aria-live="polite">
+                <div className="mb-6 h-14 w-14 rounded-2xl bg-brand-50 text-brand-700 flex items-center justify-center">
+                  <MailCheck size={26} />
+                </div>
+                <h2 className="text-2xl font-extrabold tracking-tight text-ink-900">Cek email Anda</h2>
+                <p className="mt-3 text-sm text-ink-600 leading-relaxed">
+                  Kami mengirim tautan verifikasi ke <strong className="text-ink-900 break-words">{sentTo}</strong>.
+                  Klik tautan itu untuk mengaktifkan akun, lalu login.
+                </p>
+                <p className="mt-2 text-xs text-ink-500">Tidak ada di kotak masuk? Cek juga folder spam.</p>
+
+                <div className="mt-8 space-y-3">
+                  <ResendVerificationButton email={sentTo} variant="primary" className="w-full py-3" />
+                  <Link
+                    href="/login"
+                    className="flex w-full items-center justify-center rounded-xl border border-ink-300 py-3 text-xs font-semibold text-ink-700 transition hover:bg-ink-50"
+                  >
+                    Ke halaman login
+                  </Link>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    // Salah ketik email cukup didaftarkan ulang dengan alamat yang benar.
+                    setSentTo(null);
+                    setFormData((f) => ({ ...f, password: "", confirmPassword: "" }));
+                  }}
+                  className="mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-700 hover:underline"
+                >
+                  <ArrowLeft size={14} /> Salah alamat? Ganti email
+                </button>
+              </div>
+            ) : (
+            <>
             <div className="mb-8">
               <h2 className="text-2xl font-extrabold tracking-wide text-ink-900">Daftar Akun Baru</h2>
               <p className="text-xs text-ink-500 mt-2 font-medium">Lengkapi data akun Kioku Anda</p>
@@ -307,6 +340,8 @@ export default function RegisterPage() {
                 </Link>
               </p>
             </div>
+            </>
+            )}
           </div>
         </div>
 
