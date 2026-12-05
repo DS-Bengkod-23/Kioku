@@ -13,6 +13,8 @@ pub const BODY_PARSE_DETAIL: &str = "There was an error parsing the body";
 pub enum LocPart {
     Key(&'static str),
     Index(usize),
+    /// Kunci dict dari input (mis. label speaker di `renames`).
+    Text(PyStr),
 }
 
 /// Satu item `detail` 422 (`exc.errors(include_url=False)` Pydantic, lewat `jsonable_encoder`).
@@ -33,6 +35,7 @@ impl ErrorItem {
             .map(|p| match p {
                 LocPart::Key(k) => PyValue::Str(PyStr::new(*k)),
                 LocPart::Index(i) => PyValue::Int(i.to_string()),
+                LocPart::Text(k) => PyValue::Str(k.clone()),
             })
             .collect();
         let mut items = vec![

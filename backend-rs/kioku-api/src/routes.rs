@@ -22,6 +22,8 @@ pub enum Group {
     /// rekaman (upload, status, audio, hapus) dan sesi rekam langsung; pekerjaan latarnya
     /// (finalize, sweep, hapus audio otomatis) ikut pindah ke `pipeline-worker`
     Recordings,
+    /// edit ringkasan, ganti nama speaker, publish/kirim ulang (+ email & PDF di latar), unduh PDF
+    Notulen,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -71,6 +73,8 @@ pub enum ApiRoute {
     SessionFinish,
     SessionGet,
     RecordingDelete,
+    SummaryPatch,
+    SpeakersPatch,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -132,6 +136,9 @@ const TABLE: &[(&str, &str, ApiRoute, Group)] = &[
     ("POST", "/api/v1/meetings/*/recording/sessions/*/finish", ApiRoute::SessionFinish, Group::Recordings),
     ("GET", "/api/v1/meetings/*/recording/sessions/*", ApiRoute::SessionGet, Group::Recordings),
     ("DELETE", "/api/v1/meetings/*/recording", ApiRoute::RecordingDelete, Group::Recordings),
+    // Tahap 6
+    ("PATCH", "/api/v1/meetings/*/summary", ApiRoute::SummaryPatch, Group::Notulen),
+    ("PATCH", "/api/v1/meetings/*/transcript/speakers", ApiRoute::SpeakersPatch, Group::Notulen),
 ];
 
 fn match_pattern(pattern: &str, path: &str) -> Option<Vec<String>> {
@@ -194,7 +201,9 @@ mod tests {
         assert_eq!(match_route(&Method::GET, "/api/v1/meetings/x/recording"), None);
         let m = match_route(&Method::PUT, "/api/v1/meetings/m/recording/sessions/s/chunks/3").unwrap();
         assert_eq!((m.route, m.params), (ApiRoute::SessionChunk, vec!["m".to_string(), "s".to_string(), "3".to_string()]));
-        assert_eq!(match_route(&Method::PATCH, "/api/v1/meetings/x/summary"), None);
+        let m = match_route(&Method::PATCH, "/api/v1/meetings/x/summary").unwrap();
+        assert_eq!((m.route, m.group), (ApiRoute::SummaryPatch, Group::Notulen));
+        assert_eq!(match_route(&Method::GET, "/api/v1/meetings/x/summary"), None);
         assert_eq!(match_route(&Method::GET, "/api/v1/meetings/search").unwrap().route, ApiRoute::MeetingSearch);
         assert_eq!(match_route(&Method::PATCH, "/api/v1/meetings/search").unwrap().route, ApiRoute::MeetingPatch);
         let m = match_route(&Method::PATCH, "/api/v1/meetings/m1/participants/p1/attendance").unwrap();
@@ -210,6 +219,6 @@ mod tests {
             let path = pattern.replace('*', "id");
             assert_eq!(match_route(&Method::from_bytes(m.as_bytes()).unwrap(), &path).map(|x| x.route), Some(*route));
         }
-        assert_eq!(TABLE.len(), 45);
+        assert_eq!(TABLE.len(), 47);
     }
 }

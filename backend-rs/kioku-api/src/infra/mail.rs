@@ -49,7 +49,7 @@ impl Mailer {
     pub fn new(smtp: SmtpConfig, app_base_url: String, reset_minutes: i64, verify_minutes: i64) -> anyhow::Result<Self> {
         let smtp = Smtp::new(
             smtp,
-            "kelompok rute auth/profile/admin/meetings (email verifikasi, reset password & undangan) — atau keluarkan kelompok itu dari GATEWAY_RUST_ROUTES",
+            "kelompok rute auth/profile/admin/meetings/notulen (email verifikasi, reset password, undangan & notulen) — atau keluarkan kelompok itu dari GATEWAY_RUST_ROUTES",
         )?;
         Ok(Mailer { smtp, app_base_url, reset_minutes, verify_minutes })
     }

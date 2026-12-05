@@ -5,6 +5,8 @@ use std::sync::Arc;
 use sqlx::PgPool;
 
 use crate::config::ApiConfig;
+use crate::pdf::{font, PdfAssets};
+use crate::routes::Group;
 use crate::infra::{calendar::CalendarSync, db, mail::Mailer, storage::Storage};
 use crate::security::{google::GoogleVerifier, ratelimit::FixedWindow};
 
@@ -15,7 +17,7 @@ pub struct ApiState {
     /// Limiter portal check-in (`CHECKIN_RATE_LIMIT_PER_MINUTE`), terpisah dari limiter auth.
     pub checkin_limiter: FixedWindow,
     pub google: GoogleVerifier,
-    /// Ada kalau kelompok `auth`, `profile`, `admin` atau `meetings` aktif.
+    /// Ada kalau kelompok `auth`, `profile`, `admin`, `meetings` atau `notulen` aktif.
     pub mailer: Option<Mailer>,
     /// Ada kalau kelompok `profile` aktif.
     pub storage: Option<Storage>,
@@ -23,6 +25,8 @@ pub struct ApiState {
     pub calendar: Option<Arc<CalendarSync>>,
     /// Ada kalau kelompok `recordings` aktif (objek rekaman + potongan rekam langsung).
     pub rec_storage: Option<kioku_recording::storage::RecStorage>,
+    /// Font + logo PDF notulen; ada kalau kelompok `notulen` aktif (font hilang = gateway tidak start).
+    pub pdf: Option<Arc<PdfAssets>>,
 }
 
 impl ApiState {
@@ -39,6 +43,11 @@ impl ApiState {
             rec_storage: cfg.recordings.as_ref().zip(cfg.s3.as_ref()).map(|(_, s3)| {
                 kioku_recording::storage::RecStorage::new(&s3.endpoint, s3.secure, &s3.access_key, &s3.secret_key, &s3.bucket)
             }),
+            pdf: if cfg.groups.contains(&Group::Notulen) {
+                Some(Arc::new(PdfAssets::load(font::DEJAVU_DIR, &cfg.org_logo_path)?))
+            } else {
+                None
+            },
             cfg,
         })
     }

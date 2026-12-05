@@ -610,3 +610,63 @@ pub fn value_error(name: &'static str, input: &PyValue, msg: &str) -> ErrorItem 
 pub fn raw_field<'a>(obj: &'a Object, name: &str) -> Option<&'a PyValue> {
     get(obj, name)
 }
+
+fn str_item(loc: Vec<LocPart>, v: &PyValue) -> Result<PyStr, ErrorItem> {
+    match v {
+        PyValue::Str(s) => Ok(s.clone()),
+        other => Err(ErrorItem { kind: "string_type", loc, msg: "Input should be a valid string".into(), input: other.clone(), ctx: None }),
+    }
+}
+
+/// Field `Optional[list[str]] = None`. Beda dengan `parse_str_list`: SEMUA item yang bukan str
+/// dilaporkan, seperti pydantic-core (validator list mengumpulkan error per item).
+pub fn opt_str_list_all(obj: &Object, name: &'static str) -> Result<Option<Option<Vec<PyStr>>>, Vec<ErrorItem>> {
+    let v = match get(obj, name) {
+        None => return Ok(None),
+        Some(PyValue::Null) => return Ok(Some(None)),
+        Some(v) => v,
+    };
+    let PyValue::List(items) = v else {
+        return Err(vec![Fail::new("list_type", "Input should be a valid list").at(body_loc(name), v)]);
+    };
+    let (ok, errs): (Vec<_>, Vec<_>) = items
+        .iter()
+        .enumerate()
+        .map(|(i, it)| str_item(vec![LocPart::Key("body"), LocPart::Key(name), LocPart::Index(i)], it))
+        .partition(Result::is_ok);
+    if errs.is_empty() {
+        Ok(Some(Some(ok.into_iter().map(Result::unwrap).collect())))
+    } else {
+        Err(errs.into_iter().map(|e| e.unwrap_err()).collect())
+    }
+}
+
+/// Field wajib `dict[str, str] = Field(min_length=1)`. Kunci JSON selalu str; nilai yang bukan str
+/// dilaporkan semua (loc = kuncinya); panjang dicek setelah item valid ("after validation").
+pub fn req_str_dict_nonempty(obj: &Object, name: &'static str) -> Result<Vec<(PyStr, PyStr)>, Vec<ErrorItem>> {
+    let v = get(obj, name).ok_or_else(|| vec![missing(obj, name)])?;
+    let PyValue::Dict(items) = v else {
+        return Err(vec![Fail::new("dict_type", "Input should be a valid dictionary").at(body_loc(name), v)]);
+    };
+    let mut out = Vec::with_capacity(items.len());
+    let mut errs = Vec::new();
+    for (k, val) in items {
+        match str_item(vec![LocPart::Key("body"), LocPart::Key(name), LocPart::Text(k.clone())], val) {
+            Ok(s) => out.push((k.clone(), s)),
+            Err(e) => errs.push(e),
+        }
+    }
+    if !errs.is_empty() {
+        return Err(errs);
+    }
+    if out.is_empty() {
+        let mut f = Fail::new("too_short", "Dictionary should have at least 1 item after validation, not 0");
+        f.ctx = Some(vec![
+            ("field_type", PyValue::Str(PyStr::new("Dictionary"))),
+            ("min_length", PyValue::Int("1".into())),
+            ("actual_length", PyValue::Int("0".into())),
+        ]);
+        return Err(vec![f.at(body_loc(name), v)]);
+    }
+    Ok(out)
+}

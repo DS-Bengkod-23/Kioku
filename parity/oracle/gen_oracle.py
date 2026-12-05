@@ -958,6 +958,8 @@ RUST_SETTINGS = [
     "CALENDAR_API_TIMEOUT_SECONDS", "REMINDER_ENGINE", "ACTION_ITEM_REMINDER_HOUR_UTC",
     # perbaikan review Tahap 4 (angka yang tadinya tertanam di kode)
     "PIPELINE_HEARTBEAT_SECONDS", "REMINDER_DB_MAX_CONNECTIONS",
+    # kioku-api (Tahap 6: notulen)
+    "ORG_NAME", "ORG_LOGO_PATH",
     # verifikasi email
     "EMAIL_VERIFICATION_TOKEN_EXPIRE_MINUTES",
     # review verifikasi email (angka yang tadinya tertanam di kode)

@@ -8,6 +8,7 @@ mod checkin;
 pub mod common;
 pub mod meeting_view;
 mod meetings;
+mod notulen;
 mod profile;
 mod recording_sessions;
 pub mod recordings;
@@ -71,6 +72,8 @@ pub async fn handle(st: &ApiState, m: Matched, req: Request<Body>, client_ip: Ip
         ApiRoute::SessionChunk => recording_sessions::put_chunk(st, m.clone(), req).await,
         ApiRoute::SessionFinish => recording_sessions::finish_session(st, m.clone(), req).await,
         ApiRoute::SessionGet => recording_sessions::get(st, m.clone(), req).await,
+        ApiRoute::SummaryPatch => notulen::update_summary(st, m.clone(), req).await,
+        ApiRoute::SpeakersPatch => notulen::rename_speakers(st, m.clone(), req).await,
     };
     match result {
         Ok(resp) => (resp, true),

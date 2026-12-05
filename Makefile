@@ -1,4 +1,4 @@
-.PHONY: init up down logs migrate restart build check pre-commit infra build-worker build-api build-frontend test parity rs-test parity-gateway parity-auth parity-meetings parity-recordings
+.PHONY: init up down logs migrate restart build check pre-commit infra build-worker build-api build-frontend test parity rs-test parity-gateway parity-auth parity-meetings parity-recordings parity-notulen
 
 # Setup awal — bikin .env dari .env.example kalau belum ada (tidak menimpa yang sudah ada)
 init:
@@ -68,6 +68,7 @@ parity:
 	$(MAKE) parity-auth
 	$(MAKE) parity-meetings
 	$(MAKE) parity-recordings
+	$(MAKE) parity-notulen
 
 # Test paritas gateway Rust (rewrite Tahap 2): request yang sama ke FastAPI langsung,
 # gateway mode proxy, dan gateway mode rute native; hasilnya harus identik.
@@ -127,3 +128,12 @@ build-api:
 # Rebuild frontend saja (jika ada perubahan di frontend/)
 build-frontend:
 	docker compose up -d --build --no-deps frontend
+
+# Test paritas kelompok notulen (rewrite Tahap 6): edit ringkasan, ganti nama speaker,
+# publish/kirim ulang (email + PDF di latar), unduh PDF. PDF dibandingkan per teks halaman.
+#   make parity-notulen PARITY_K=summary
+parity-notulen:
+	docker compose --profile parity run --rm --build parity-tests python /app/parity/ensure_db.py
+	docker compose --profile parity up -d --build mock-gemini parity-api parity-gw-native
+	docker compose --profile parity run --rm parity-tests python -m pytest -p no:cacheprovider /app/parity/notulen $(if $(PARITY_K),-k "$(PARITY_K)")
+	docker compose --profile parity stop parity-api parity-gw-native

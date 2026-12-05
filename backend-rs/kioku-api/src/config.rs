@@ -45,6 +45,9 @@ pub const DEFAULTS: &[(&str, &str)] = &[
     ("RECORDING_CHUNK_MAX_SIZE_MB", "5"),
     ("RECORDING_CHUNK_COUNT_TOLERANCE_PERCENT", "10"),
     ("RECORDING_AUDIO_RETENTION_DAYS", "30"),
+    // Tahap 6 (notulen)
+    ("ORG_NAME", "UNIVERSITAS DIAN NUSWANTORO"),
+    ("ORG_LOGO_PATH", "assets/logo.png"),
 ];
 
 const ENV: Env = Env { defaults: DEFAULTS };
@@ -79,8 +82,8 @@ pub struct ApiConfig {
     pub google_certs_timeout: std::time::Duration,
     pub app_base_url: String,
     pub avatar_max_size_mb: i64,
-    /// Ada kalau kelompok `auth`/`profile` (email verifikasi), `admin` (reset password) atau
-    /// `meetings` (undangan) aktif.
+    /// Ada kalau kelompok `auth`/`profile` (email verifikasi), `admin` (reset password),
+    /// `meetings` (undangan) atau `notulen` (kirim notulen) aktif.
     pub smtp: Option<SmtpConfig>,
     /// Ada kalau kelompok `profile` (avatar) atau `recordings` aktif.
     pub s3: Option<S3Config>,
@@ -90,6 +93,10 @@ pub struct ApiConfig {
     pub checkin_token_expire_hours: i64,
     /// Ada kalau kelompok `meetings` aktif dan `GOOGLE_CALENDAR_SYNC_ENABLED`.
     pub calendar: Option<CalendarConfig>,
+    /// Nama instansi di sampul PDF notulen (`ORG_NAME`).
+    pub org_name: String,
+    /// Logo sampul PDF (`ORG_LOGO_PATH`, relatif terhadap WORKDIR seperti backend-api).
+    pub org_logo_path: String,
 }
 
 /// Sync Google Calendar (dikerjakan engine pemegang kelompok `meetings`). Kunci Fernet kosong/salah
@@ -166,7 +173,7 @@ impl ApiConfig {
             return Ok(None);
         }
         let need = |name: &str| ENV.required(name).with_context(|| format!("dibutuhkan kelompok {groups:?}"));
-        let smtp = if [Group::Auth, Group::Profile, Group::Admin, Group::Meetings].iter().any(|g| groups.contains(g)) {
+        let smtp = if [Group::Auth, Group::Profile, Group::Admin, Group::Meetings, Group::Notulen].iter().any(|g| groups.contains(g)) {
             Some(SmtpConfig {
                 host: need("SMTP_HOST")?,
                 port: ENV.parse("SMTP_PORT").context("SMTP_PORT")?,
@@ -225,6 +232,8 @@ impl ApiConfig {
             checkin_rate_limit_per_minute: ENV.parse("CHECKIN_RATE_LIMIT_PER_MINUTE")?,
             checkin_token_expire_hours: ENV.parse("CHECKIN_TOKEN_EXPIRE_HOURS")?,
             calendar,
+            org_name: ENV.required("ORG_NAME")?,
+            org_logo_path: ENV.required("ORG_LOGO_PATH")?,
         }))
     }
 }
