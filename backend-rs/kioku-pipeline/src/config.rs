@@ -39,6 +39,19 @@ pub const DEFAULTS: &[(&str, &str)] = &[
     ("SMTP_PASSWORD", ""),
     ("SMTP_USE_TLS", "false"),
     ("APP_BASE_URL", "http://localhost:3000"),
+    // Pekerjaan rekaman (Tahap 5, lihat recordings.rs)
+    ("GATEWAY_RUST_ROUTES", ""),
+    ("MAX_UPLOAD_SIZE_MB", "200"),
+    ("MAX_AUDIO_DURATION_HOURS", "2"),
+    ("OPENAI_TRANSCRIBE_MAX_UPLOAD_MB", "25"),
+    ("RECORDING_SESSION_ABANDON_MINUTES", "10"),
+    ("RECORDING_FINALIZE_STALE_MINUTES", "30"),
+    ("RECORDING_FAILED_RETENTION_HOURS", "24"),
+    ("RECORDING_SWEEP_INTERVAL_MINUTES", "5"),
+    ("RECORDING_OUTPUT_SAMPLE_RATE", "16000"),
+    ("RECORDING_OUTPUT_BITRATE_KBPS", "48"),
+    ("RECORDING_AUDIO_RETENTION_DAYS", "30"),
+    ("RECORDING_WORKER_DB_MAX_CONNECTIONS", "3"),
 ];
 
 #[derive(Debug, Clone)]

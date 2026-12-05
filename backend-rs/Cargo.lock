@@ -1944,6 +1944,7 @@ dependencies = [
  "aws-sdk-s3",
  "chrono",
  "kioku-common",
+ "kioku-recording",
  "reqwest",
  "serde",
  "serde_json",

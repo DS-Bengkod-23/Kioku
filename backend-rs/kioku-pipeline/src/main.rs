@@ -7,6 +7,9 @@
 //!
 //! Juga menjalankan pengingat action item harian saat `REMINDER_ENGINE=rust` (Tahap 4),
 //! terlepas dari `PIPELINE_ENGINE`.
+//!
+//! Dan pekerjaan latar rekaman (finalize rekam langsung, sweep, hapus audio otomatis) saat
+//! `recordings` ada di `GATEWAY_RUST_ROUTES` (Tahap 5).
 
 mod config;
 mod db;
@@ -15,6 +18,7 @@ mod errors;
 mod gemini;
 mod guards;
 mod pipeline;
+mod recordings;
 mod reminders;
 mod storage;
 
@@ -66,10 +70,24 @@ async fn main() -> Result<()> {
         }
         None => None,
     };
+    let rec_jobs = match recordings::config_from_env()? {
+        Some(rcfg) => {
+            let stop = stop.clone();
+            Some(tokio::spawn(async move {
+                if let Err(e) = recordings::run(rcfg, stop).await {
+                    tracing::error!("pekerjaan rekaman berhenti: {e:#}");
+                }
+            }))
+        }
+        None => None,
+    };
     if cfg.engine != "rust" {
         tracing::info!("PIPELINE_ENGINE={}: worker Rust menganggur, rekaman diproses Celery", cfg.engine);
         stop.cancelled().await;
         if let Some(h) = reminders {
+            let _ = h.await;
+        }
+        if let Some(h) = rec_jobs {
             let _ = h.await;
         }
         return Ok(());
@@ -134,6 +152,9 @@ async fn main() -> Result<()> {
     ctx.cleanup.close();
     ctx.cleanup.wait().await;
     if let Some(h) = reminders {
+        let _ = h.await;
+    }
+    if let Some(h) = rec_jobs {
         let _ = h.await;
     }
     Ok(())

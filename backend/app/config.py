@@ -205,6 +205,9 @@ class Settings(BaseSettings):
     # diupload (transkrip & notulen tetap). 0 = tidak pernah. Dijalankan worker Rust
     # (kelompok `recordings` di GATEWAY_RUST_ROUTES); angkanya juga dikirim lewat GET /config.
     RECORDING_AUDIO_RETENTION_DAYS: int = 30
+    # Ukuran pool koneksi Postgres untuk pekerjaan rekaman di worker Rust (finalize rekam
+    # langsung, sweep, hapus audio); finalize satu per satu, jadi kecil saja.
+    RECORDING_WORKER_DB_MAX_CONNECTIONS: int = 3
 
     # App
     APP_ENV: str = "development"
