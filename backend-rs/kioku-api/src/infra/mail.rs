@@ -1,16 +1,21 @@
 //! Email yang dikirim gateway: verifikasi email (kelompok `auth`/`profile`), reset password
-//! (kelompok `admin`) dan undangan rapat + QR (kelompok `meetings`). Transport, aturan MIME, dan template ada di `kioku_common::mail`.
+//! (kelompok `admin`) dan undangan rapat + QR (kelompok `meetings`), notulen + PDF (kelompok `notulen`). Transport, aturan MIME, dan template ada di `kioku_common::mail`.
 //! Reset: error kirim tidak ditelan (pemanggil menjawab 500 tanpa audit log). Undangan: pemanggil
 //! menelan error dan mencatat `email_logs.status = failed`, sama seperti Python.
 
 use chrono::{DateTime, Utc};
 use kioku_common::mail::{self, esc, Smtp, SmtpConfig};
 
+use uuid::Uuid;
+
 use super::qr::qr_png;
 use crate::fastapi::ApiError;
 
+#[derive(Clone)]
 pub struct Mailer {
     smtp: Smtp,
+    /// `_message_id_domain()`: bagian setelah `@` di SMTP_USER, atau `kioku.local`.
+    msgid_domain: String,
     app_base_url: String,
     reset_minutes: i64,
     verify_minutes: i64,
@@ -47,11 +52,15 @@ pub fn reset_email_html(name: &str, reset_url: &str, minutes: i64) -> String {
 
 impl Mailer {
     pub fn new(smtp: SmtpConfig, app_base_url: String, reset_minutes: i64, verify_minutes: i64) -> anyhow::Result<Self> {
+        let msgid_domain = match smtp.user.split_once('@') {
+            Some((_, d)) if !d.is_empty() => d.to_string(),
+            _ => "kioku.local".to_string(),
+        };
         let smtp = Smtp::new(
             smtp,
             "kelompok rute auth/profile/admin/meetings/notulen (email verifikasi, reset password, undangan & notulen) — atau keluarkan kelompok itu dari GATEWAY_RUST_ROUTES",
         )?;
-        Ok(Mailer { smtp, app_base_url, reset_minutes, verify_minutes })
+        Ok(Mailer { smtp, msgid_domain, app_base_url, reset_minutes, verify_minutes })
     }
 
     /// Tautan verifikasi email; `intro` = kalimat pembuka sesuai jenis (register / ganti email).
@@ -85,6 +94,38 @@ impl Mailer {
         let html = mail::invitation_html(to_name, meeting_title, &mail::wib_long(scheduled_at), location, &url);
         let qr = mail::png_attachment("qr-checkin.png", qr_png(&url)?)?;
         let msg = self.smtp.message(to_email, &mail::invitation_subject(meeting_title), &html, vec![qr])?;
+        self.smtp.send(msg).await
+    }
+
+    /// `notulen_root_message_id`: Message-ID email notulen versi 1 untuk satu peserta.
+    pub fn notulen_root_id(&self, meeting_id: Uuid, participant_id: Uuid) -> String {
+        format!("<notulen-{meeting_id}-{participant_id}@{}>", self.msgid_domain)
+    }
+
+    /// `send_notulen_email` tanpa bagian `email_logs` (pemanggil yang mencatat).
+    #[allow(clippy::too_many_arguments)]
+    pub async fn send_notulen(
+        &self,
+        to_email: &str,
+        to_name: &str,
+        meeting_title: &str,
+        scheduled_at: DateTime<Utc>,
+        checkin_token: &str,
+        pdf: Vec<u8>,
+        meeting_id: Uuid,
+        participant_id: Uuid,
+        version: i32,
+    ) -> anyhow::Result<()> {
+        let url = format!("{}/check-in/{checkin_token}", self.app_base_url);
+        let html = mail::notulen_html(to_name, meeting_title, &mail::wib_long(scheduled_at), &url, version);
+        let att = mail::octet_attachment(&format!("notulen-{}.pdf", mail::safe_title(meeting_title)), pdf)?;
+        let root = self.notulen_root_id(meeting_id, participant_id);
+        let (id, reply) = if version <= 1 {
+            (root, None)
+        } else {
+            (format!("<{}@{}>", Uuid::new_v4().simple(), self.msgid_domain), Some(root))
+        };
+        let msg = self.smtp.message_threaded(to_email, &mail::notulen_subject(meeting_title), &html, vec![att], id, reply)?;
         self.smtp.send(msg).await
     }
 }

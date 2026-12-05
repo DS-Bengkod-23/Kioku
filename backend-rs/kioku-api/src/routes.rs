@@ -75,6 +75,8 @@ pub enum ApiRoute {
     RecordingDelete,
     SummaryPatch,
     SpeakersPatch,
+    NotulenPublish,
+    NotulenResend,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -139,6 +141,8 @@ const TABLE: &[(&str, &str, ApiRoute, Group)] = &[
     // Tahap 6
     ("PATCH", "/api/v1/meetings/*/summary", ApiRoute::SummaryPatch, Group::Notulen),
     ("PATCH", "/api/v1/meetings/*/transcript/speakers", ApiRoute::SpeakersPatch, Group::Notulen),
+    ("POST", "/api/v1/meetings/*/notulen/publish", ApiRoute::NotulenPublish, Group::Notulen),
+    ("POST", "/api/v1/meetings/*/notulen/resend", ApiRoute::NotulenResend, Group::Notulen),
 ];
 
 fn match_pattern(pattern: &str, path: &str) -> Option<Vec<String>> {
@@ -219,6 +223,6 @@ mod tests {
             let path = pattern.replace('*', "id");
             assert_eq!(match_route(&Method::from_bytes(m.as_bytes()).unwrap(), &path).map(|x| x.route), Some(*route));
         }
-        assert_eq!(TABLE.len(), 47);
+        assert_eq!(TABLE.len(), 49);
     }
 }

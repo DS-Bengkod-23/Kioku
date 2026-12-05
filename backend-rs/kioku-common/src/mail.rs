@@ -69,6 +69,28 @@ impl Smtp {
         Ok(())
     }
 
+    /// Seperti `message`, dengan header thread email notulen: `Message-ID` tetap (v1) atau acak +
+    /// `In-Reply-To`/`References` ke ID v1 (v≥2).
+    pub fn message_threaded(
+        &self,
+        to: &str,
+        subject: &str,
+        html: &str,
+        attachments: Vec<SinglePart>,
+        message_id: String,
+        reply_to_root: Option<String>,
+    ) -> anyhow::Result<Message> {
+        let mut mp = MultiPart::mixed().singlepart(html_part(html)?);
+        for a in attachments {
+            mp = mp.singlepart(a);
+        }
+        let mut b = Message::builder().from(self.from()).to(to.parse()?).subject(subject).message_id(Some(message_id));
+        if let Some(root) = reply_to_root {
+            b = b.in_reply_to(root.clone()).references(root);
+        }
+        Ok(b.multipart(mp)?)
+    }
+
     /// Kerangka pesan: From/To/Subject + `multipart/mixed` berisi bagian HTML (+ lampiran).
     pub fn message(&self, to: &str, subject: &str, html: &str, attachments: Vec<SinglePart>) -> anyhow::Result<Message> {
         let mut mp = MultiPart::mixed().singlepart(html_part(html)?);
@@ -139,6 +161,39 @@ pub fn invitation_html(recipient_name: &str, meeting_title: &str, scheduled_str:
 </ul>\n<p>Konfirmasi kehadiran Anda melalui tautan berikut:<br>\n<a href=\"{checkin_url}\">{checkin_url}</a></p>\n\
 <p>Atau scan QR code yang terlampir pada email ini.</p>\n<p>Terima kasih.</p>\n</body></html>"
     )
+}
+
+/// `send_notulen_email`: subjek.
+pub fn notulen_subject(meeting_title: &str) -> String {
+    format!("Notulen Rapat: {meeting_title}")
+}
+
+/// `send_notulen_email`: body HTML; versi ≥ 2 diawali pemberitahuan pengganti.
+pub fn notulen_html(recipient_name: &str, meeting_title: &str, scheduled_str: &str, checkin_url: &str, version: i32) -> String {
+    let notice = if version >= 2 {
+        format!("<p><b>Versi {version}</b> — versi ini menggantikan notulen sebelumnya.</p>\n")
+    } else {
+        String::new()
+    };
+    let (recipient_name, meeting_title) = (esc(recipient_name), esc(meeting_title));
+    format!(
+        "<html><body>\n{notice}<p>Yth. {recipient_name},</p>\n\
+<p>Rapat <b>{meeting_title}</b> pada {scheduled_str} telah selesai diproses.</p>\n\
+<p>Notulen lengkap (ringkasan, keputusan, dan action item Anda) tersedia di portal peserta:</p>\n\
+<p><a href=\"{checkin_url}\" style=\"font-size:16px;font-weight:bold;\">Buka Portal Saya &rarr;</a></p>\n\
+<p>Notulen PDF terlampir pada email ini.</p>\n<p>Terima kasih.</p>\n</body></html>"
+    )
+}
+
+/// `safe_title` nama lampiran PDF: karakter selain `isalnum()`, spasi, `_` dan `-` jadi `_`.
+pub fn safe_title(meeting_title: &str) -> String {
+    meeting_title.chars().map(|c| if crate::pycompat::py_isalnum(c) || " _-".contains(c) { c } else { '_' }).collect()
+}
+
+/// `MIMEBase("application", "octet-stream")` + base64 + `Content-Disposition: attachment; filename="..."`.
+pub fn octet_attachment(filename: &str, data: Vec<u8>) -> anyhow::Result<SinglePart> {
+    let body = Body::new_with_encoding(data, ContentTransferEncoding::Base64).map_err(|_| anyhow::anyhow!("lampiran tidak bisa di-encode base64"))?;
+    Ok(Attachment::new(filename.to_string()).body(body, ContentType::parse("application/octet-stream")?))
 }
 
 pub fn reminder_subject(task: &str) -> String {
@@ -236,5 +291,26 @@ mod tests {
         assert!(Smtp::new(cfg("apikey"), "x").is_err());
         assert_eq!(Smtp::new(cfg(""), "x").unwrap().from().to_string(), "noreply@kioku.local");
         assert!(Smtp::new(cfg("kioku@example.com"), "x").is_ok());
+    }
+}
+
+#[cfg(test)]
+mod notulen_tests {
+    use super::*;
+
+    #[test]
+    fn notulen_html_matches_python_fstring() {
+        // Disalin dari f-string `send_notulen_email` (services/email.py).
+        let v1 = "<html><body>\n<p>Yth. Budi &amp; Co,</p>\n<p>Rapat <b>Rapat &lt;Q4&gt;</b> pada 05 Desember 2026 00:30 WIB telah selesai diproses.</p>\n<p>Notulen lengkap (ringkasan, keputusan, dan action item Anda) tersedia di portal peserta:</p>\n<p><a href=\"http://app/check-in/T\" style=\"font-size:16px;font-weight:bold;\">Buka Portal Saya &rarr;</a></p>\n<p>Notulen PDF terlampir pada email ini.</p>\n<p>Terima kasih.</p>\n</body></html>";
+        assert_eq!(notulen_html("Budi & Co", "Rapat <Q4>", "05 Desember 2026 00:30 WIB", "http://app/check-in/T", 1), v1);
+        let v2 = notulen_html("Budi & Co", "Rapat <Q4>", "05 Desember 2026 00:30 WIB", "http://app/check-in/T", 2);
+        assert_eq!(v2, v1.replacen("<html><body>\n", "<html><body>\n<p><b>Versi 2</b> — versi ini menggantikan notulen sebelumnya.</p>\n", 1));
+        assert_eq!(notulen_subject("Rapat <Q4>"), "Notulen Rapat: Rapat <Q4>");
+    }
+
+    #[test]
+    fn safe_title_keeps_alnum_space_dash_underscore() {
+        assert_eq!(safe_title("Rapat/Q4: é_x-y"), "Rapat_Q4_ é_x-y");
+        assert_eq!(safe_title("Rapat 日本"), "Rapat 日本");
     }
 }

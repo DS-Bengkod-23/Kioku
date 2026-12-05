@@ -42,3 +42,50 @@ CASES = {
 def test_notulen(http, db, name):
     reqs, setup = CASES[name]
     check(http, db, USERS, reqs, setup)
+
+
+# ---- publish / kirim ulang (+ email & PDF di latar) ------------------------------------------
+
+from datetime import date  # noqa: E402
+
+from nhelpers import add_item, add_participant, check_send  # noqa: E402
+import mhelpers  # noqa: E402
+
+SARI = U("sari", name="Sari")
+SEND_USERS = [ORG, BUDI, SARI]
+
+
+def ready():
+    """Draft lengkap: 2 peserta bertoken (Budi, Sari), 1 tamu tanpa token, organizer tanpa undangan."""
+    def setup(db):
+        add_meeting(db, "m1", ORG, [BUDI, SARI], notulen="draft", title="Rapat Anggaran Q4")
+        add_participant(db, "m1", "tamu", "tamu@luar.test", None, token=False)
+        mhelpers.add_attendance(db, "m1", "budi")
+        seed_notulen(db, "m1", decisions=("Anggaran disetujui", "Rapat lanjutan Jumat"), topics=("Anggaran", "Jadwal"))
+        add_item(db, "m1", "Kirim laporan ke https://drive.example.com/folder/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
+                 "budi", due=date(2027, 2, 1))
+        add_item(db, "m1", "Siapkan ruang", "sari", source="manual")
+        add_item(db, "m1", "Cek anggaran", None, ai_assignee="Pak Andi")
+    return setup
+
+
+def publish(as_user="org"):
+    return Req("POST", f"{M}/{sid('m1')}/notulen/publish", as_user=as_user)
+
+
+def resend(as_user="org"):
+    return Req("POST", f"{M}/{sid('m1')}/notulen/resend", as_user=as_user)
+
+
+SEND_CASES = {
+    "publish_ok": [publish()],
+    "publish_twice_409": [publish(), publish()],
+    "resend_no_changes_409": [resend(), publish(), resend()],
+    "resend_after_edit_ok": [publish(), summary({"tldr": "Ringkasan baru"}), resend()],
+    "publish_not_organizer_403": [publish(as_user="budi")],
+}
+
+
+@pytest.mark.parametrize("name", list(SEND_CASES))
+def test_publish(http, db, name):
+    check_send(http, db, SEND_USERS, SEND_CASES[name], ready())

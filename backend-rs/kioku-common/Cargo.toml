@@ -11,6 +11,7 @@ chrono = { version = "0.4", default-features = false, features = ["std", "clock"
 lettre = { version = "0.11", optional = true, default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls", "rustls", "ring", "webpki-roots", "hostname"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 stacker = "0.1"
+unicode-general-category = "1"
 
 [features]
 # Builder klien S3 (MinIO/R2) bersama; hanya crate yang butuh storage yang menyalakannya.

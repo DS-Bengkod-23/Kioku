@@ -4,8 +4,13 @@ Tambahan dibanding mhelpers: snapshot tabel notulen (`summaries`, `transcripts`,
 pengiriman notulen di latar (Python: task Celery yang diantrekan dijalankan di proses ini; Rust:
 tunggu email di Mailhog), dan PDF dibandingkan lewat teks per halaman (pypdf), bukan byte.
 """
+import email
+import email.header
+import io
 import json
+import re
 import sys
+import time
 
 from sqlalchemy import text
 
@@ -70,6 +75,112 @@ def check(http, db, users, reqs, setup=None) -> dict:
     reqs = reqs if isinstance(reqs, list) else [reqs]
     want = run_on(http["direct"], db, users, reqs, setup)
     got = run_on(http["native"], db, users, reqs, setup)
+    if got != want:
+        raise AssertionError("native ≠ FastAPI:\n" + "\n".join(mh.diff(want, got)[:15]))
+    return want
+
+
+# ---- pengiriman notulen di latar ------------------------------------------------------------
+
+
+def drain_python_send() -> None:
+    """Jalankan `send_notulen_task` yang diantrekan FastAPI, seperti worker Celery."""
+    import app.tasks.send_notulen  # noqa: F401 — mendaftarkan task
+
+    mh.drain_python_tasks()
+
+
+def settle_rust_send(db, timeout=15.0, quiet=1.0) -> None:
+    """Pengiriman Rust di latar: tunggu sampai baris `email_logs` distribution berhenti bertambah
+    (semua log ditulis dalam satu commit setelah email terakhir)."""
+    deadline, last, since = time.monotonic() + timeout, -1, time.monotonic()
+    while time.monotonic() < deadline:
+        n = db.execute(text("SELECT count(*) FROM email_logs WHERE type = 'distribution'")).scalar()
+        db.rollback()
+        if n != last:
+            last, since = n, time.monotonic()
+        elif time.monotonic() - since >= quiet:
+            return
+        time.sleep(0.1)
+
+
+def pdf_pages(data: bytes) -> list[str]:
+    """Teks tiap halaman PDF (standar paritas PDF: jumlah halaman + teks per halaman sama).
+
+    Pengecualian: baris tabel peserta. Python mengambil peserta tanpa ORDER BY (urutan tidak tentu),
+    Rust memakai organizer dulu lalu urutan sisip (perbedaan disengaja sejak Tahap 4). Baris itu
+    dikeluarkan dari halamannya (nomor urut dibuang) dan dibandingkan sebagai himpunan."""
+    from pypdf import PdfReader
+
+    pages, rows, in_table = [], [], False
+    for page in PdfReader(io.BytesIO(data)).pages:
+        kept = []
+        for line in page.extract_text().split("\n"):
+            if line.startswith("No Nama Jabatan"):
+                in_table = True
+            elif line.startswith("2.  LOKASI"):
+                in_table = False
+            elif in_table and re.match(r"\d+ ", line):
+                rows.append(re.sub(r"^\d+ ", "", line))
+                continue
+            kept.append(line)
+        pages.append("\n".join(kept))
+    return {"pages": pages, "peserta_rows": sorted(rows)}
+
+
+MSGID_RE = re.compile(r"^<[^<>@\s]+@([^<>@\s]+)>$")
+
+
+def notulen_mail_snapshot(raws: list[str], norm) -> list:
+    out = []
+    for raw in raws:
+        msg = email.message_from_string(raw)
+        mid = msg["Message-ID"]
+        root = msg["In-Reply-To"]
+        if root is None:
+            mid_n = norm.value(mid)  # v1: ID tetap per (meeting, peserta)
+        else:
+            m = MSGID_RE.match(mid or "")
+            mid_n = f"<acak@{m.group(1)}>" if m else mid
+        parts = []
+        for part in msg.get_payload():
+            payload = part.get_payload(decode=True)
+            entry = [part.get_content_type(), part.get_content_charset(), part["Content-Transfer-Encoding"],
+                     part["Content-Disposition"]]
+            if part.get_content_maintype() == "text":
+                entry.append(norm.value(payload.decode(part.get_content_charset()).replace("\r\n", "\n")))
+            else:
+                entry.append(pdf_pages(payload))
+            parts.append(entry)
+        out.append([msg["To"], str(email.header.make_header(email.header.decode_header(msg["Subject"]))), msg["From"],
+                    msg.get_content_type(), mid_n, norm.value(root), norm.value(msg["References"]), parts])
+    return sorted(out, key=lambda m: (m[0] or "", m[1] or ""))
+
+
+def run_send(client, db, users, reqs, setup=None, direct=False) -> dict:
+    """Seperti `run_on`, ditambah email notulen yang dikirim di latar."""
+    mh.truncate_all()
+    mh.seed(db, users)
+    if setup:
+        setup(db)
+        db.commit()
+    mh.purge_python_tasks()
+    norm = mh.Norm(users)
+    ip = mh.next_ip()
+    marker = mh.mail_marker()
+    responses = []
+    for r in reqs:
+        responses.append(mh.response_snapshot(mh.CanonResponse(mh.send(client, r, ip)), norm))
+        drain_python_send() if direct else settle_rust_send(db)
+    time.sleep(0.3)
+    return {"responses": responses, "db": db_snapshot(db, norm),
+            "mail": notulen_mail_snapshot(mh.new_mails(marker), norm)}
+
+
+def check_send(http, db, users, reqs, setup=None) -> dict:
+    reqs = reqs if isinstance(reqs, list) else [reqs]
+    want = run_send(http["direct"], db, users, reqs, setup, direct=True)
+    got = run_send(http["native"], db, users, reqs, setup)
     if got != want:
         raise AssertionError("native ≠ FastAPI:\n" + "\n".join(mh.diff(want, got)[:15]))
     return want

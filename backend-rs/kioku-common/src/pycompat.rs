@@ -350,3 +350,36 @@ mod tests {
         }
     }
 }
+
+/// `str.isalnum()` untuk satu karakter: kategori umum huruf (L*) atau angka (Nd/Nl/No). Beda dari
+/// `char::is_alphanumeric` Rust, yang ikut menghitung tanda gabung (properti Alphabetic, mis. tanda
+/// vokal Devanagari) — Python tidak.
+pub fn py_isalnum(c: char) -> bool {
+    use unicode_general_category::{get_general_category, GeneralCategory as G};
+    matches!(
+        get_general_category(c),
+        G::UppercaseLetter
+            | G::LowercaseLetter
+            | G::TitlecaseLetter
+            | G::ModifierLetter
+            | G::OtherLetter
+            | G::DecimalNumber
+            | G::LetterNumber
+            | G::OtherNumber
+    )
+}
+
+#[cfg(test)]
+mod isalnum_tests {
+    use super::py_isalnum;
+
+    #[test]
+    fn letters_digits_only() {
+        for c in ['a', 'Z', 'é', '日', '٣', '²', 'Ⅻ'] {
+            assert!(py_isalnum(c), "{c}");
+        }
+        for c in [' ', '_', '-', '/', ':', '\u{94d}', '\u{93f}'] {
+            assert!(!py_isalnum(c), "{c:?}");
+        }
+    }
+}

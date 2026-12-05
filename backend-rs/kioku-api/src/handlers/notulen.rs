@@ -11,8 +11,9 @@ use kioku_common::pyjson::{dumps, PyStr, PyValue};
 use sqlx::Row;
 use uuid::Uuid;
 
-use super::common::{dict, finish, json, json_body, jsonb, s, text, uuid_s};
-use super::meeting_view::{load_meeting, MeetingRow};
+use super::common::{dict, finish, json, json_body, jsonb, opt_date, opt_s, opt_uuid, s, text, uuid_s};
+use super::meeting_view::{latest_published, load_action_items, load_meeting, notulen_meta, MeetingRow};
+use super::notulen_send;
 use crate::fastapi::auth::{bearer_user, now_secs, CurrentUser};
 use crate::fastapi::validate::{
     body_object, opt, opt_str_list_all, parse_str, path_uuid, raw_field, req_str_dict_nonempty, take, value_error,
@@ -194,3 +195,122 @@ pub async fn rename_speakers(st: &ApiState, m: Matched, req: Request<Body>) -> R
     json(StatusCode::OK, &dict(vec![("id", uuid_s(row.get("id"))), ("segments", jsonb(row.get("segments"))?)]))
 }
 
+
+/// `build_published_snapshot`: isi notulen yang dikirim (item urut `id`, nama assignee = nama akun
+/// atau email peserta).
+async fn published_snapshot(tx: &mut sqlx::PgConnection, meeting_id: Uuid) -> Result<String, ApiError> {
+    let sum = sqlx::query("SELECT tldr, decisions::text AS decisions, topics::text AS topics FROM summaries WHERE meeting_id = $1")
+        .bind(meeting_id)
+        .fetch_one(&mut *tx)
+        .await?;
+    let items = sqlx::query(
+        "SELECT ai.id, ai.task, ai.assignee_participant_id, COALESCE(u.name, p.email) AS assignee_name, ai.due_date \
+         FROM action_items ai LEFT JOIN meeting_participants p ON p.id = ai.assignee_participant_id \
+         LEFT JOIN users u ON u.id = p.user_id WHERE ai.meeting_id = $1 ORDER BY ai.id",
+    )
+    .bind(meeting_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let items = items
+        .iter()
+        .map(|r| {
+            Ok(dict(vec![
+                ("id", uuid_s(r.try_get("id")?)),
+                ("task", s(r.try_get::<String, _>("task")?)),
+                ("assignee_participant_id", opt_uuid(r.try_get("assignee_participant_id")?)),
+                ("assignee_name", opt_s(r.try_get("assignee_name")?)),
+                ("due_date", opt_date(r.try_get("due_date")?)),
+            ]))
+        })
+        .collect::<Result<Vec<_>, sqlx::Error>>()?;
+    dump(&dict(vec![
+        ("tldr", s(sum.try_get::<String, _>("tldr")?)),
+        ("decisions", jsonb(sum.try_get("decisions")?)?),
+        ("topics", jsonb(sum.try_get("topics")?)?),
+        ("action_items", PyValue::List(items)),
+    ]))
+}
+
+/// `_send_new_version`: versi published berikutnya (nomor dari DB), status `published`, lalu kirim
+/// di latar. Unique (meeting_id, version) menolak request kembar → 409 khusus.
+async fn send_new_version(st: &ApiState, meeting_id: Uuid, user_id: Uuid) -> Result<Response<Body>, ApiError> {
+    let mut tx = st.db.begin().await?;
+    let latest: Option<i32> = sqlx::query_scalar(
+        "SELECT max(version) FROM notulen_versions WHERE meeting_id = $1 AND kind = 'published'",
+    )
+    .bind(meeting_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    let version = latest.unwrap_or(0) + 1;
+    let content = published_snapshot(&mut tx, meeting_id).await?;
+    let insert = sqlx::query(
+        "INSERT INTO notulen_versions (id, meeting_id, kind, version, content, created_by, created_at) \
+         VALUES ($1, $2, 'published', $3, $4::jsonb, $5, $6)",
+    )
+    .bind(Uuid::new_v4())
+    .bind(meeting_id)
+    .bind(version)
+    .bind(content)
+    .bind(user_id)
+    .bind(Utc::now())
+    .execute(&mut *tx)
+    .await;
+    let conflict = || ApiError::detail(StatusCode::CONFLICT, "Notulen sedang dikirim, muat ulang halaman");
+    match insert {
+        Err(sqlx::Error::Database(e)) if e.code().is_some_and(|c| c.starts_with("23")) => return Err(conflict()),
+        r => r?,
+    };
+    sqlx::query("UPDATE meetings SET notulen_status = 'published' WHERE id = $1").bind(meeting_id).execute(&mut *tx).await?;
+    match tx.commit().await {
+        Err(sqlx::Error::Database(e)) if e.code().is_some_and(|c| c.starts_with("23")) => return Err(conflict()),
+        r => r?,
+    }
+    notulen_send::spawn_send(st, meeting_id, version);
+    let m = load_meeting(&st.db, meeting_id).await?.ok_or_else(|| not_found("Meeting not found"))?;
+    let latest = latest_published(&st.db, meeting_id).await?;
+    let items = load_action_items(&st.db, meeting_id).await?;
+    json(StatusCode::OK, &notulen_meta(&m, latest, &items, false))
+}
+
+async fn has_summary(st: &ApiState, meeting_id: Uuid) -> Result<bool, ApiError> {
+    Ok(sqlx::query("SELECT 1 FROM summaries WHERE meeting_id = $1").bind(meeting_id).fetch_optional(&st.db).await?.is_some())
+}
+
+/// `POST /meetings/{id}/notulen/publish` (draft → published v1, atau v berikutnya bila draft lagi).
+pub async fn publish(st: &ApiState, m: Matched, req: Request<Body>) -> Result<Response<Body>, ApiError> {
+    let u = user(st, req.headers()).await?;
+    let mut errs = vec![];
+    let id = take(&mut errs, path_uuid(&m.params[0], "meeting_id"));
+    finish(errs)?;
+    let id = id.expect("lolos validasi");
+    let meeting = organizer_meeting(st, id, &u).await?;
+    if !has_summary(st, id).await? || meeting.notulen_status.is_none() {
+        return Err(not_found(NOT_AVAILABLE));
+    }
+    if meeting.notulen_status.as_deref() != Some("draft") {
+        return Err(ApiError::detail(StatusCode::CONFLICT, "Notulen sudah dipublikasikan"));
+    }
+    send_new_version(st, id, u.id).await
+}
+
+/// `POST /meetings/{id}/notulen/resend`: hanya kalau ada perubahan sejak versi terakhir.
+pub async fn resend(st: &ApiState, m: Matched, req: Request<Body>) -> Result<Response<Body>, ApiError> {
+    let u = user(st, req.headers()).await?;
+    let mut errs = vec![];
+    let id = take(&mut errs, path_uuid(&m.params[0], "meeting_id"));
+    finish(errs)?;
+    let id = id.expect("lolos validasi");
+    let meeting = organizer_meeting(st, id, &u).await?;
+    if !has_summary(st, id).await? {
+        return Err(not_found(NOT_AVAILABLE));
+    }
+    if meeting.notulen_status.as_deref() != Some("published") {
+        return Err(ApiError::detail(StatusCode::CONFLICT, "Notulen belum dipublikasikan"));
+    }
+    let latest = latest_published(&st.db, id).await?;
+    let unsent = matches!((latest, meeting.notulen_edited_at), (Some((_, created)), Some(edited)) if edited > created);
+    if !unsent {
+        return Err(ApiError::detail(StatusCode::CONFLICT, "Tidak ada perubahan sejak versi terakhir"));
+    }
+    send_new_version(st, id, u.id).await
+}
