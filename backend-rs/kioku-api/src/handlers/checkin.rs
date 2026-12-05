@@ -201,3 +201,24 @@ pub async fn action_item(st: &ApiState, m: Matched, req: Request<Body>, ip: IpAd
     .ok_or_else(|| not_found(ITEM_NOT_YOURS))?;
     json(StatusCode::OK, &item_json(row.try_get("id")?, row.try_get("task")?, row.try_get("due_date")?, status.to_string()))
 }
+
+/// `GET /check-in/{token}/notulen.pdf`: PDF dengan action item milik peserta ini saja.
+/// `StreamingResponse` Python: tanpa `content-length`, nama file tetap `notulen.pdf`.
+pub async fn notulen_pdf(st: &ApiState, m: Matched, ip: IpAddr) -> Result<Response<Body>, ApiError> {
+    rate_limit(st, "download_checkin_notulen_pdf", ip)?;
+    let r = resolve(st, &m.params[0]).await?;
+    let has_summary = sqlx::query("SELECT 1 FROM summaries WHERE meeting_id = $1").bind(r.meeting.id).fetch_optional(&st.db).await?.is_some();
+    if !has_summary || !r.meeting.notulen_visible(r.participant.user_id) {
+        return Err(not_found("Notulen belum tersedia"));
+    }
+    let (input, _) = super::notulen_send::build_input(&st.db, &st.cfg.org_name, r.meeting.id, Some(r.participant.id))
+        .await?
+        .ok_or_else(|| not_found("Notulen belum tersedia"))?;
+    let pdf = super::notulen_send::render_pdf(super::notulen::pdf_assets(st)?, input).await?;
+    let chunk: Result<bytes::Bytes, std::io::Error> = Ok(bytes::Bytes::from(pdf));
+    let mut resp = Response::new(Body::from_stream(futures_util::stream::iter([chunk])));
+    let h = resp.headers_mut();
+    h.insert(http::header::CONTENT_DISPOSITION, http::HeaderValue::from_static("attachment; filename=notulen.pdf"));
+    h.insert(http::header::CONTENT_TYPE, http::HeaderValue::from_static("application/pdf"));
+    Ok(resp)
+}

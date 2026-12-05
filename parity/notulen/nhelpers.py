@@ -67,8 +67,15 @@ def run_on(client, db, users, reqs, setup=None) -> dict:
         db.commit()
     norm = mh.Norm(users)
     ip = mh.next_ip()
-    responses = [mh.response_snapshot(mh.CanonResponse(mh.send(client, r, ip)), norm) for r in reqs]
+    responses = [pdf_snapshot(mh.response_snapshot(mh.CanonResponse(mh.send(client, r, ip)), norm)) for r in reqs]
     return {"responses": responses, "db": db_snapshot(db, norm)}
+
+
+def pdf_snapshot(snap: dict) -> dict:
+    """Respons PDF: byte diganti teks per halaman (`pdf_pages`)."""
+    if isinstance(snap.get("raw"), bytes) and snap["raw"].startswith(b"%PDF"):
+        snap["raw"] = pdf_pages(snap["raw"])
+    return snap
 
 
 def check(http, db, users, reqs, setup=None) -> dict:

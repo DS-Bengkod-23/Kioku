@@ -77,6 +77,8 @@ pub enum ApiRoute {
     SpeakersPatch,
     NotulenPublish,
     NotulenResend,
+    MeetingPdf,
+    CheckinPdf,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -143,6 +145,8 @@ const TABLE: &[(&str, &str, ApiRoute, Group)] = &[
     ("PATCH", "/api/v1/meetings/*/transcript/speakers", ApiRoute::SpeakersPatch, Group::Notulen),
     ("POST", "/api/v1/meetings/*/notulen/publish", ApiRoute::NotulenPublish, Group::Notulen),
     ("POST", "/api/v1/meetings/*/notulen/resend", ApiRoute::NotulenResend, Group::Notulen),
+    ("GET", "/api/v1/meetings/*/notulen.pdf", ApiRoute::MeetingPdf, Group::Notulen),
+    ("GET", "/api/v1/check-in/*/notulen.pdf", ApiRoute::CheckinPdf, Group::Notulen),
 ];
 
 fn match_pattern(pattern: &str, path: &str) -> Option<Vec<String>> {
@@ -199,8 +203,8 @@ mod tests {
         // Tahap 4: bentuk tanpa slash, PDF, rekaman, notulen tetap FastAPI
         assert_eq!(match_route(&Method::GET, "/api/v1/meetings"), None);
         assert_eq!(match_route(&Method::POST, "/api/v1/meetings"), None);
-        assert_eq!(match_route(&Method::GET, "/api/v1/meetings/x/notulen.pdf"), None);
-        assert_eq!(match_route(&Method::GET, "/api/v1/check-in/t/notulen.pdf"), None);
+        assert_eq!(match_route(&Method::GET, "/api/v1/meetings/x/notulen.pdf").unwrap().route, ApiRoute::MeetingPdf);
+        assert_eq!(match_route(&Method::GET, "/api/v1/check-in/t/notulen.pdf").unwrap().group, Group::Notulen);
         assert_eq!(match_route(&Method::POST, "/api/v1/meetings/x/recording").unwrap().group, Group::Recordings);
         assert_eq!(match_route(&Method::GET, "/api/v1/meetings/x/recording"), None);
         let m = match_route(&Method::PUT, "/api/v1/meetings/m/recording/sessions/s/chunks/3").unwrap();
@@ -223,6 +227,6 @@ mod tests {
             let path = pattern.replace('*', "id");
             assert_eq!(match_route(&Method::from_bytes(m.as_bytes()).unwrap(), &path).map(|x| x.route), Some(*route));
         }
-        assert_eq!(TABLE.len(), 49);
+        assert_eq!(TABLE.len(), 51);
     }
 }

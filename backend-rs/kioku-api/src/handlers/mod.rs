@@ -77,6 +77,8 @@ pub async fn handle(st: &ApiState, m: Matched, req: Request<Body>, client_ip: Ip
         ApiRoute::SpeakersPatch => notulen::rename_speakers(st, m.clone(), req).await,
         ApiRoute::NotulenPublish => notulen::publish(st, m.clone(), req).await,
         ApiRoute::NotulenResend => notulen::resend(st, m.clone(), req).await,
+        ApiRoute::MeetingPdf => notulen::meeting_pdf(st, m.clone(), req).await,
+        ApiRoute::CheckinPdf => checkin::notulen_pdf(st, m.clone(), client_ip).await,
     };
     match result {
         Ok(resp) => (resp, true),

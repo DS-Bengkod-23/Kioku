@@ -89,3 +89,47 @@ SEND_CASES = {
 @pytest.mark.parametrize("name", list(SEND_CASES))
 def test_publish(http, db, name):
     check_send(http, db, SEND_USERS, SEND_CASES[name], ready())
+
+
+# ---- unduh PDF ----------------------------------------------------------------------------------
+
+from nhelpers import SEED_TIME, check  # noqa: E402,F811
+
+
+def long_published():
+    """40 peserta + 30 action item (task dengan URL panjang) → beberapa halaman, header tabel diulang."""
+    def setup(db):
+        ready()(db)
+        db.execute(mhelpers.text("UPDATE meetings SET notulen_status = 'published' WHERE id = :m"), dict(m=sid("m1")))
+        db.execute(mhelpers.text(
+            "INSERT INTO notulen_versions (id, meeting_id, kind, version, content, created_at) VALUES"
+            " (:id, :m, 'published', 1, '{}', :c)"), dict(id=sid("nv:m1:1"), m=sid("m1"), c=SEED_TIME))
+        for i in range(40):
+            add_participant(db, "m1", f"p{i:02d}", f"peserta{i:02d}@luar.test", None, token=False)
+        for i in range(30):
+            add_item(db, "m1", f"Tugas {i:02d} lihat https://drive.example.com/folder/{'x' * 60}", "budi" if i % 2 else None,
+                     due=date(2027, 3, 1 + i % 28))
+    return setup
+
+
+def pdf(as_user="org"):
+    return Req("GET", f"{M}/{sid('m1')}/notulen.pdf", as_user=as_user)
+
+
+def checkin_pdf(who="budi"):
+    return Req("GET", f"/api/v1/check-in/tok-m1-{who}/notulen.pdf")
+
+
+PDF_CASES = {
+    "pdf_organizer_draft": ([pdf()], ready()),
+    "pdf_participant_draft_404": ([pdf(as_user="budi")], ready()),
+    "pdf_long_published": ([pdf(as_user="budi")], long_published()),
+    "checkin_pdf_own_items": ([checkin_pdf("budi"), checkin_pdf("sari")], long_published()),
+    "checkin_pdf_draft_404": ([checkin_pdf("budi"), Req("GET", "/api/v1/check-in/tidak-ada/notulen.pdf")], ready()),
+}
+
+
+@pytest.mark.parametrize("name", list(PDF_CASES))
+def test_pdf(http, db, name):
+    reqs, setup = PDF_CASES[name]
+    check(http, db, SEND_USERS, reqs, setup)

@@ -305,7 +305,7 @@ fn uuid_param(m: &Matched, i: usize, name: &'static str, errs: &mut Vec<ErrorIte
 }
 
 /// `get_meeting`: 404 kalau tidak ada, 403 kalau viewer bukan peserta.
-async fn participant_meeting(st: &ApiState, id: Uuid, viewer: Uuid) -> Result<MeetingRow, ApiError> {
+pub(crate) async fn participant_meeting(st: &ApiState, id: Uuid, viewer: Uuid) -> Result<MeetingRow, ApiError> {
     let m = load_meeting(&st.db, id).await?.ok_or_else(|| not_found("Meeting not found"))?;
     let member = sqlx::query("SELECT 1 FROM meeting_participants WHERE meeting_id = $1 AND user_id = $2 LIMIT 1")
         .bind(id)

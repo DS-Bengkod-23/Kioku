@@ -5,7 +5,7 @@
 
 use axum::body::Body;
 use chrono::Utc;
-use http::{Request, Response, StatusCode};
+use http::{header, HeaderValue, Request, Response, StatusCode};
 use kioku_common::pycompat::py_strip;
 use kioku_common::pyjson::{dumps, PyStr, PyValue};
 use sqlx::Row;
@@ -313,4 +313,54 @@ pub async fn resend(st: &ApiState, m: Matched, req: Request<Body>) -> Result<Res
         return Err(ApiError::detail(StatusCode::CONFLICT, "Tidak ada perubahan sejak versi terakhir"));
     }
     send_new_version(st, id, u.id).await
+}
+
+/// `Content-Disposition` PDF rapat. Starlette meng-encode nilai header sebagai latin-1: judul dengan
+/// karakter di luar latin-1 (mis. `日本`, yang lolos `isalnum`) → 500 plain text, seperti Python.
+pub(crate) fn content_disposition(title: &str) -> Result<HeaderValue, ApiError> {
+    let v = format!("attachment; filename=\"notulen-{}.pdf\"", kioku_common::mail::safe_title(title));
+    if v.chars().any(|c| c as u32 > 0xFF) {
+        return Err(ApiError::internal("UnicodeEncodeError: nilai header di luar latin-1"));
+    }
+    let latin1: Vec<u8> = v.chars().map(|c| c as u8).collect();
+    HeaderValue::from_bytes(&latin1).map_err(|e| ApiError::internal(format!("header: {e}")))
+}
+
+pub(crate) fn pdf_assets(st: &ApiState) -> Result<std::sync::Arc<crate::pdf::PdfAssets>, ApiError> {
+    st.pdf.clone().ok_or_else(|| ApiError::internal("aset PDF tidak dimuat (kelompok notulen tidak aktif)"))
+}
+
+/// `GET /meetings/{id}/notulen.pdf`: akses seperti `get_meeting` (peserta), semua action item.
+pub async fn meeting_pdf(st: &ApiState, m: Matched, req: Request<Body>) -> Result<Response<Body>, ApiError> {
+    let u = user(st, req.headers()).await?;
+    let mut errs = vec![];
+    let id = take(&mut errs, path_uuid(&m.params[0], "meeting_id"));
+    finish(errs)?;
+    let id = id.expect("lolos validasi");
+    let meeting = super::meetings::participant_meeting(st, id, u.id).await?;
+    if !has_summary(st, id).await? || !meeting.notulen_visible(Some(u.id)) {
+        return Err(not_found(NOT_AVAILABLE));
+    }
+    let (input, _) = notulen_send::build_input(&st.db, &st.cfg.org_name, id, None).await?.ok_or_else(|| not_found(NOT_AVAILABLE))?;
+    let disposition = content_disposition(&meeting.title)?;
+    let pdf = notulen_send::render_pdf(pdf_assets(st)?, input).await?;
+    let len = pdf.len();
+    let mut resp = Response::new(Body::from(pdf));
+    let h = resp.headers_mut();
+    h.insert(header::CONTENT_DISPOSITION, disposition);
+    h.insert(header::CONTENT_LENGTH, HeaderValue::from(len));
+    h.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/pdf"));
+    Ok(resp)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::content_disposition;
+
+    #[test]
+    fn content_disposition_follows_starlette_latin1() {
+        assert!(content_disposition("Rapat 日本").is_err());
+        let v = content_disposition("Rapat/Q4: é").unwrap();
+        assert_eq!(v.as_bytes(), b"attachment; filename=\"notulen-Rapat_Q4_ \xe9.pdf\"");
+    }
 }
