@@ -27,6 +27,8 @@ pub struct ApiState {
     pub rec_storage: Option<kioku_recording::storage::RecStorage>,
     /// Font + logo PDF notulen; ada kalau kelompok `notulen` aktif (font hilang = gateway tidak start).
     pub pdf: Option<Arc<PdfAssets>>,
+    /// Klien HTTP untuk tukar kode OAuth Calendar; ada kalau kelompok `calendar` aktif.
+    pub calendar_http: Option<reqwest::Client>,
 }
 
 impl ApiState {
@@ -48,6 +50,11 @@ impl ApiState {
             } else {
                 None
             },
+            calendar_http: cfg
+                .calendar_oauth
+                .as_ref()
+                .map(|c| reqwest::Client::builder().timeout(std::time::Duration::from_secs(c.timeout_seconds)).build())
+                .transpose()?,
             cfg,
         })
     }

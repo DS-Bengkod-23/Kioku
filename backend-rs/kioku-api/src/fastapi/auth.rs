@@ -130,7 +130,20 @@ pub const INVALID_TOKEN: &str = "Token tidak valid atau sudah expired";
 /// dan cek suspend di setiap request).
 pub async fn bearer_user<L: UserLookup>(lookup: &L, secret: &str, headers: &HeaderMap, now: i64) -> Result<CurrentUser, ApiError> {
     let token = bearer_token(headers)?;
-    let claims = match decode_hs256(&token, secret, now) {
+    token_user(lookup, secret, &token, now).await
+}
+
+/// `get_current_user_from_cookie`: cookie `access_token` (navigasi browser penuh tidak membawa
+/// header Authorization). Tidak ada/kosong → 401 "Belum login" tanpa `WWW-Authenticate`.
+pub async fn cookie_user<L: UserLookup>(lookup: &L, secret: &str, headers: &HeaderMap, now: i64) -> Result<CurrentUser, ApiError> {
+    let token = super::cookies::get(headers, "access_token").filter(|t| !t.is_empty());
+    let token = token.ok_or_else(|| ApiError::detail(StatusCode::UNAUTHORIZED, "Belum login"))?;
+    token_user(lookup, secret, &token, now).await
+}
+
+/// `_decode_user_token(token, db)`.
+async fn token_user<L: UserLookup>(lookup: &L, secret: &str, token: &str, now: i64) -> Result<CurrentUser, ApiError> {
+    let claims = match decode_hs256(token, secret, now) {
         Ok(c) => c,
         Err(JwtError::Fatal) => return Err(ApiError::internal("klaim token tidak bisa dibaca")),
         Err(_) => return Err(unauthorized(INVALID_TOKEN)),

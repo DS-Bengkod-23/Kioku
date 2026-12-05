@@ -1,4 +1,4 @@
-.PHONY: init up down logs migrate restart build check pre-commit infra build-worker build-api build-frontend test parity rs-test parity-gateway parity-auth parity-meetings parity-recordings parity-notulen
+.PHONY: init up down logs migrate restart build check pre-commit infra build-worker build-api build-frontend test parity rs-test parity-gateway parity-auth parity-meetings parity-recordings parity-notulen parity-calendar
 
 # Setup awal — bikin .env dari .env.example kalau belum ada (tidak menimpa yang sudah ada)
 init:
@@ -69,6 +69,7 @@ parity:
 	$(MAKE) parity-meetings
 	$(MAKE) parity-recordings
 	$(MAKE) parity-notulen
+	$(MAKE) parity-calendar
 
 # Test paritas gateway Rust (rewrite Tahap 2): request yang sama ke FastAPI langsung,
 # gateway mode proxy, dan gateway mode rute native; hasilnya harus identik.
@@ -136,4 +137,13 @@ parity-notulen:
 	docker compose --profile parity run --rm --build parity-tests python /app/parity/ensure_db.py
 	docker compose --profile parity up -d --build mock-gemini parity-api parity-gw-native
 	docker compose --profile parity run --rm parity-tests python -m pytest -p no:cacheprovider /app/parity/notulen $(if $(PARITY_K),-k "$(PARITY_K)")
+	docker compose --profile parity stop parity-api parity-gw-native
+
+# Test paritas kelompok calendar (rewrite Tahap 7): OAuth connect/callback (cookie + state, tukar
+# kode ke Google tiruan, kredensial terenkripsi), status, putus.
+#   make parity-calendar PARITY_K=callback
+parity-calendar:
+	docker compose --profile parity run --rm --build parity-tests python /app/parity/ensure_db.py
+	docker compose --profile parity up -d --build mock-gemini parity-api parity-gw-native
+	docker compose --profile parity run --rm parity-tests python -m pytest -p no:cacheprovider /app/parity/calendar $(if $(PARITY_K),-k "$(PARITY_K)")
 	docker compose --profile parity stop parity-api parity-gw-native

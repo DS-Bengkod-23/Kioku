@@ -24,6 +24,8 @@ pub enum Group {
     Recordings,
     /// edit ringkasan, ganti nama speaker, publish/kirim ulang (+ email & PDF di latar), unduh PDF
     Notulen,
+    /// sambung/putus Google Calendar (OAuth connect + callback) dan status koneksi
+    Calendar,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -79,6 +81,10 @@ pub enum ApiRoute {
     NotulenResend,
     MeetingPdf,
     CheckinPdf,
+    CalendarConnect,
+    CalendarCallback,
+    CalendarStatus,
+    CalendarDisconnect,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -147,6 +153,10 @@ const TABLE: &[(&str, &str, ApiRoute, Group)] = &[
     ("POST", "/api/v1/meetings/*/notulen/resend", ApiRoute::NotulenResend, Group::Notulen),
     ("GET", "/api/v1/meetings/*/notulen.pdf", ApiRoute::MeetingPdf, Group::Notulen),
     ("GET", "/api/v1/check-in/*/notulen.pdf", ApiRoute::CheckinPdf, Group::Notulen),
+    ("GET", "/api/v1/auth/google/calendar/connect", ApiRoute::CalendarConnect, Group::Calendar),
+    ("GET", "/api/v1/auth/google/calendar/callback", ApiRoute::CalendarCallback, Group::Calendar),
+    ("GET", "/api/v1/me/calendar-status", ApiRoute::CalendarStatus, Group::Calendar),
+    ("DELETE", "/api/v1/auth/google/calendar", ApiRoute::CalendarDisconnect, Group::Calendar),
 ];
 
 fn match_pattern(pattern: &str, path: &str) -> Option<Vec<String>> {
@@ -195,9 +205,10 @@ mod tests {
         assert_eq!(match_route(&Method::PATCH, "/api/v1/admin/users/a/b/suspend"), None);
         assert_eq!(match_route(&Method::GET, "/api/v1/auth/me/"), None);
         assert_eq!(match_route(&Method::HEAD, "/api/v1/auth/me"), None);
-        assert_eq!(match_route(&Method::GET, "/api/v1/auth/google/calendar/connect"), None);
-        assert_eq!(match_route(&Method::GET, "/api/v1/me/calendar-status"), None);
-        assert_eq!(match_route(&Method::DELETE, "/api/v1/auth/google/calendar"), None);
+        // Tahap 7: Calendar OAuth jadi kelompok `calendar`; slash di akhir tetap FastAPI
+        assert_eq!(match_route(&Method::GET, "/api/v1/auth/google/calendar/connect").unwrap().group, Group::Calendar);
+        assert_eq!(match_route(&Method::GET, "/api/v1/me/calendar-status").unwrap().route, ApiRoute::CalendarStatus);
+        assert_eq!(match_route(&Method::GET, "/api/v1/me/calendar-status/"), None);
         assert_eq!(match_path_any_method("/api/v1/admin/users/x/role"), Some(Group::Admin));
         assert_eq!(match_path_any_method("/api/v1/meetings"), None);
         // Tahap 4: bentuk tanpa slash, PDF, rekaman, notulen tetap FastAPI
@@ -227,6 +238,9 @@ mod tests {
             let path = pattern.replace('*', "id");
             assert_eq!(match_route(&Method::from_bytes(m.as_bytes()).unwrap(), &path).map(|x| x.route), Some(*route));
         }
-        assert_eq!(TABLE.len(), 51);
+        assert_eq!(TABLE.len(), 55);
+        assert_eq!(match_route(&Method::DELETE, "/api/v1/auth/google/calendar").unwrap().route, ApiRoute::CalendarDisconnect);
+        assert!(match_route(&Method::GET, "/api/v1/auth/google/calendar").is_none());
+        assert!(match_route(&Method::POST, "/api/v1/auth/google/calendar/connect").is_none());
     }
 }

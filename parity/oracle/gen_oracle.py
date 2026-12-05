@@ -960,6 +960,8 @@ RUST_SETTINGS = [
     "PIPELINE_HEARTBEAT_SECONDS", "REMINDER_DB_MAX_CONNECTIONS",
     # kioku-api (Tahap 6: notulen)
     "ORG_NAME", "ORG_LOGO_PATH",
+    # kioku-api (Tahap 7: calendar)
+    "GOOGLE_CALENDAR_REDIRECT_URI",
     # verifikasi email
     "EMAIL_VERIFICATION_TOKEN_EXPIRE_MINUTES",
     # review verifikasi email (angka yang tadinya tertanam di kode)

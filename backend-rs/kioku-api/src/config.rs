@@ -48,6 +48,8 @@ pub const DEFAULTS: &[(&str, &str)] = &[
     // Tahap 6 (notulen)
     ("ORG_NAME", "UNIVERSITAS DIAN NUSWANTORO"),
     ("ORG_LOGO_PATH", "assets/logo.png"),
+    // Tahap 7 (calendar)
+    ("GOOGLE_CALENDAR_REDIRECT_URI", ""),
 ];
 
 const ENV: Env = Env { defaults: DEFAULTS };
@@ -97,6 +99,22 @@ pub struct ApiConfig {
     pub org_name: String,
     /// Logo sampul PDF (`ORG_LOGO_PATH`, relatif terhadap WORKDIR seperti backend-api).
     pub org_logo_path: String,
+    /// Ada kalau kelompok `calendar` aktif (OAuth connect/callback, status, putus).
+    pub calendar_oauth: Option<CalendarOAuthConfig>,
+}
+
+/// Setting OAuth Google Calendar (`routers/calendar.py`, `services/calendar.py`). Kunci Fernet
+/// kosong/salah tidak menolak start: callback gagal → `?calendar=error`, sama dengan Python.
+#[derive(Clone, Debug)]
+pub struct CalendarOAuthConfig {
+    /// `GOOGLE_CALENDAR_SYNC_ENABLED`: `false` → connect 404 (callback/status/putus tetap jalan).
+    pub sync_enabled: bool,
+    pub client_id: String,
+    pub client_secret: String,
+    pub redirect_uri: String,
+    pub encryption_key: String,
+    pub token_url: String,
+    pub timeout_seconds: u64,
 }
 
 /// Sync Google Calendar (dikerjakan engine pemegang kelompok `meetings`). Kunci Fernet kosong/salah
@@ -234,6 +252,19 @@ impl ApiConfig {
             calendar,
             org_name: ENV.required("ORG_NAME")?,
             org_logo_path: ENV.required("ORG_LOGO_PATH")?,
+            calendar_oauth: if groups.contains(&Group::Calendar) {
+                Some(CalendarOAuthConfig {
+                    sync_enabled: ENV.parse_bool("GOOGLE_CALENDAR_SYNC_ENABLED")?,
+                    client_id: ENV.required("GOOGLE_CLIENT_ID")?,
+                    client_secret: ENV.required("GOOGLE_CLIENT_SECRET")?,
+                    redirect_uri: ENV.required("GOOGLE_CALENDAR_REDIRECT_URI")?,
+                    encryption_key: ENV.required("GOOGLE_TOKEN_ENCRYPTION_KEY")?,
+                    token_url: ENV.required("GOOGLE_OAUTH_TOKEN_URL")?,
+                    timeout_seconds: ENV.parse("CALENDAR_API_TIMEOUT_SECONDS")?,
+                })
+            } else {
+                None
+            },
         }))
     }
 }

@@ -236,6 +236,25 @@ pub fn parse_qsl(qs: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+/// `urllib.parse.quote(s, safe)`: UTF-8, byte di luar `A-Za-z0-9_.-~` dan `safe` jadi `%XX` (hex besar).
+pub fn py_quote(s: &str, safe: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for &b in s.as_bytes() {
+        if b.is_ascii_alphanumeric() || b"_.-~".contains(&b) || (b.is_ascii() && safe.as_bytes().contains(&b)) {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// `urllib.parse.urlencode(pairs)` (default `quote_via=quote_plus`, `safe=""`): spasi → `+`.
+pub fn py_urlencode(pairs: &[(&str, &str)]) -> String {
+    let plus = |s: &str| py_quote(s, " ").replace(' ', "+");
+    pairs.iter().map(|(k, v)| format!("{}={}", plus(k), plus(v))).collect::<Vec<_>>().join("&")
+}
+
 /// Datetime ber-timezone UTC seperti serializer JSON Pydantic 2: `2026-12-03T04:05:12.858123Z`,
 /// bagian mikrodetik hanya muncul kalau bukan 0 (selalu 6 digit).
 pub fn py_isoformat_utc(dt: DateTime<Utc>) -> String {
@@ -256,6 +275,17 @@ mod tests {
 
     fn cases(key: &str) -> Vec<Value> {
         oracle()[key].as_array().unwrap().clone()
+    }
+
+    #[test]
+    fn quote_and_urlencode_match_python() {
+        // literal dari Python 3.11 (`quote(..., safe=":/%#?=@[]!$&'()*+,;")`, `urlencode`)
+        let safe = ":/%#?=@[]!$&'()*+,;";
+        assert_eq!(
+            py_quote("http://x.test/profile?calendar=error é 日 %41 ~\"<>{}|^`", safe),
+            "http://x.test/profile?calendar=error%20%C3%A9%20%E6%97%A5%20%41%20~%22%3C%3E%7B%7D%7C%5E%60"
+        );
+        assert_eq!(py_urlencode(&[("a b", "c&d=e+f/é~"), ("x", "")]), "a+b=c%26d%3De%2Bf%2F%C3%A9~&x=");
     }
 
     #[test]

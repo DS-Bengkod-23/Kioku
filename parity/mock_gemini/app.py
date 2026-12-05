@@ -7,7 +7,7 @@ Meniru bagian API Gemini yang dipakai Kioku, sesuai protokol SDK google-genai:
 - DELETE /v1/files/{id}
 - POST /v1/models/{model}:generateContent
 - GET  /oauth2/v1/certs                  → sertifikat Google uji (verifikasi ID token SSO, Tahap 3)
-- POST /token, POST/PATCH/DELETE /calendar/v3/calendars/primary/events[/{id}]
+- POST /token (refresh_token + authorization_code), POST/PATCH/DELETE /calendar/v3/calendars/primary/events[/{id}]
                                           → Google OAuth refresh + Calendar (sync, Tahap 4);
                                             skenario & log lewat /_gcal/reset dan /_gcal/requests
 
@@ -220,6 +220,15 @@ async def oauth_token(request: Request):
     if _gcal["invalid_grant"]:
         return JSONResponse({"error": "invalid_grant", "error_description": "Token has been expired or revoked."}, 400)
     form = dict(parse_qsl((await request.body()).decode()))
+    if form.get("grant_type") == "authorization_code":
+        # Tahap 7 (callback OAuth): kode "bad…" → 400, "norefresh…" → tanpa refresh_token.
+        code = form.get("code", "")
+        if code.startswith("bad"):
+            return JSONResponse({"error": "invalid_grant", "error_description": "Bad Request"}, 400)
+        out = {"access_token": f"acc-{code}", "expires_in": 3599, "token_type": "Bearer"}
+        if not code.startswith("norefresh"):
+            out["refresh_token"] = f"ref-{code}"
+        return out
     return {"access_token": f"acc-{form.get('refresh_token')}", "expires_in": 3599, "token_type": "Bearer"}
 
 

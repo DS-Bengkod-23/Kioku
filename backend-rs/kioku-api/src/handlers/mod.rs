@@ -4,6 +4,7 @@ mod action_items;
 mod admin;
 mod auth;
 mod calendar_hooks;
+mod calendar_oauth;
 mod checkin;
 pub mod common;
 pub mod meeting_view;
@@ -79,6 +80,10 @@ pub async fn handle(st: &ApiState, m: Matched, req: Request<Body>, client_ip: Ip
         ApiRoute::NotulenResend => notulen::resend(st, m.clone(), req).await,
         ApiRoute::MeetingPdf => notulen::meeting_pdf(st, m.clone(), req).await,
         ApiRoute::CheckinPdf => checkin::notulen_pdf(st, m.clone(), client_ip).await,
+        ApiRoute::CalendarConnect => calendar_oauth::connect(st, req).await,
+        ApiRoute::CalendarCallback => calendar_oauth::callback(st, req).await,
+        ApiRoute::CalendarStatus => calendar_oauth::status(st, req).await,
+        ApiRoute::CalendarDisconnect => calendar_oauth::disconnect(st, req).await,
     };
     match result {
         Ok(resp) => (resp, true),
