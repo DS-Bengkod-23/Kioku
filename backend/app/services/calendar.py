@@ -34,8 +34,10 @@ def build_authorization_url(user_id: uuid.UUID) -> str:
     return f"{AUTH_URL}?{urlencode(params)}"
 
 
-def handle_oauth_callback(db: Session, code: str, state: str) -> None:
+def handle_oauth_callback(db: Session, code: str, state: str, session_user_id: uuid.UUID) -> None:
     user_id = decode_calendar_state_token(state)
+    if user_id != session_user_id:
+        raise ValueError("state OAuth Calendar bukan milik sesi browser ini")
 
     resp = requests.post(
         settings.GOOGLE_OAUTH_TOKEN_URL,

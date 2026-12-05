@@ -26,6 +26,7 @@ def connect_calendar(request: Request, db: Session = Depends(get_db)):
 
 @router.get("/auth/google/calendar/callback")
 def calendar_callback(
+    request: Request,
     code: Optional[str] = None,
     state: Optional[str] = None,
     error: Optional[str] = None,
@@ -35,7 +36,10 @@ def calendar_callback(
     if error or not code or not state:
         return RedirectResponse(f"{redirect_base}?calendar=error")
     try:
-        calendar_service.handle_oauth_callback(db, code=code, state=state)
+        # Sesi browser yang menyelesaikan consent harus akun pemilik state; kalau tidak, URL
+        # consent milik akun lain bisa menyambungkan kalender Google orang ini ke akun itu.
+        session_user = get_current_user_from_cookie(request, db)
+        calendar_service.handle_oauth_callback(db, code=code, state=state, session_user_id=session_user.id)
     except Exception:
         logger.exception("Gagal menyelesaikan Google Calendar OAuth callback")
         return RedirectResponse(f"{redirect_base}?calendar=error")
