@@ -977,6 +977,48 @@ RUST_SETTINGS = [
 ]
 
 
+FPDF_WRAP_TEXTS = [
+    "",
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    "x" * 120,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    "•  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    "DRAFT — belum dipublikasikan",
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    "Akhir dengan baris baru\n",
+    "dua  spasi   tiga    empat",
+    "Évaluasi Ä Ö ü ß — “kutip” ‘tunggal’ … 12.345",
+    "1. Keputusan: anggaran disetujui",
+]
+# (gaya, ukuran pt) yang dipakai services/pdf.py
+FPDF_WRAP_FONTS = [("", 8.5), ("B", 8.5), ("", 9), ("B", 9), ("", 10), ("", 11), ("B", 11), ("BI", 18)]
+# lebar sel (mm): kolom tabel peserta/aksi, isi (210 - 10 - 10 - 6 indentasi), judul sampul (0 → 190)
+FPDF_WRAP_WIDTHS = [10, 22, 46, 50, 82, 184, 190]
+
+
+def fpdf_wrap_cases() -> dict:
+    """Lebar teks dan pemotongan baris fpdf2 asli dengan font DejaVu Serif yang dipakai PDF notulen."""
+    from fpdf import FPDF
+    from fpdf.enums import MethodReturnValue
+
+    pdf = FPDF()
+    base = "/usr/share/fonts/truetype/dejavu"
+    for style, name in (("", "DejaVuSerif"), ("B", "DejaVuSerif-Bold"), ("I", "DejaVuSerif-Italic"),
+                        ("BI", "DejaVuSerif-BoldItalic")):
+        pdf.add_font("S", style, f"{base}/{name}.ttf")
+    pdf.add_page()
+    widths, wraps = [], []
+    for style, size in FPDF_WRAP_FONTS:
+        pdf.set_font("S", style, size)
+        for text in FPDF_WRAP_TEXTS:
+            widths.append([style, size, text, repr(pdf.get_string_width(text))])
+            for w in FPDF_WRAP_WIDTHS:
+                lines = pdf.multi_cell(w, 6, text, dry_run=True, output=MethodReturnValue.LINES)
+                wraps.append([style, size, w, text, lines])
+    return {"k": repr(pdf.k), "c_margin": repr(pdf.c_margin), "widths": widths, "wraps": wraps}
+
+
 def settings_defaults() -> dict:
     # Default HARUS satu sumber dengan backend/app/config.py; test Rust membandingkan tabel defaultnya dengan ini.
     from app.config import Settings
@@ -1009,6 +1051,7 @@ SECTIONS = {
     "fernet": fernet_case,
     "mutagen": mutagen_cases,
     "settings_defaults": settings_defaults,
+    "fpdf_wrap": fpdf_wrap_cases,
 }
 
 

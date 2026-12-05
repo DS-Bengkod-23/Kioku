@@ -1,8 +1,9 @@
 # Image Rust Kioku: worker pipeline rekaman (Tahap 1, target `runtime`) dan gateway
 # di port 8000 (Tahap 2–3, target `gateway`).
-# Stage dev: toolchain + libsndfile (FFI, versi sama dengan soundfile Python: 1.2.2) + ffprobe, untuk `cargo test`.
+# Stage dev: toolchain + libsndfile (FFI, versi sama dengan soundfile Python: 1.2.2) + ffprobe + font
+# DejaVu (test PDF notulen), untuk `cargo test`.
 FROM rust:1-trixie AS dev
-RUN apt-get update && apt-get install -y --no-install-recommends libsndfile1-dev ffmpeg \
+RUN apt-get update && apt-get install -y --no-install-recommends libsndfile1-dev ffmpeg fonts-dejavu-core fonts-dejavu-extra \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /repo/backend-rs
 
@@ -28,7 +29,13 @@ CMD ["kioku-pipeline"]
 # Gateway: proxy ke FastAPI + rute kioku-api (Postgres, MinIO/R2, SMTP, sertifikat Google lewat
 # HTTPS). ca-certificates untuk koneksi TLS ke luar (R2, Gmail, googleapis.com).
 FROM debian:trixie-slim AS gateway
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates     && rm -rf /var/lib/apt/lists/*
+# Font DejaVu Serif + logo untuk PDF notulen (kelompok `notulen`), dari paket yang sama dengan
+# backend/Dockerfile.api; logo di jalur yang sama dengan backend-api (`ORG_LOGO_PATH=assets/logo.png`
+# relatif terhadap WORKDIR /app).
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates fonts-dejavu-core fonts-dejavu-extra \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY backend/assets/ /app/assets/
 COPY --from=builder /usr/local/bin/kioku-gateway /usr/local/bin/kioku-gateway
 EXPOSE 8000
 CMD ["kioku-gateway"]

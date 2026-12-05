@@ -21,6 +21,10 @@ image-webp = "0.2"
 http = "1"
 multer = "3"
 png = "0.17"
+pdf-writer = "0.15"
+subsetter = "0.2"
+ttf-parser = "0.25"
+flate2 = "1"
 qrcode = { version = "0.14", default-features = false }
 kioku-common = { path = "../kioku-common", features = ["s3", "mail"] }
 kioku-recording = { path = "../kioku-recording" }

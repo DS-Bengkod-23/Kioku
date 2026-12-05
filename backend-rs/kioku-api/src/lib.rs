@@ -7,6 +7,7 @@ pub mod config;
 pub mod fastapi;
 pub mod handlers;
 pub mod infra;
+pub mod pdf;
 pub mod routes;
 pub mod security;
 pub mod state;

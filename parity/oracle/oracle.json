@@ -9773,5 +9773,9747 @@
   "RECORDING_OUTPUT_SAMPLE_RATE": 16000,
   "RECORDING_OUTPUT_BITRATE_KBPS": 48,
   "RECORDING_WORKER_DB_MAX_CONNECTIONS": 3
+ },
+ "fpdf_wrap": {
+  "k": "2.834645669291339",
+  "c_margin": "0.9999999999999998",
+  "widths": [
+   [
+    "",
+    8.5,
+    "",
+    "0"
+   ],
+   [
+    "",
+    8.5,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    "104.88242083333333"
+   ],
+   [
+    "",
+    8.5,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    "142.3950458333333"
+   ],
+   [
+    "",
+    8.5,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "202.94599999999997"
+   ],
+   [
+    "",
+    8.5,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    "172.86693194444442"
+   ],
+   [
+    "",
+    8.5,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    "112.41193333333334"
+   ],
+   [
+    "",
+    8.5,
+    "DRAFT \u2014 belum dipublikasikan",
+    "48.40058194444444"
+   ],
+   [
+    "",
+    8.5,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    "118.0463236111111"
+   ],
+   [
+    "",
+    8.5,
+    "Akhir dengan baris baru\n",
+    "38.93696527777777"
+   ],
+   [
+    "",
+    8.5,
+    "dua  spasi   tiga    empat",
+    "37.362694444444436"
+   ],
+   [
+    "",
+    8.5,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    "70.92914722222221"
+   ],
+   [
+    "",
+    8.5,
+    "1. Keputusan: anggaran disetujui",
+    "50.63454722222222"
+   ],
+   [
+    "B",
+    8.5,
+    "",
+    "0"
+   ],
+   [
+    "B",
+    8.5,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    "116.25915138888887"
+   ],
+   [
+    "B",
+    8.5,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    "158.2037236111111"
+   ],
+   [
+    "B",
+    8.5,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "214.46066666666664"
+   ],
+   [
+    "B",
+    8.5,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    "189.97400833333333"
+   ],
+   [
+    "B",
+    8.5,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    "124.51732638888889"
+   ],
+   [
+    "B",
+    8.5,
+    "DRAFT \u2014 belum dipublikasikan",
+    "53.33929444444444"
+   ],
+   [
+    "B",
+    8.5,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    "130.2446736111111"
+   ],
+   [
+    "B",
+    8.5,
+    "Akhir dengan baris baru\n",
+    "42.8831375"
+   ],
+   [
+    "B",
+    8.5,
+    "dua  spasi   tiga    empat",
+    "41.23390138888888"
+   ],
+   [
+    "B",
+    8.5,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    "77.75998333333332"
+   ],
+   [
+    "B",
+    8.5,
+    "1. Keputusan: anggaran disetujui",
+    "56.295925"
+   ],
+   [
+    "",
+    9,
+    "",
+    "0"
+   ],
+   [
+    "",
+    9,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    "111.05197499999998"
+   ],
+   [
+    "",
+    9,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    "150.771225"
+   ],
+   [
+    "",
+    9,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "214.884"
+   ],
+   [
+    "",
+    9,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    "183.035575"
+   ],
+   [
+    "",
+    9,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    "119.02439999999999"
+   ],
+   [
+    "",
+    9,
+    "DRAFT \u2014 belum dipublikasikan",
+    "51.247674999999994"
+   ],
+   [
+    "",
+    9,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    "124.99022499999998"
+   ],
+   [
+    "",
+    9,
+    "Akhir dengan baris baru\n",
+    "41.227375"
+   ],
+   [
+    "",
+    9,
+    "dua  spasi   tiga    empat",
+    "39.5605"
+   ],
+   [
+    "",
+    9,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    "75.10144999999999"
+   ],
+   [
+    "",
+    9,
+    "1. Keputusan: anggaran disetujui",
+    "53.613049999999994"
+   ],
+   [
+    "B",
+    9,
+    "",
+    "0"
+   ],
+   [
+    "B",
+    9,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    "123.09792499999999"
+   ],
+   [
+    "B",
+    9,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    "167.50982499999998"
+   ],
+   [
+    "B",
+    9,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "227.076"
+   ],
+   [
+    "B",
+    9,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    "201.14894999999999"
+   ],
+   [
+    "B",
+    9,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    "131.841875"
+   ],
+   [
+    "B",
+    9,
+    "DRAFT \u2014 belum dipublikasikan",
+    "56.4769"
+   ],
+   [
+    "B",
+    9,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    "137.906125"
+   ],
+   [
+    "B",
+    9,
+    "Akhir dengan baris baru\n",
+    "45.405674999999995"
+   ],
+   [
+    "B",
+    9,
+    "dua  spasi   tiga    empat",
+    "43.659425"
+   ],
+   [
+    "B",
+    9,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    "82.33409999999999"
+   ],
+   [
+    "B",
+    9,
+    "1. Keputusan: anggaran disetujui",
+    "59.60745"
+   ],
+   [
+    "",
+    10,
+    "",
+    "0"
+   ],
+   [
+    "",
+    10,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    "123.39108333333331"
+   ],
+   [
+    "",
+    10,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    "167.5235833333333"
+   ],
+   [
+    "",
+    10,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "238.76"
+   ],
+   [
+    "",
+    10,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    "203.3728611111111"
+   ],
+   [
+    "",
+    10,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    "132.2493333333333"
+   ],
+   [
+    "",
+    10,
+    "DRAFT \u2014 belum dipublikasikan",
+    "56.9418611111111"
+   ],
+   [
+    "",
+    10,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    "138.87802777777776"
+   ],
+   [
+    "",
+    10,
+    "Akhir dengan baris baru\n",
+    "45.80819444444444"
+   ],
+   [
+    "",
+    10,
+    "dua  spasi   tiga    empat",
+    "43.956111111111106"
+   ],
+   [
+    "",
+    10,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    "83.44605555555555"
+   ],
+   [
+    "",
+    10,
+    "1. Keputusan: anggaran disetujui",
+    "59.570055555555555"
+   ],
+   [
+    "",
+    11,
+    "",
+    "0"
+   ],
+   [
+    "",
+    11,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    "135.73019166666666"
+   ],
+   [
+    "",
+    11,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    "184.27594166666663"
+   ],
+   [
+    "",
+    11,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "262.63599999999997"
+   ],
+   [
+    "",
+    11,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    "223.7101472222222"
+   ],
+   [
+    "",
+    11,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    "145.47426666666664"
+   ],
+   [
+    "",
+    11,
+    "DRAFT \u2014 belum dipublikasikan",
+    "62.636047222222224"
+   ],
+   [
+    "",
+    11,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    "152.76583055555554"
+   ],
+   [
+    "",
+    11,
+    "Akhir dengan baris baru\n",
+    "50.38901388888889"
+   ],
+   [
+    "",
+    11,
+    "dua  spasi   tiga    empat",
+    "48.351722222222214"
+   ],
+   [
+    "",
+    11,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    "91.7906611111111"
+   ],
+   [
+    "",
+    11,
+    "1. Keputusan: anggaran disetujui",
+    "65.52706111111111"
+   ],
+   [
+    "B",
+    11,
+    "",
+    "0"
+   ],
+   [
+    "B",
+    11,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    "150.45301944444444"
+   ],
+   [
+    "B",
+    11,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    "204.73423055555554"
+   ],
+   [
+    "B",
+    11,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "277.5373333333333"
+   ],
+   [
+    "B",
+    11,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    "245.84871666666663"
+   ],
+   [
+    "B",
+    11,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    "161.14006944444444"
+   ],
+   [
+    "B",
+    11,
+    "DRAFT \u2014 belum dipublikasikan",
+    "69.02732222222221"
+   ],
+   [
+    "B",
+    11,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    "168.55193055555554"
+   ],
+   [
+    "B",
+    11,
+    "Akhir dengan baris baru\n",
+    "55.495824999999996"
+   ],
+   [
+    "B",
+    11,
+    "dua  spasi   tiga    empat",
+    "53.36151944444444"
+   ],
+   [
+    "B",
+    11,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    "100.63056666666665"
+   ],
+   [
+    "B",
+    11,
+    "1. Keputusan: anggaran disetujui",
+    "72.85355"
+   ],
+   [
+    "BI",
+    18,
+    "",
+    "0"
+   ],
+   [
+    "BI",
+    18,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    "246.19584999999998"
+   ],
+   [
+    "BI",
+    18,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    "335.01964999999996"
+   ],
+   [
+    "BI",
+    18,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "454.152"
+   ],
+   [
+    "BI",
+    18,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    "402.29789999999997"
+   ],
+   [
+    "BI",
+    18,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    "263.68375"
+   ],
+   [
+    "BI",
+    18,
+    "DRAFT \u2014 belum dipublikasikan",
+    "112.9538"
+   ],
+   [
+    "BI",
+    18,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    "275.81225"
+   ],
+   [
+    "BI",
+    18,
+    "Akhir dengan baris baru\n",
+    "90.81134999999999"
+   ],
+   [
+    "BI",
+    18,
+    "dua  spasi   tiga    empat",
+    "87.31885"
+   ],
+   [
+    "BI",
+    18,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    "164.66819999999998"
+   ],
+   [
+    "BI",
+    18,
+    "1. Keputusan: anggaran disetujui",
+    "119.2149"
+   ]
+  ],
+  "wraps": [
+   [
+    "",
+    8.5,
+    10,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    8.5,
+    22,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    8.5,
+    46,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    8.5,
+    50,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    8.5,
+    82,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    8.5,
+    184,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    8.5,
+    190,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    8.5,
+    10,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapa",
+     "t",
+     "koor",
+     "dina",
+     "si",
+     "persi",
+     "apan",
+     "akre",
+     "ditas",
+     "i",
+     "prog",
+     "ram",
+     "studi",
+     "seme",
+     "ster",
+     "ganji",
+     "l"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    22,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat",
+     "koordinasi",
+     "persiapan",
+     "akreditasi",
+     "program",
+     "studi",
+     "semester",
+     "ganjil"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    46,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan",
+     "akreditasi program studi",
+     "semester ganjil"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    50,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan",
+     "akreditasi program studi",
+     "semester ganjil"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    82,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program",
+     "studi semester ganjil"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    184,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program studi semester ganjil"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    190,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program studi semester ganjil"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    10,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ring",
+     "kasa",
+     "n:",
+     "tim",
+     "sepa",
+     "kat",
+     "mem",
+     "inda",
+     "hkan",
+     "rilis",
+     "ke",
+     "ming",
+     "gu",
+     "depa",
+     "n",
+     "kare",
+     "na",
+     "peng",
+     "ujian",
+     "belu",
+     "m",
+     "seles",
+     "ai."
+    ]
+   ],
+   [
+    "",
+    8.5,
+    22,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan:",
+     "tim sepakat",
+     "memindahka",
+     "n rilis ke",
+     "minggu",
+     "depan",
+     "karena",
+     "pengujian",
+     "belum",
+     "selesai."
+    ]
+   ],
+   [
+    "",
+    8.5,
+    46,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat",
+     "memindahkan rilis ke",
+     "minggu depan karena",
+     "pengujian belum selesai."
+    ]
+   ],
+   [
+    "",
+    8.5,
+    50,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat",
+     "memindahkan rilis ke minggu",
+     "depan karena pengujian belum",
+     "selesai."
+    ]
+   ],
+   [
+    "",
+    8.5,
+    82,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke",
+     "minggu depan karena pengujian belum selesai."
+    ]
+   ],
+   [
+    "",
+    8.5,
+    184,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai."
+    ]
+   ],
+   [
+    "",
+    8.5,
+    190,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai."
+    ]
+   ],
+   [
+    "",
+    8.5,
+    10,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    22,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    46,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    50,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    82,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    184,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    190,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    10,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https",
+     "://dri",
+     "ve.ex",
+     "ampl",
+     "e.co",
+     "m/fol",
+     "der/v",
+     "ery-l",
+     "ong-",
+     "path/",
+     "AbC",
+     "dEfG",
+     "hIjKl",
+     "MnO",
+     "pQrS",
+     "tUv",
+     "WxY",
+     "z012",
+     "3456",
+     "789/",
+     "doku",
+     "men.",
+     "pdf"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    22,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.",
+     "example.co",
+     "m/folder/ver",
+     "y-long-path/",
+     "AbCdEfGhIj",
+     "KlMnOpQrSt",
+     "UvWxYz012",
+     "3456789/dok",
+     "umen.pdf"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    46,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/fo",
+     "lder/very-long-path/AbCdEf",
+     "GhIjKlMnOpQrStUvWxYz01",
+     "23456789/dokumen.pdf"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    50,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/fold",
+     "er/very-long-path/AbCdEfGhIjK",
+     "lMnOpQrStUvWxYz012345678",
+     "9/dokumen.pdf"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    82,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-long-path/Ab",
+     "CdEfGhIjKlMnOpQrStUvWxYz0123456789/dokume",
+     "n.pdf"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    184,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    190,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    10,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022 ",
+     "Topi",
+     "k",
+     "satu",
+     "yang",
+     "cuku",
+     "p",
+     "panj",
+     "ang",
+     "untu",
+     "k",
+     "dipot",
+     "ong",
+     "menj",
+     "adi",
+     "bebe",
+     "rapa",
+     "baris"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    22,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu",
+     "yang cukup",
+     "panjang",
+     "untuk",
+     "dipotong",
+     "menjadi",
+     "beberapa",
+     "baris"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    46,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup",
+     "panjang untuk dipotong",
+     "menjadi beberapa baris"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    50,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup",
+     "panjang untuk dipotong",
+     "menjadi beberapa baris"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    82,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk dipotong",
+     "menjadi beberapa baris"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    184,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    190,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    10,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRA",
+     "FT",
+     "\u2014",
+     "belu",
+     "m",
+     "dipu",
+     "blika",
+     "sika",
+     "n"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    22,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014",
+     "belum",
+     "dipublikasik",
+     "an"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    46,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum",
+     "dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    50,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum",
+     "dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    82,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    184,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    190,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    10,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris",
+     "pert",
+     "ama",
+     "Baris",
+     "kedu",
+     "a",
+     "yang",
+     "lebih",
+     "panj",
+     "ang",
+     "sedi",
+     "kit",
+     "",
+     "Setel",
+     "ah",
+     "baris",
+     "koso",
+     "ng"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    22,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris",
+     "pertama",
+     "Baris kedua",
+     "yang lebih",
+     "panjang",
+     "sedikit",
+     "",
+     "Setelah",
+     "baris kosong"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    46,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih",
+     "panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    50,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih",
+     "panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    82,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    184,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    190,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    10,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhi",
+     "r",
+     "deng",
+     "an",
+     "baris",
+     "baru"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    22,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir",
+     "dengan baris",
+     "baru"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    46,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    50,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    82,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    184,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    190,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    10,
+    "dua  spasi   tiga    empat",
+    [
+     "dua ",
+     "spasi",
+     "  tiga",
+     "  ",
+     "emp",
+     "at"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    22,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi  ",
+     "tiga    empat"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    46,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    50,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    82,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    184,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    190,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    10,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9val",
+     "uasi",
+     "\u00c4 \u00d6",
+     "\u00fc \u00df",
+     "\u2014",
+     "\u201ckuti",
+     "p\u201d",
+     "\u2018tung",
+     "gal\u2019",
+     "\u2026",
+     "12.3",
+     "45"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    22,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6",
+     "\u00fc \u00df \u2014",
+     "\u201ckutip\u201d",
+     "\u2018tunggal\u2019 \u2026",
+     "12.345"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    46,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d",
+     "\u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    50,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d",
+     "\u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    82,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    184,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    190,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    10,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1.",
+     "Kepu",
+     "tusa",
+     "n:",
+     "angg",
+     "aran",
+     "diset",
+     "ujui"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    22,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1.",
+     "Keputusan:",
+     "anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    46,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    50,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    82,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    184,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "",
+    8.5,
+    190,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    10,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    22,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    46,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    50,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    82,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    184,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    190,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    10,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rap",
+     "at",
+     "koor",
+     "dina",
+     "si",
+     "pers",
+     "iapa",
+     "n",
+     "akre",
+     "dita",
+     "si",
+     "prog",
+     "ram",
+     "stud",
+     "i",
+     "sem",
+     "este",
+     "r",
+     "ganj",
+     "il"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    22,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat",
+     "koordinasi",
+     "persiapan",
+     "akreditasi",
+     "program",
+     "studi",
+     "semester",
+     "ganjil"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    46,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi",
+     "persiapan akreditasi",
+     "program studi semester",
+     "ganjil"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    50,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan",
+     "akreditasi program studi",
+     "semester ganjil"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    82,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program",
+     "studi semester ganjil"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    184,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program studi semester ganjil"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    190,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program studi semester ganjil"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    10,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ring",
+     "kasa",
+     "n:",
+     "tim",
+     "sepa",
+     "kat",
+     "me",
+     "min",
+     "dah",
+     "kan",
+     "rilis",
+     "ke",
+     "min",
+     "ggu",
+     "dep",
+     "an",
+     "kare",
+     "na",
+     "pen",
+     "guji",
+     "an",
+     "belu",
+     "m",
+     "sele",
+     "sai."
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    22,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan:",
+     "tim sepakat",
+     "memindahk",
+     "an rilis ke",
+     "minggu",
+     "depan",
+     "karena",
+     "pengujian",
+     "belum",
+     "selesai."
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    46,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat",
+     "memindahkan rilis ke",
+     "minggu depan karena",
+     "pengujian belum selesai."
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    50,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat",
+     "memindahkan rilis ke",
+     "minggu depan karena",
+     "pengujian belum selesai."
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    82,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke",
+     "minggu depan karena pengujian belum selesai."
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    184,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai."
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    190,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai."
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    10,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    22,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxx"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    46,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    50,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    82,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    184,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    190,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    10,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Liha",
+     "t",
+     "http",
+     "s://d",
+     "rive.",
+     "exa",
+     "mpl",
+     "e.co",
+     "m/fo",
+     "lder/",
+     "very",
+     "-lon",
+     "g-pa",
+     "th/A",
+     "bCd",
+     "EfG",
+     "hIjK",
+     "lMn",
+     "OpQ",
+     "rStU",
+     "vWx",
+     "Yz0",
+     "123",
+     "456",
+     "789/",
+     "dok",
+     "ume",
+     "n.pd",
+     "f"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    22,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://driv",
+     "e.example.c",
+     "om/folder/v",
+     "ery-long-pa",
+     "th/AbCdEfG",
+     "hIjKlMnOp",
+     "QrStUvWxY",
+     "z01234567",
+     "89/dokume",
+     "n.pdf"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    46,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com",
+     "/folder/very-long-path/Ab",
+     "CdEfGhIjKlMnOpQrStUv",
+     "WxYz0123456789/dokum",
+     "en.pdf"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    50,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/fo",
+     "lder/very-long-path/AbCdEf",
+     "GhIjKlMnOpQrStUvWxYz01",
+     "23456789/dokumen.pdf"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    82,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-long-pat",
+     "h/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/",
+     "dokumen.pdf"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    184,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    190,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    10,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022 ",
+     "Topi",
+     "k",
+     "satu",
+     "yang",
+     "cuk",
+     "up",
+     "panj",
+     "ang",
+     "untu",
+     "k",
+     "dipo",
+     "tong",
+     "men",
+     "jadi",
+     "beb",
+     "erap",
+     "a",
+     "bari",
+     "s"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    22,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik",
+     "satu yang",
+     "cukup",
+     "panjang",
+     "untuk",
+     "dipotong",
+     "menjadi",
+     "beberapa",
+     "baris"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    46,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup",
+     "panjang untuk dipotong",
+     "menjadi beberapa baris"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    50,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup",
+     "panjang untuk dipotong",
+     "menjadi beberapa baris"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    82,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk",
+     "dipotong menjadi beberapa baris"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    184,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    190,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    10,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRA",
+     "FT",
+     "\u2014",
+     "belu",
+     "m",
+     "dipu",
+     "blik",
+     "asik",
+     "an"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    22,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014",
+     "belum",
+     "dipublikasi",
+     "kan"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    46,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum",
+     "dipublikasikan"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    50,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum",
+     "dipublikasikan"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    82,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    184,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    190,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    10,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Bari",
+     "s",
+     "pert",
+     "ama",
+     "Bari",
+     "s",
+     "ked",
+     "ua",
+     "yang",
+     "lebi",
+     "h",
+     "panj",
+     "ang",
+     "sedi",
+     "kit",
+     "",
+     "Sete",
+     "lah",
+     "bari",
+     "s",
+     "koso",
+     "ng"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    22,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris",
+     "pertama",
+     "Baris",
+     "kedua yang",
+     "lebih",
+     "panjang",
+     "sedikit",
+     "",
+     "Setelah",
+     "baris",
+     "kosong"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    46,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih",
+     "panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    50,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih",
+     "panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    82,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    184,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    190,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    10,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhi",
+     "r",
+     "den",
+     "gan",
+     "bari",
+     "s",
+     "baru"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    22,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir",
+     "dengan",
+     "baris baru"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    46,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    50,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    82,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    184,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    190,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    10,
+    "dua  spasi   tiga    empat",
+    [
+     "dua ",
+     "spas",
+     "i  ",
+     "tiga ",
+     " ",
+     "emp",
+     "at"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    22,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi  ",
+     "tiga   ",
+     "empat"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    46,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    50,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    82,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    184,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    190,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    10,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9val",
+     "uasi",
+     "\u00c4 \u00d6",
+     "\u00fc \u00df",
+     "\u2014",
+     "\u201ckut",
+     "ip\u201d",
+     "\u2018tun",
+     "ggal",
+     "\u2019 \u2026",
+     "12.3",
+     "45"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    22,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4",
+     "\u00d6 \u00fc \u00df \u2014",
+     "\u201ckutip\u201d",
+     "\u2018tunggal\u2019 \u2026",
+     "12.345"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    46,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014",
+     "\u201ckutip\u201d \u2018tunggal\u2019 \u2026",
+     "12.345"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    50,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d",
+     "\u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    82,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    184,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    190,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    10,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1.",
+     "Kep",
+     "utus",
+     "an:",
+     "ang",
+     "gara",
+     "n",
+     "dise",
+     "tujui"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    22,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1.",
+     "Keputusan:",
+     "anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    46,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    50,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    82,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    184,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "B",
+    8.5,
+    190,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "",
+    9,
+    10,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    9,
+    22,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    9,
+    46,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    9,
+    50,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    9,
+    82,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    9,
+    184,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    9,
+    190,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    9,
+    10,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rap",
+     "at",
+     "koor",
+     "dina",
+     "si",
+     "pers",
+     "iapa",
+     "n",
+     "akre",
+     "ditas",
+     "i",
+     "prog",
+     "ram",
+     "studi",
+     "sem",
+     "este",
+     "r",
+     "ganji",
+     "l"
+    ]
+   ],
+   [
+    "",
+    9,
+    22,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat",
+     "koordinasi",
+     "persiapan",
+     "akreditasi",
+     "program",
+     "studi",
+     "semester",
+     "ganjil"
+    ]
+   ],
+   [
+    "",
+    9,
+    46,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi",
+     "persiapan akreditasi",
+     "program studi semester",
+     "ganjil"
+    ]
+   ],
+   [
+    "",
+    9,
+    50,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan",
+     "akreditasi program studi",
+     "semester ganjil"
+    ]
+   ],
+   [
+    "",
+    9,
+    82,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program",
+     "studi semester ganjil"
+    ]
+   ],
+   [
+    "",
+    9,
+    184,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program studi semester ganjil"
+    ]
+   ],
+   [
+    "",
+    9,
+    190,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program studi semester ganjil"
+    ]
+   ],
+   [
+    "",
+    9,
+    10,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ring",
+     "kasa",
+     "n:",
+     "tim",
+     "sepa",
+     "kat",
+     "mem",
+     "inda",
+     "hkan",
+     "rilis",
+     "ke",
+     "min",
+     "ggu",
+     "depa",
+     "n",
+     "kare",
+     "na",
+     "peng",
+     "ujian",
+     "belu",
+     "m",
+     "sele",
+     "sai."
+    ]
+   ],
+   [
+    "",
+    9,
+    22,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan:",
+     "tim sepakat",
+     "memindahk",
+     "an rilis ke",
+     "minggu",
+     "depan",
+     "karena",
+     "pengujian",
+     "belum",
+     "selesai."
+    ]
+   ],
+   [
+    "",
+    9,
+    46,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat",
+     "memindahkan rilis ke",
+     "minggu depan karena",
+     "pengujian belum selesai."
+    ]
+   ],
+   [
+    "",
+    9,
+    50,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat",
+     "memindahkan rilis ke minggu",
+     "depan karena pengujian",
+     "belum selesai."
+    ]
+   ],
+   [
+    "",
+    9,
+    82,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke",
+     "minggu depan karena pengujian belum selesai."
+    ]
+   ],
+   [
+    "",
+    9,
+    184,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai."
+    ]
+   ],
+   [
+    "",
+    9,
+    190,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai."
+    ]
+   ],
+   [
+    "",
+    9,
+    10,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx"
+    ]
+   ],
+   [
+    "",
+    9,
+    22,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    9,
+    46,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    9,
+    50,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    9,
+    82,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    9,
+    184,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    9,
+    190,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    9,
+    10,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Liha",
+     "t",
+     "http",
+     "s://d",
+     "rive.",
+     "exa",
+     "mple",
+     ".com",
+     "/fold",
+     "er/v",
+     "ery-l",
+     "ong-",
+     "path",
+     "/AbC",
+     "dEf",
+     "GhIj",
+     "KlM",
+     "nOp",
+     "QrSt",
+     "UvW",
+     "xYz0",
+     "123",
+     "456",
+     "789/",
+     "doku",
+     "men.",
+     "pdf"
+    ]
+   ],
+   [
+    "",
+    9,
+    22,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive",
+     ".example.co",
+     "m/folder/ver",
+     "y-long-path/",
+     "AbCdEfGhIj",
+     "KlMnOpQrS",
+     "tUvWxYz01",
+     "23456789/d",
+     "okumen.pdf"
+    ]
+   ],
+   [
+    "",
+    9,
+    46,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/",
+     "folder/very-long-path/AbCd",
+     "EfGhIjKlMnOpQrStUvWxY",
+     "z0123456789/dokumen.pd",
+     "f"
+    ]
+   ],
+   [
+    "",
+    9,
+    50,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/fol",
+     "der/very-long-path/AbCdEfGh",
+     "IjKlMnOpQrStUvWxYz01234",
+     "56789/dokumen.pdf"
+    ]
+   ],
+   [
+    "",
+    9,
+    82,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-long-path/",
+     "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/do",
+     "kumen.pdf"
+    ]
+   ],
+   [
+    "",
+    9,
+    184,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf"
+    ]
+   ],
+   [
+    "",
+    9,
+    190,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf"
+    ]
+   ],
+   [
+    "",
+    9,
+    10,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022 ",
+     "Topi",
+     "k",
+     "satu",
+     "yang",
+     "cuku",
+     "p",
+     "panj",
+     "ang",
+     "untu",
+     "k",
+     "dipo",
+     "tong",
+     "menj",
+     "adi",
+     "bebe",
+     "rapa",
+     "bari",
+     "s"
+    ]
+   ],
+   [
+    "",
+    9,
+    22,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik",
+     "satu yang",
+     "cukup",
+     "panjang",
+     "untuk",
+     "dipotong",
+     "menjadi",
+     "beberapa",
+     "baris"
+    ]
+   ],
+   [
+    "",
+    9,
+    46,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup",
+     "panjang untuk dipotong",
+     "menjadi beberapa baris"
+    ]
+   ],
+   [
+    "",
+    9,
+    50,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup",
+     "panjang untuk dipotong",
+     "menjadi beberapa baris"
+    ]
+   ],
+   [
+    "",
+    9,
+    82,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk dipotong",
+     "menjadi beberapa baris"
+    ]
+   ],
+   [
+    "",
+    9,
+    184,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris"
+    ]
+   ],
+   [
+    "",
+    9,
+    190,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris"
+    ]
+   ],
+   [
+    "",
+    9,
+    10,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRA",
+     "FT",
+     "\u2014",
+     "belu",
+     "m",
+     "dipu",
+     "blika",
+     "sika",
+     "n"
+    ]
+   ],
+   [
+    "",
+    9,
+    22,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014",
+     "belum",
+     "dipublikasik",
+     "an"
+    ]
+   ],
+   [
+    "",
+    9,
+    46,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum",
+     "dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    9,
+    50,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum",
+     "dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    9,
+    82,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    9,
+    184,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    9,
+    190,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    9,
+    10,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Bari",
+     "s",
+     "pert",
+     "ama",
+     "Bari",
+     "s",
+     "kedu",
+     "a",
+     "yang",
+     "lebih",
+     "panj",
+     "ang",
+     "sedi",
+     "kit",
+     "",
+     "Sete",
+     "lah",
+     "bari",
+     "s",
+     "koso",
+     "ng"
+    ]
+   ],
+   [
+    "",
+    9,
+    22,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris",
+     "pertama",
+     "Baris kedua",
+     "yang lebih",
+     "panjang",
+     "sedikit",
+     "",
+     "Setelah",
+     "baris",
+     "kosong"
+    ]
+   ],
+   [
+    "",
+    9,
+    46,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih",
+     "panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    9,
+    50,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih",
+     "panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    9,
+    82,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    9,
+    184,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    9,
+    190,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    9,
+    10,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhi",
+     "r",
+     "deng",
+     "an",
+     "bari",
+     "s",
+     "baru"
+    ]
+   ],
+   [
+    "",
+    9,
+    22,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir",
+     "dengan",
+     "baris baru"
+    ]
+   ],
+   [
+    "",
+    9,
+    46,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "",
+    9,
+    50,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "",
+    9,
+    82,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "",
+    9,
+    184,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "",
+    9,
+    190,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "",
+    9,
+    10,
+    "dua  spasi   tiga    empat",
+    [
+     "dua ",
+     "spas",
+     "i  ",
+     "tiga ",
+     " ",
+     "emp",
+     "at"
+    ]
+   ],
+   [
+    "",
+    9,
+    22,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi  ",
+     "tiga   ",
+     "empat"
+    ]
+   ],
+   [
+    "",
+    9,
+    46,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "",
+    9,
+    50,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "",
+    9,
+    82,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "",
+    9,
+    184,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "",
+    9,
+    190,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "",
+    9,
+    10,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9val",
+     "uasi",
+     "\u00c4 \u00d6",
+     "\u00fc \u00df",
+     "\u2014",
+     "\u201ckuti",
+     "p\u201d",
+     "\u2018tun",
+     "ggal\u2019",
+     "\u2026",
+     "12.3",
+     "45"
+    ]
+   ],
+   [
+    "",
+    9,
+    22,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4",
+     "\u00d6 \u00fc \u00df \u2014",
+     "\u201ckutip\u201d",
+     "\u2018tunggal\u2019 \u2026",
+     "12.345"
+    ]
+   ],
+   [
+    "",
+    9,
+    46,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d",
+     "\u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "",
+    9,
+    50,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d",
+     "\u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "",
+    9,
+    82,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "",
+    9,
+    184,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "",
+    9,
+    190,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "",
+    9,
+    10,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1.",
+     "Kep",
+     "utus",
+     "an:",
+     "ang",
+     "gara",
+     "n",
+     "diset",
+     "ujui"
+    ]
+   ],
+   [
+    "",
+    9,
+    22,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1.",
+     "Keputusan:",
+     "anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "",
+    9,
+    46,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "",
+    9,
+    50,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "",
+    9,
+    82,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "",
+    9,
+    184,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "",
+    9,
+    190,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "B",
+    9,
+    10,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    9,
+    22,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    9,
+    46,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    9,
+    50,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    9,
+    82,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    9,
+    184,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    9,
+    190,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    9,
+    10,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rap",
+     "at",
+     "koo",
+     "rdin",
+     "asi",
+     "pers",
+     "iapa",
+     "n",
+     "akre",
+     "dita",
+     "si",
+     "pro",
+     "gra",
+     "m",
+     "stud",
+     "i",
+     "sem",
+     "este",
+     "r",
+     "ganj",
+     "il"
+    ]
+   ],
+   [
+    "B",
+    9,
+    22,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat",
+     "koordinasi",
+     "persiapan",
+     "akreditasi",
+     "program",
+     "studi",
+     "semester",
+     "ganjil"
+    ]
+   ],
+   [
+    "B",
+    9,
+    46,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi",
+     "persiapan akreditasi",
+     "program studi semester",
+     "ganjil"
+    ]
+   ],
+   [
+    "B",
+    9,
+    50,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi",
+     "persiapan akreditasi",
+     "program studi semester",
+     "ganjil"
+    ]
+   ],
+   [
+    "B",
+    9,
+    82,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi",
+     "program studi semester ganjil"
+    ]
+   ],
+   [
+    "B",
+    9,
+    184,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program studi semester ganjil"
+    ]
+   ],
+   [
+    "B",
+    9,
+    190,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program studi semester ganjil"
+    ]
+   ],
+   [
+    "B",
+    9,
+    10,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Rin",
+     "gka",
+     "san:",
+     "tim",
+     "sep",
+     "akat",
+     "me",
+     "min",
+     "dah",
+     "kan",
+     "rilis",
+     "ke",
+     "min",
+     "ggu",
+     "dep",
+     "an",
+     "kare",
+     "na",
+     "pen",
+     "guji",
+     "an",
+     "belu",
+     "m",
+     "sele",
+     "sai."
+    ]
+   ],
+   [
+    "B",
+    9,
+    22,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan:",
+     "tim",
+     "sepakat",
+     "memindah",
+     "kan rilis",
+     "ke minggu",
+     "depan",
+     "karena",
+     "pengujian",
+     "belum",
+     "selesai."
+    ]
+   ],
+   [
+    "B",
+    9,
+    46,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat",
+     "memindahkan rilis ke",
+     "minggu depan karena",
+     "pengujian belum",
+     "selesai."
+    ]
+   ],
+   [
+    "B",
+    9,
+    50,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat",
+     "memindahkan rilis ke",
+     "minggu depan karena",
+     "pengujian belum selesai."
+    ]
+   ],
+   [
+    "B",
+    9,
+    82,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis",
+     "ke minggu depan karena pengujian belum",
+     "selesai."
+    ]
+   ],
+   [
+    "B",
+    9,
+    184,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai."
+    ]
+   ],
+   [
+    "B",
+    9,
+    190,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai."
+    ]
+   ],
+   [
+    "B",
+    9,
+    10,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx"
+    ]
+   ],
+   [
+    "B",
+    9,
+    22,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx"
+    ]
+   ],
+   [
+    "B",
+    9,
+    46,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxx"
+    ]
+   ],
+   [
+    "B",
+    9,
+    50,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "B",
+    9,
+    82,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "B",
+    9,
+    184,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "B",
+    9,
+    190,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "B",
+    9,
+    10,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Liha",
+     "t",
+     "http",
+     "s://d",
+     "rive.",
+     "exa",
+     "mpl",
+     "e.co",
+     "m/f",
+     "olde",
+     "r/ve",
+     "ry-l",
+     "ong-",
+     "pat",
+     "h/A",
+     "bCd",
+     "EfG",
+     "hIjK",
+     "lMn",
+     "OpQ",
+     "rSt",
+     "Uv",
+     "WxY",
+     "z01",
+     "234",
+     "567",
+     "89/d",
+     "oku",
+     "men",
+     ".pdf"
+    ]
+   ],
+   [
+    "B",
+    9,
+    22,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://driv",
+     "e.example.",
+     "com/folder",
+     "/very-long-",
+     "path/AbCd",
+     "EfGhIjKlM",
+     "nOpQrStU",
+     "vWxYz012",
+     "3456789/d",
+     "okumen.pd",
+     "f"
+    ]
+   ],
+   [
+    "B",
+    9,
+    46,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.co",
+     "m/folder/very-long-path/",
+     "AbCdEfGhIjKlMnOpQrSt",
+     "UvWxYz0123456789/dok",
+     "umen.pdf"
+    ]
+   ],
+   [
+    "B",
+    9,
+    50,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/",
+     "folder/very-long-path/AbC",
+     "dEfGhIjKlMnOpQrStUvWx",
+     "Yz0123456789/dokumen.p",
+     "df"
+    ]
+   ],
+   [
+    "B",
+    9,
+    82,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-long-p",
+     "ath/AbCdEfGhIjKlMnOpQrStUvWxYz012345",
+     "6789/dokumen.pdf"
+    ]
+   ],
+   [
+    "B",
+    9,
+    184,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokume",
+     "n.pdf"
+    ]
+   ],
+   [
+    "B",
+    9,
+    190,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.p",
+     "df"
+    ]
+   ],
+   [
+    "B",
+    9,
+    10,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022 ",
+     "Topi",
+     "k",
+     "satu",
+     "yan",
+     "g",
+     "cuk",
+     "up",
+     "panj",
+     "ang",
+     "unt",
+     "uk",
+     "dipo",
+     "ton",
+     "g",
+     "men",
+     "jadi",
+     "beb",
+     "erap",
+     "a",
+     "bari",
+     "s"
+    ]
+   ],
+   [
+    "B",
+    9,
+    22,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik",
+     "satu yang",
+     "cukup",
+     "panjang",
+     "untuk",
+     "dipotong",
+     "menjadi",
+     "beberapa",
+     "baris"
+    ]
+   ],
+   [
+    "B",
+    9,
+    46,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang",
+     "cukup panjang untuk",
+     "dipotong menjadi",
+     "beberapa baris"
+    ]
+   ],
+   [
+    "B",
+    9,
+    50,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup",
+     "panjang untuk dipotong",
+     "menjadi beberapa baris"
+    ]
+   ],
+   [
+    "B",
+    9,
+    82,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk",
+     "dipotong menjadi beberapa baris"
+    ]
+   ],
+   [
+    "B",
+    9,
+    184,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris"
+    ]
+   ],
+   [
+    "B",
+    9,
+    190,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris"
+    ]
+   ],
+   [
+    "B",
+    9,
+    10,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRA",
+     "FT",
+     "\u2014",
+     "belu",
+     "m",
+     "dipu",
+     "blik",
+     "asik",
+     "an"
+    ]
+   ],
+   [
+    "B",
+    9,
+    22,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014",
+     "belum",
+     "dipublikasi",
+     "kan"
+    ]
+   ],
+   [
+    "B",
+    9,
+    46,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum",
+     "dipublikasikan"
+    ]
+   ],
+   [
+    "B",
+    9,
+    50,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum",
+     "dipublikasikan"
+    ]
+   ],
+   [
+    "B",
+    9,
+    82,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "B",
+    9,
+    184,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "B",
+    9,
+    190,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "B",
+    9,
+    10,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Bari",
+     "s",
+     "pert",
+     "ama",
+     "Bari",
+     "s",
+     "ked",
+     "ua",
+     "yan",
+     "g",
+     "lebi",
+     "h",
+     "panj",
+     "ang",
+     "sedi",
+     "kit",
+     "",
+     "Sete",
+     "lah",
+     "bari",
+     "s",
+     "kos",
+     "ong"
+    ]
+   ],
+   [
+    "B",
+    9,
+    22,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris",
+     "pertama",
+     "Baris",
+     "kedua",
+     "yang lebih",
+     "panjang",
+     "sedikit",
+     "",
+     "Setelah",
+     "baris",
+     "kosong"
+    ]
+   ],
+   [
+    "B",
+    9,
+    46,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih",
+     "panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "B",
+    9,
+    50,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih",
+     "panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "B",
+    9,
+    82,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "B",
+    9,
+    184,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "B",
+    9,
+    190,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "B",
+    9,
+    10,
+    "Akhir dengan baris baru\n",
+    [
+     "Akh",
+     "ir",
+     "den",
+     "gan",
+     "bari",
+     "s",
+     "bar",
+     "u"
+    ]
+   ],
+   [
+    "B",
+    9,
+    22,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir",
+     "dengan",
+     "baris baru"
+    ]
+   ],
+   [
+    "B",
+    9,
+    46,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "B",
+    9,
+    50,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "B",
+    9,
+    82,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "B",
+    9,
+    184,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "B",
+    9,
+    190,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "B",
+    9,
+    10,
+    "dua  spasi   tiga    empat",
+    [
+     "dua ",
+     "spas",
+     "i  ",
+     "tiga",
+     "  ",
+     "emp",
+     "at"
+    ]
+   ],
+   [
+    "B",
+    9,
+    22,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi ",
+     " tiga   ",
+     "empat"
+    ]
+   ],
+   [
+    "B",
+    9,
+    46,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "B",
+    9,
+    50,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "B",
+    9,
+    82,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "B",
+    9,
+    184,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "B",
+    9,
+    190,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "B",
+    9,
+    10,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9val",
+     "uasi",
+     "\u00c4 \u00d6",
+     "\u00fc \u00df",
+     "\u2014",
+     "\u201ckut",
+     "ip\u201d",
+     "\u2018tun",
+     "ggal",
+     "\u2019 \u2026",
+     "12.3",
+     "45"
+    ]
+   ],
+   [
+    "B",
+    9,
+    22,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4",
+     "\u00d6 \u00fc \u00df \u2014",
+     "\u201ckutip\u201d",
+     "\u2018tunggal\u2019",
+     "\u2026 12.345"
+    ]
+   ],
+   [
+    "B",
+    9,
+    46,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014",
+     "\u201ckutip\u201d \u2018tunggal\u2019 \u2026",
+     "12.345"
+    ]
+   ],
+   [
+    "B",
+    9,
+    50,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d",
+     "\u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "B",
+    9,
+    82,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026",
+     "12.345"
+    ]
+   ],
+   [
+    "B",
+    9,
+    184,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "B",
+    9,
+    190,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "B",
+    9,
+    10,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1.",
+     "Kep",
+     "utus",
+     "an:",
+     "ang",
+     "gar",
+     "an",
+     "dise",
+     "tuju",
+     "i"
+    ]
+   ],
+   [
+    "B",
+    9,
+    22,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1.",
+     "Keputusan",
+     ": anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "B",
+    9,
+    46,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "B",
+    9,
+    50,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "B",
+    9,
+    82,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "B",
+    9,
+    184,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "B",
+    9,
+    190,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "",
+    10,
+    10,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    10,
+    22,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    10,
+    46,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    10,
+    50,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    10,
+    82,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    10,
+    184,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    10,
+    190,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    10,
+    10,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rap",
+     "at",
+     "koo",
+     "rdin",
+     "asi",
+     "pers",
+     "iapa",
+     "n",
+     "akr",
+     "edit",
+     "asi",
+     "pro",
+     "gra",
+     "m",
+     "stud",
+     "i",
+     "sem",
+     "este",
+     "r",
+     "ganj",
+     "il"
+    ]
+   ],
+   [
+    "",
+    10,
+    22,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat",
+     "koordinasi",
+     "persiapan",
+     "akreditasi",
+     "program",
+     "studi",
+     "semester",
+     "ganjil"
+    ]
+   ],
+   [
+    "",
+    10,
+    46,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi",
+     "persiapan akreditasi",
+     "program studi semester",
+     "ganjil"
+    ]
+   ],
+   [
+    "",
+    10,
+    50,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi",
+     "persiapan akreditasi",
+     "program studi semester",
+     "ganjil"
+    ]
+   ],
+   [
+    "",
+    10,
+    82,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi",
+     "program studi semester ganjil"
+    ]
+   ],
+   [
+    "",
+    10,
+    184,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program studi semester ganjil"
+    ]
+   ],
+   [
+    "",
+    10,
+    190,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program studi semester ganjil"
+    ]
+   ],
+   [
+    "",
+    10,
+    10,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Rin",
+     "gka",
+     "san:",
+     "tim",
+     "sep",
+     "akat",
+     "me",
+     "min",
+     "dah",
+     "kan",
+     "rilis",
+     "ke",
+     "min",
+     "ggu",
+     "dep",
+     "an",
+     "kar",
+     "ena",
+     "pen",
+     "guji",
+     "an",
+     "belu",
+     "m",
+     "sele",
+     "sai."
+    ]
+   ],
+   [
+    "",
+    10,
+    22,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan:",
+     "tim",
+     "sepakat",
+     "memindah",
+     "kan rilis ke",
+     "minggu",
+     "depan",
+     "karena",
+     "pengujian",
+     "belum",
+     "selesai."
+    ]
+   ],
+   [
+    "",
+    10,
+    46,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat",
+     "memindahkan rilis ke",
+     "minggu depan karena",
+     "pengujian belum",
+     "selesai."
+    ]
+   ],
+   [
+    "",
+    10,
+    50,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat",
+     "memindahkan rilis ke",
+     "minggu depan karena",
+     "pengujian belum selesai."
+    ]
+   ],
+   [
+    "",
+    10,
+    82,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis",
+     "ke minggu depan karena pengujian belum",
+     "selesai."
+    ]
+   ],
+   [
+    "",
+    10,
+    184,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai."
+    ]
+   ],
+   [
+    "",
+    10,
+    190,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai."
+    ]
+   ],
+   [
+    "",
+    10,
+    10,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx",
+     "xxxx"
+    ]
+   ],
+   [
+    "",
+    10,
+    22,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx",
+     "xxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    10,
+    46,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    10,
+    50,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    10,
+    82,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    10,
+    184,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    10,
+    190,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    10,
+    10,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Liha",
+     "t",
+     "http",
+     "s://d",
+     "rive",
+     ".exa",
+     "mpl",
+     "e.co",
+     "m/fo",
+     "lder",
+     "/ver",
+     "y-lo",
+     "ng-p",
+     "ath/",
+     "AbC",
+     "dEf",
+     "GhIj",
+     "KlM",
+     "nOp",
+     "QrS",
+     "tUv",
+     "WxY",
+     "z01",
+     "234",
+     "567",
+     "89/d",
+     "oku",
+     "men",
+     ".pdf"
+    ]
+   ],
+   [
+    "",
+    10,
+    22,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://driv",
+     "e.example.",
+     "com/folder",
+     "/very-long-",
+     "path/AbCd",
+     "EfGhIjKlM",
+     "nOpQrStU",
+     "vWxYz012",
+     "3456789/d",
+     "okumen.pd",
+     "f"
+    ]
+   ],
+   [
+    "",
+    10,
+    46,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.co",
+     "m/folder/very-long-path/",
+     "AbCdEfGhIjKlMnOpQrS",
+     "tUvWxYz0123456789/d",
+     "okumen.pdf"
+    ]
+   ],
+   [
+    "",
+    10,
+    50,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/",
+     "folder/very-long-path/AbC",
+     "dEfGhIjKlMnOpQrStUvWx",
+     "Yz0123456789/dokumen.p",
+     "df"
+    ]
+   ],
+   [
+    "",
+    10,
+    82,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-long-p",
+     "ath/AbCdEfGhIjKlMnOpQrStUvWxYz012345",
+     "6789/dokumen.pdf"
+    ]
+   ],
+   [
+    "",
+    10,
+    184,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokum",
+     "en.pdf"
+    ]
+   ],
+   [
+    "",
+    10,
+    190,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.",
+     "pdf"
+    ]
+   ],
+   [
+    "",
+    10,
+    10,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022 ",
+     "Topi",
+     "k",
+     "satu",
+     "yan",
+     "g",
+     "cuk",
+     "up",
+     "panj",
+     "ang",
+     "unt",
+     "uk",
+     "dipo",
+     "ton",
+     "g",
+     "men",
+     "jadi",
+     "beb",
+     "era",
+     "pa",
+     "bari",
+     "s"
+    ]
+   ],
+   [
+    "",
+    10,
+    22,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik",
+     "satu yang",
+     "cukup",
+     "panjang",
+     "untuk",
+     "dipotong",
+     "menjadi",
+     "beberapa",
+     "baris"
+    ]
+   ],
+   [
+    "",
+    10,
+    46,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang",
+     "cukup panjang untuk",
+     "dipotong menjadi",
+     "beberapa baris"
+    ]
+   ],
+   [
+    "",
+    10,
+    50,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup",
+     "panjang untuk dipotong",
+     "menjadi beberapa baris"
+    ]
+   ],
+   [
+    "",
+    10,
+    82,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk",
+     "dipotong menjadi beberapa baris"
+    ]
+   ],
+   [
+    "",
+    10,
+    184,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris"
+    ]
+   ],
+   [
+    "",
+    10,
+    190,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris"
+    ]
+   ],
+   [
+    "",
+    10,
+    10,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DR",
+     "AFT",
+     "\u2014",
+     "belu",
+     "m",
+     "dipu",
+     "blik",
+     "asik",
+     "an"
+    ]
+   ],
+   [
+    "",
+    10,
+    22,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014",
+     "belum",
+     "dipublikasi",
+     "kan"
+    ]
+   ],
+   [
+    "",
+    10,
+    46,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum",
+     "dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    10,
+    50,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum",
+     "dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    10,
+    82,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    10,
+    184,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    10,
+    190,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    10,
+    10,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Bari",
+     "s",
+     "pert",
+     "ama",
+     "Bari",
+     "s",
+     "ked",
+     "ua",
+     "yan",
+     "g",
+     "lebi",
+     "h",
+     "panj",
+     "ang",
+     "sedi",
+     "kit",
+     "",
+     "Set",
+     "elah",
+     "bari",
+     "s",
+     "kos",
+     "ong"
+    ]
+   ],
+   [
+    "",
+    10,
+    22,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris",
+     "pertama",
+     "Baris",
+     "kedua",
+     "yang lebih",
+     "panjang",
+     "sedikit",
+     "",
+     "Setelah",
+     "baris",
+     "kosong"
+    ]
+   ],
+   [
+    "",
+    10,
+    46,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih",
+     "panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    10,
+    50,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih",
+     "panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    10,
+    82,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    10,
+    184,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    10,
+    190,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    10,
+    10,
+    "Akhir dengan baris baru\n",
+    [
+     "Akh",
+     "ir",
+     "den",
+     "gan",
+     "bari",
+     "s",
+     "bar",
+     "u"
+    ]
+   ],
+   [
+    "",
+    10,
+    22,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir",
+     "dengan",
+     "baris baru"
+    ]
+   ],
+   [
+    "",
+    10,
+    46,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "",
+    10,
+    50,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "",
+    10,
+    82,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "",
+    10,
+    184,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "",
+    10,
+    190,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "",
+    10,
+    10,
+    "dua  spasi   tiga    empat",
+    [
+     "dua ",
+     "spas",
+     "i  ",
+     "tiga",
+     "  ",
+     "emp",
+     "at"
+    ]
+   ],
+   [
+    "",
+    10,
+    22,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi ",
+     " tiga   ",
+     "empat"
+    ]
+   ],
+   [
+    "",
+    10,
+    46,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "",
+    10,
+    50,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "",
+    10,
+    82,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "",
+    10,
+    184,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "",
+    10,
+    190,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "",
+    10,
+    10,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9val",
+     "uasi",
+     "\u00c4 \u00d6",
+     "\u00fc \u00df",
+     "\u2014",
+     "\u201ckut",
+     "ip\u201d",
+     "\u2018tun",
+     "ggal",
+     "\u2019 \u2026",
+     "12.3",
+     "45"
+    ]
+   ],
+   [
+    "",
+    10,
+    22,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4",
+     "\u00d6 \u00fc \u00df \u2014",
+     "\u201ckutip\u201d",
+     "\u2018tunggal\u2019",
+     "\u2026 12.345"
+    ]
+   ],
+   [
+    "",
+    10,
+    46,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014",
+     "\u201ckutip\u201d \u2018tunggal\u2019 \u2026",
+     "12.345"
+    ]
+   ],
+   [
+    "",
+    10,
+    50,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014",
+     "\u201ckutip\u201d \u2018tunggal\u2019 \u2026",
+     "12.345"
+    ]
+   ],
+   [
+    "",
+    10,
+    82,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026",
+     "12.345"
+    ]
+   ],
+   [
+    "",
+    10,
+    184,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "",
+    10,
+    190,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "",
+    10,
+    10,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1.",
+     "Kep",
+     "utus",
+     "an:",
+     "ang",
+     "gar",
+     "an",
+     "dise",
+     "tuju",
+     "i"
+    ]
+   ],
+   [
+    "",
+    10,
+    22,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1.",
+     "Keputusan",
+     ": anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "",
+    10,
+    46,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "",
+    10,
+    50,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "",
+    10,
+    82,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "",
+    10,
+    184,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "",
+    10,
+    190,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "",
+    11,
+    10,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    11,
+    22,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    11,
+    46,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    11,
+    50,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    11,
+    82,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    11,
+    184,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    11,
+    190,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "",
+    11,
+    10,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rap",
+     "at",
+     "koo",
+     "rdi",
+     "nas",
+     "i",
+     "per",
+     "sia",
+     "pan",
+     "akr",
+     "edit",
+     "asi",
+     "pro",
+     "gra",
+     "m",
+     "stu",
+     "di",
+     "sem",
+     "est",
+     "er",
+     "gan",
+     "jil"
+    ]
+   ],
+   [
+    "",
+    11,
+    22,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat",
+     "koordinas",
+     "i",
+     "persiapan",
+     "akreditasi",
+     "program",
+     "studi",
+     "semester",
+     "ganjil"
+    ]
+   ],
+   [
+    "",
+    11,
+    46,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi",
+     "persiapan akreditasi",
+     "program studi",
+     "semester ganjil"
+    ]
+   ],
+   [
+    "",
+    11,
+    50,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi",
+     "persiapan akreditasi",
+     "program studi semester",
+     "ganjil"
+    ]
+   ],
+   [
+    "",
+    11,
+    82,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi",
+     "program studi semester ganjil"
+    ]
+   ],
+   [
+    "",
+    11,
+    184,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program studi semester ganjil"
+    ]
+   ],
+   [
+    "",
+    11,
+    190,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program studi semester ganjil"
+    ]
+   ],
+   [
+    "",
+    11,
+    10,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Rin",
+     "gka",
+     "san",
+     ":",
+     "tim",
+     "sep",
+     "aka",
+     "t",
+     "me",
+     "min",
+     "dah",
+     "kan",
+     "rilis",
+     "ke",
+     "min",
+     "ggu",
+     "dep",
+     "an",
+     "kar",
+     "ena",
+     "pen",
+     "guji",
+     "an",
+     "bel",
+     "um",
+     "sele",
+     "sai."
+    ]
+   ],
+   [
+    "",
+    11,
+    22,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasa",
+     "n: tim",
+     "sepakat",
+     "meminda",
+     "hkan rilis",
+     "ke",
+     "minggu",
+     "depan",
+     "karena",
+     "pengujian",
+     "belum",
+     "selesai."
+    ]
+   ],
+   [
+    "",
+    11,
+    46,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim",
+     "sepakat",
+     "memindahkan rilis ke",
+     "minggu depan karena",
+     "pengujian belum",
+     "selesai."
+    ]
+   ],
+   [
+    "",
+    11,
+    50,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat",
+     "memindahkan rilis ke",
+     "minggu depan karena",
+     "pengujian belum",
+     "selesai."
+    ]
+   ],
+   [
+    "",
+    11,
+    82,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan",
+     "rilis ke minggu depan karena pengujian",
+     "belum selesai."
+    ]
+   ],
+   [
+    "",
+    11,
+    184,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum",
+     "selesai."
+    ]
+   ],
+   [
+    "",
+    11,
+    190,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai."
+    ]
+   ],
+   [
+    "",
+    11,
+    10,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx"
+    ]
+   ],
+   [
+    "",
+    11,
+    22,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxx",
+     "xxxxxxxxx",
+     "xxxxxxxxx",
+     "xxxxxxxxx",
+     "xxxxxxxxx",
+     "xxxxxxxxx",
+     "xxxxxxxxx",
+     "xxxxxxxxx",
+     "xxxxxxxxx",
+     "xxxxxxxxx",
+     "xxxxxxxxx",
+     "xxxxxxxxx",
+     "xxxxxxxxx",
+     "xxx"
+    ]
+   ],
+   [
+    "",
+    11,
+    46,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    11,
+    50,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    11,
+    82,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    11,
+    184,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    11,
+    190,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "",
+    11,
+    10,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lih",
+     "at",
+     "htt",
+     "ps:/",
+     "/dri",
+     "ve.",
+     "exa",
+     "mpl",
+     "e.c",
+     "om/",
+     "fold",
+     "er/v",
+     "ery-",
+     "lon",
+     "g-p",
+     "ath/",
+     "Ab",
+     "Cd",
+     "EfG",
+     "hIj",
+     "Kl",
+     "Mn",
+     "Op",
+     "QrS",
+     "tUv",
+     "Wx",
+     "Yz0",
+     "123",
+     "456",
+     "789",
+     "/do",
+     "ku",
+     "me",
+     "n.p",
+     "df"
+    ]
+   ],
+   [
+    "",
+    11,
+    22,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://dri",
+     "ve.exampl",
+     "e.com/fol",
+     "der/very-l",
+     "ong-path/",
+     "AbCdEfG",
+     "hIjKlMnO",
+     "pQrStUv",
+     "WxYz012",
+     "3456789/",
+     "dokumen.",
+     "pdf"
+    ]
+   ],
+   [
+    "",
+    11,
+    46,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.",
+     "com/folder/very-long-",
+     "path/AbCdEfGhIjKlM",
+     "nOpQrStUvWxYz0123",
+     "456789/dokumen.pdf"
+    ]
+   ],
+   [
+    "",
+    11,
+    50,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.co",
+     "m/folder/very-long-path/",
+     "AbCdEfGhIjKlMnOpQrS",
+     "tUvWxYz0123456789/d",
+     "okumen.pdf"
+    ]
+   ],
+   [
+    "",
+    11,
+    82,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-lo",
+     "ng-path/AbCdEfGhIjKlMnOpQrStUvWxY",
+     "z0123456789/dokumen.pdf"
+    ]
+   ],
+   [
+    "",
+    11,
+    184,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz01234567",
+     "89/dokumen.pdf"
+    ]
+   ],
+   [
+    "",
+    11,
+    190,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/",
+     "dokumen.pdf"
+    ]
+   ],
+   [
+    "",
+    11,
+    10,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022 ",
+     "Top",
+     "ik",
+     "sat",
+     "u",
+     "yan",
+     "g",
+     "cuk",
+     "up",
+     "pan",
+     "jan",
+     "g",
+     "unt",
+     "uk",
+     "dip",
+     "oto",
+     "ng",
+     "me",
+     "nja",
+     "di",
+     "beb",
+     "era",
+     "pa",
+     "bari",
+     "s"
+    ]
+   ],
+   [
+    "",
+    11,
+    22,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik",
+     "satu yang",
+     "cukup",
+     "panjang",
+     "untuk",
+     "dipotong",
+     "menjadi",
+     "beberapa",
+     "baris"
+    ]
+   ],
+   [
+    "",
+    11,
+    46,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang",
+     "cukup panjang untuk",
+     "dipotong menjadi",
+     "beberapa baris"
+    ]
+   ],
+   [
+    "",
+    11,
+    50,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang",
+     "cukup panjang untuk",
+     "dipotong menjadi",
+     "beberapa baris"
+    ]
+   ],
+   [
+    "",
+    11,
+    82,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk",
+     "dipotong menjadi beberapa baris"
+    ]
+   ],
+   [
+    "",
+    11,
+    184,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris"
+    ]
+   ],
+   [
+    "",
+    11,
+    190,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris"
+    ]
+   ],
+   [
+    "",
+    11,
+    10,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DR",
+     "AF",
+     "T \u2014",
+     "bel",
+     "um",
+     "dip",
+     "ubli",
+     "kasi",
+     "kan"
+    ]
+   ],
+   [
+    "",
+    11,
+    22,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014",
+     "belum",
+     "dipublika",
+     "sikan"
+    ]
+   ],
+   [
+    "",
+    11,
+    46,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum",
+     "dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    11,
+    50,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum",
+     "dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    11,
+    82,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    11,
+    184,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    11,
+    190,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "",
+    11,
+    10,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Bar",
+     "is",
+     "per",
+     "tam",
+     "a",
+     "Bar",
+     "is",
+     "ked",
+     "ua",
+     "yan",
+     "g",
+     "lebi",
+     "h",
+     "pan",
+     "jan",
+     "g",
+     "sed",
+     "ikit",
+     "",
+     "Set",
+     "ela",
+     "h",
+     "bari",
+     "s",
+     "kos",
+     "ong"
+    ]
+   ],
+   [
+    "",
+    11,
+    22,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris",
+     "pertama",
+     "Baris",
+     "kedua",
+     "yang",
+     "lebih",
+     "panjang",
+     "sedikit",
+     "",
+     "Setelah",
+     "baris",
+     "kosong"
+    ]
+   ],
+   [
+    "",
+    11,
+    46,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang",
+     "lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    11,
+    50,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih",
+     "panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    11,
+    82,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    11,
+    184,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    11,
+    190,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "",
+    11,
+    10,
+    "Akhir dengan baris baru\n",
+    [
+     "Akh",
+     "ir",
+     "den",
+     "gan",
+     "bari",
+     "s",
+     "bar",
+     "u"
+    ]
+   ],
+   [
+    "",
+    11,
+    22,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir",
+     "dengan",
+     "baris",
+     "baru"
+    ]
+   ],
+   [
+    "",
+    11,
+    46,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris",
+     "baru"
+    ]
+   ],
+   [
+    "",
+    11,
+    50,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris",
+     "baru"
+    ]
+   ],
+   [
+    "",
+    11,
+    82,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "",
+    11,
+    184,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "",
+    11,
+    190,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "",
+    11,
+    10,
+    "dua  spasi   tiga    empat",
+    [
+     "dua",
+     "",
+     "spa",
+     "si  ",
+     "tiga",
+     "  ",
+     "em",
+     "pat"
+    ]
+   ],
+   [
+    "",
+    11,
+    22,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi",
+     "  tiga   ",
+     "empat"
+    ]
+   ],
+   [
+    "",
+    11,
+    46,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga   ",
+     "empat"
+    ]
+   ],
+   [
+    "",
+    11,
+    50,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga   ",
+     "empat"
+    ]
+   ],
+   [
+    "",
+    11,
+    82,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "",
+    11,
+    184,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "",
+    11,
+    190,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "",
+    11,
+    10,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9va",
+     "lua",
+     "si \u00c4",
+     "\u00d6 \u00fc",
+     "\u00df \u2014",
+     "\u201cku",
+     "tip\u201d",
+     "\u2018tun",
+     "gga",
+     "l\u2019 \u2026",
+     "12.",
+     "345"
+    ]
+   ],
+   [
+    "",
+    11,
+    22,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi",
+     "\u00c4 \u00d6 \u00fc \u00df \u2014",
+     "\u201ckutip\u201d",
+     "\u2018tunggal\u2019",
+     "\u2026 12.345"
+    ]
+   ],
+   [
+    "",
+    11,
+    46,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014",
+     "\u201ckutip\u201d \u2018tunggal\u2019 \u2026",
+     "12.345"
+    ]
+   ],
+   [
+    "",
+    11,
+    50,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014",
+     "\u201ckutip\u201d \u2018tunggal\u2019 \u2026",
+     "12.345"
+    ]
+   ],
+   [
+    "",
+    11,
+    82,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026",
+     "12.345"
+    ]
+   ],
+   [
+    "",
+    11,
+    184,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "",
+    11,
+    190,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "",
+    11,
+    10,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1.",
+     "Kep",
+     "utu",
+     "san",
+     ":",
+     "ang",
+     "gar",
+     "an",
+     "dis",
+     "etuj",
+     "ui"
+    ]
+   ],
+   [
+    "",
+    11,
+    22,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1.",
+     "Keputusa",
+     "n:",
+     "anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "",
+    11,
+    46,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan:",
+     "anggaran disetujui"
+    ]
+   ],
+   [
+    "",
+    11,
+    50,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "",
+    11,
+    82,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "",
+    11,
+    184,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "",
+    11,
+    190,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "B",
+    11,
+    10,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    11,
+    22,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    11,
+    46,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    11,
+    50,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    11,
+    82,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    11,
+    184,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    11,
+    190,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "B",
+    11,
+    10,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Ra",
+     "pat",
+     "koo",
+     "rdi",
+     "nas",
+     "i",
+     "per",
+     "sia",
+     "pa",
+     "n",
+     "akr",
+     "edi",
+     "tasi",
+     "pro",
+     "gra",
+     "m",
+     "stu",
+     "di",
+     "se",
+     "me",
+     "ste",
+     "r",
+     "ga",
+     "njil"
+    ]
+   ],
+   [
+    "B",
+    11,
+    22,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat",
+     "koordina",
+     "si",
+     "persiapa",
+     "n",
+     "akredita",
+     "si",
+     "program",
+     "studi",
+     "semester",
+     "ganjil"
+    ]
+   ],
+   [
+    "B",
+    11,
+    46,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi",
+     "persiapan",
+     "akreditasi program",
+     "studi semester",
+     "ganjil"
+    ]
+   ],
+   [
+    "B",
+    11,
+    50,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi",
+     "persiapan akreditasi",
+     "program studi",
+     "semester ganjil"
+    ]
+   ],
+   [
+    "B",
+    11,
+    82,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan",
+     "akreditasi program studi semester",
+     "ganjil"
+    ]
+   ],
+   [
+    "B",
+    11,
+    184,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program studi semester ganjil"
+    ]
+   ],
+   [
+    "B",
+    11,
+    190,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program studi semester ganjil"
+    ]
+   ],
+   [
+    "B",
+    11,
+    10,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Rin",
+     "gka",
+     "san",
+     ":",
+     "tim",
+     "sep",
+     "aka",
+     "t",
+     "me",
+     "mi",
+     "nd",
+     "ah",
+     "ka",
+     "n",
+     "rili",
+     "s",
+     "ke",
+     "mi",
+     "ng",
+     "gu",
+     "dep",
+     "an",
+     "kar",
+     "ena",
+     "pe",
+     "ng",
+     "uji",
+     "an",
+     "bel",
+     "um",
+     "sel",
+     "esa",
+     "i."
+    ]
+   ],
+   [
+    "B",
+    11,
+    22,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkas",
+     "an: tim",
+     "sepakat",
+     "memind",
+     "ahkan",
+     "rilis ke",
+     "minggu",
+     "depan",
+     "karena",
+     "pengujia",
+     "n belum",
+     "selesai."
+    ]
+   ],
+   [
+    "B",
+    11,
+    46,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim",
+     "sepakat",
+     "memindahkan rilis",
+     "ke minggu depan",
+     "karena pengujian",
+     "belum selesai."
+    ]
+   ],
+   [
+    "B",
+    11,
+    50,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim",
+     "sepakat",
+     "memindahkan rilis ke",
+     "minggu depan karena",
+     "pengujian belum",
+     "selesai."
+    ]
+   ],
+   [
+    "B",
+    11,
+    82,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat",
+     "memindahkan rilis ke minggu",
+     "depan karena pengujian belum",
+     "selesai."
+    ]
+   ],
+   [
+    "B",
+    11,
+    184,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian",
+     "belum selesai."
+    ]
+   ],
+   [
+    "B",
+    11,
+    190,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum",
+     "selesai."
+    ]
+   ],
+   [
+    "B",
+    11,
+    10,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx",
+     "xxx"
+    ]
+   ],
+   [
+    "B",
+    11,
+    22,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxx",
+     "xxxxxxxx",
+     "xxxxxxxx",
+     "xxxxxxxx",
+     "xxxxxxxx",
+     "xxxxxxxx",
+     "xxxxxxxx",
+     "xxxxxxxx",
+     "xxxxxxxx",
+     "xxxxxxxx",
+     "xxxxxxxx",
+     "xxxxxxxx",
+     "xxxxxxxx",
+     "xxxxxxxx",
+     "xxxxxxxx"
+    ]
+   ],
+   [
+    "B",
+    11,
+    46,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxx",
+     "xxxxxx"
+    ]
+   ],
+   [
+    "B",
+    11,
+    50,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "B",
+    11,
+    82,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "B",
+    11,
+    184,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "B",
+    11,
+    190,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "B",
+    11,
+    10,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lih",
+     "at",
+     "htt",
+     "ps:/",
+     "/dri",
+     "ve.",
+     "exa",
+     "mp",
+     "le.c",
+     "om",
+     "/fol",
+     "der",
+     "/ve",
+     "ry-l",
+     "on",
+     "g-p",
+     "ath",
+     "/Ab",
+     "Cd",
+     "EfG",
+     "hIj",
+     "Kl",
+     "Mn",
+     "Op",
+     "Qr",
+     "StU",
+     "vW",
+     "xYz",
+     "01",
+     "23",
+     "45",
+     "67",
+     "89/",
+     "dok",
+     "um",
+     "en.",
+     "pdf"
+    ]
+   ],
+   [
+    "B",
+    11,
+    22,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://d",
+     "rive.exa",
+     "mple.co",
+     "m/folder/",
+     "very-lon",
+     "g-path/A",
+     "bCdEfGh",
+     "IjKlMnO",
+     "pQrStUv",
+     "WxYz012",
+     "3456789",
+     "/dokume",
+     "n.pdf"
+    ]
+   ],
+   [
+    "B",
+    11,
+    46,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.exampl",
+     "e.com/folder/very-lo",
+     "ng-path/AbCdEfGhIj",
+     "KlMnOpQrStUvWxY",
+     "z0123456789/doku",
+     "men.pdf"
+    ]
+   ],
+   [
+    "B",
+    11,
+    50,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.",
+     "com/folder/very-long-",
+     "path/AbCdEfGhIjKlM",
+     "nOpQrStUvWxYz0123",
+     "456789/dokumen.pdf"
+    ]
+   ],
+   [
+    "B",
+    11,
+    82,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/ver",
+     "y-long-path/AbCdEfGhIjKlMnOpQrSt",
+     "UvWxYz0123456789/dokumen.pdf"
+    ]
+   ],
+   [
+    "B",
+    11,
+    184,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz01",
+     "23456789/dokumen.pdf"
+    ]
+   ],
+   [
+    "B",
+    11,
+    190,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123",
+     "456789/dokumen.pdf"
+    ]
+   ],
+   [
+    "B",
+    11,
+    10,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022 ",
+     "To",
+     "pik",
+     "sat",
+     "u",
+     "yan",
+     "g",
+     "cuk",
+     "up",
+     "pa",
+     "nja",
+     "ng",
+     "unt",
+     "uk",
+     "dip",
+     "oto",
+     "ng",
+     "me",
+     "nja",
+     "di",
+     "beb",
+     "era",
+     "pa",
+     "bar",
+     "is"
+    ]
+   ],
+   [
+    "B",
+    11,
+    22,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik",
+     "satu",
+     "yang",
+     "cukup",
+     "panjang",
+     "untuk",
+     "dipotong",
+     "menjadi",
+     "beberap",
+     "a baris"
+    ]
+   ],
+   [
+    "B",
+    11,
+    46,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang",
+     "cukup panjang",
+     "untuk dipotong",
+     "menjadi beberapa",
+     "baris"
+    ]
+   ],
+   [
+    "B",
+    11,
+    50,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang",
+     "cukup panjang untuk",
+     "dipotong menjadi",
+     "beberapa baris"
+    ]
+   ],
+   [
+    "B",
+    11,
+    82,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang",
+     "untuk dipotong menjadi beberapa",
+     "baris"
+    ]
+   ],
+   [
+    "B",
+    11,
+    184,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris"
+    ]
+   ],
+   [
+    "B",
+    11,
+    190,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris"
+    ]
+   ],
+   [
+    "B",
+    11,
+    10,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DR",
+     "AF",
+     "T",
+     "\u2014",
+     "bel",
+     "um",
+     "dip",
+     "ubl",
+     "ika",
+     "sik",
+     "an"
+    ]
+   ],
+   [
+    "B",
+    11,
+    22,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT",
+     "\u2014 belum",
+     "dipublik",
+     "asikan"
+    ]
+   ],
+   [
+    "B",
+    11,
+    46,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum",
+     "dipublikasikan"
+    ]
+   ],
+   [
+    "B",
+    11,
+    50,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum",
+     "dipublikasikan"
+    ]
+   ],
+   [
+    "B",
+    11,
+    82,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "B",
+    11,
+    184,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "B",
+    11,
+    190,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "B",
+    11,
+    10,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Bar",
+     "is",
+     "per",
+     "ta",
+     "ma",
+     "Bar",
+     "is",
+     "ked",
+     "ua",
+     "yan",
+     "g",
+     "leb",
+     "ih",
+     "pa",
+     "nja",
+     "ng",
+     "sed",
+     "ikit",
+     "",
+     "Set",
+     "ela",
+     "h",
+     "bar",
+     "is",
+     "kos",
+     "on",
+     "g"
+    ]
+   ],
+   [
+    "B",
+    11,
+    22,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris",
+     "pertama",
+     "Baris",
+     "kedua",
+     "yang",
+     "lebih",
+     "panjang",
+     "sedikit",
+     "",
+     "Setelah",
+     "baris",
+     "kosong"
+    ]
+   ],
+   [
+    "B",
+    11,
+    46,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang",
+     "lebih panjang",
+     "sedikit",
+     "",
+     "Setelah baris",
+     "kosong"
+    ]
+   ],
+   [
+    "B",
+    11,
+    50,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang",
+     "lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "B",
+    11,
+    82,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang",
+     "sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "B",
+    11,
+    184,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "B",
+    11,
+    190,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "B",
+    11,
+    10,
+    "Akhir dengan baris baru\n",
+    [
+     "Ak",
+     "hir",
+     "de",
+     "ng",
+     "an",
+     "bar",
+     "is",
+     "bar",
+     "u"
+    ]
+   ],
+   [
+    "B",
+    11,
+    22,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir",
+     "dengan",
+     "baris",
+     "baru"
+    ]
+   ],
+   [
+    "B",
+    11,
+    46,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris",
+     "baru"
+    ]
+   ],
+   [
+    "B",
+    11,
+    50,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris",
+     "baru"
+    ]
+   ],
+   [
+    "B",
+    11,
+    82,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "B",
+    11,
+    184,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "B",
+    11,
+    190,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "B",
+    11,
+    10,
+    "dua  spasi   tiga    empat",
+    [
+     "du",
+     "a ",
+     "spa",
+     "si  ",
+     "tig",
+     "a   ",
+     "em",
+     "pat"
+    ]
+   ],
+   [
+    "B",
+    11,
+    22,
+    "dua  spasi   tiga    empat",
+    [
+     "dua ",
+     "spasi  ",
+     "tiga   ",
+     "empat"
+    ]
+   ],
+   [
+    "B",
+    11,
+    46,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga   ",
+     "empat"
+    ]
+   ],
+   [
+    "B",
+    11,
+    50,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga   ",
+     "empat"
+    ]
+   ],
+   [
+    "B",
+    11,
+    82,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "B",
+    11,
+    184,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "B",
+    11,
+    190,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "B",
+    11,
+    10,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9va",
+     "lua",
+     "si",
+     "\u00c4 \u00d6",
+     "\u00fc \u00df",
+     "\u2014",
+     "\u201cku",
+     "tip",
+     "\u201d",
+     "\u2018tu",
+     "ng",
+     "gal",
+     "\u2019 \u2026",
+     "12.",
+     "34",
+     "5"
+    ]
+   ],
+   [
+    "B",
+    11,
+    22,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi",
+     "\u00c4 \u00d6 \u00fc \u00df",
+     "\u2014",
+     "\u201ckutip\u201d",
+     "\u2018tunggal\u2019",
+     "\u2026",
+     "12.345"
+    ]
+   ],
+   [
+    "B",
+    11,
+    46,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014",
+     "\u201ckutip\u201d \u2018tunggal\u2019 \u2026",
+     "12.345"
+    ]
+   ],
+   [
+    "B",
+    11,
+    50,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014",
+     "\u201ckutip\u201d \u2018tunggal\u2019 \u2026",
+     "12.345"
+    ]
+   ],
+   [
+    "B",
+    11,
+    82,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019",
+     "\u2026 12.345"
+    ]
+   ],
+   [
+    "B",
+    11,
+    184,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "B",
+    11,
+    190,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "B",
+    11,
+    10,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1.",
+     "Ke",
+     "put",
+     "usa",
+     "n:",
+     "an",
+     "gga",
+     "ran",
+     "dis",
+     "etu",
+     "jui"
+    ]
+   ],
+   [
+    "B",
+    11,
+    22,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1.",
+     "Keputus",
+     "an:",
+     "anggara",
+     "n",
+     "disetujui"
+    ]
+   ],
+   [
+    "B",
+    11,
+    46,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan:",
+     "anggaran disetujui"
+    ]
+   ],
+   [
+    "B",
+    11,
+    50,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan:",
+     "anggaran disetujui"
+    ]
+   ],
+   [
+    "B",
+    11,
+    82,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "B",
+    11,
+    184,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "B",
+    11,
+    190,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    10,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "BI",
+    18,
+    22,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "BI",
+    18,
+    46,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "BI",
+    18,
+    50,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "BI",
+    18,
+    82,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "BI",
+    18,
+    184,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "BI",
+    18,
+    190,
+    "",
+    [
+     ""
+    ]
+   ],
+   [
+    "BI",
+    18,
+    10,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "R",
+     "a",
+     "p",
+     "at",
+     "k",
+     "o",
+     "or",
+     "di",
+     "n",
+     "as",
+     "i",
+     "p",
+     "er",
+     "si",
+     "a",
+     "p",
+     "a",
+     "n",
+     "a",
+     "kr",
+     "e",
+     "di",
+     "ta",
+     "si",
+     "pr",
+     "o",
+     "gr",
+     "a",
+     "m",
+     "st",
+     "u",
+     "di",
+     "se",
+     "m",
+     "es",
+     "te",
+     "r",
+     "g",
+     "a",
+     "nj",
+     "il"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    22,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapa",
+     "t",
+     "koor",
+     "dinas",
+     "i",
+     "persi",
+     "apan",
+     "akre",
+     "ditasi",
+     "progr",
+     "am",
+     "studi",
+     "seme",
+     "ster",
+     "ganji",
+     "l"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    46,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat",
+     "koordinasi",
+     "persiapan",
+     "akreditasi",
+     "program",
+     "studi",
+     "semester",
+     "ganjil"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    50,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat",
+     "koordinasi",
+     "persiapan",
+     "akreditasi",
+     "program",
+     "studi",
+     "semester",
+     "ganjil"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    82,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi",
+     "persiapan akreditasi",
+     "program studi",
+     "semester ganjil"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    184,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program",
+     "studi semester ganjil"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    190,
+    "Rapat koordinasi persiapan akreditasi program studi semester ganjil",
+    [
+     "Rapat koordinasi persiapan akreditasi program",
+     "studi semester ganjil"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    10,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ri",
+     "n",
+     "g",
+     "k",
+     "as",
+     "a",
+     "n:",
+     "ti",
+     "m",
+     "se",
+     "p",
+     "a",
+     "k",
+     "at",
+     "m",
+     "e",
+     "m",
+     "in",
+     "d",
+     "a",
+     "h",
+     "k",
+     "a",
+     "n",
+     "ri",
+     "li",
+     "s",
+     "k",
+     "e",
+     "m",
+     "in",
+     "g",
+     "g",
+     "u",
+     "d",
+     "e",
+     "p",
+     "a",
+     "n",
+     "k",
+     "ar",
+     "e",
+     "n",
+     "a",
+     "p",
+     "e",
+     "n",
+     "g",
+     "uj",
+     "ia",
+     "n",
+     "b",
+     "el",
+     "u",
+     "m",
+     "se",
+     "le",
+     "sa",
+     "i."
+    ]
+   ],
+   [
+    "BI",
+    18,
+    22,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ring",
+     "kasa",
+     "n:",
+     "tim",
+     "sepa",
+     "kat",
+     "memi",
+     "ndah",
+     "kan",
+     "rilis",
+     "ke",
+     "ming",
+     "gu",
+     "depa",
+     "n",
+     "kare",
+     "na",
+     "peng",
+     "ujian",
+     "belu",
+     "m",
+     "seles",
+     "ai."
+    ]
+   ],
+   [
+    "BI",
+    18,
+    46,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan:",
+     "tim sepakat",
+     "memindahk",
+     "an rilis ke",
+     "minggu",
+     "depan",
+     "karena",
+     "pengujian",
+     "belum",
+     "selesai."
+    ]
+   ],
+   [
+    "BI",
+    18,
+    50,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan:",
+     "tim sepakat",
+     "memindahka",
+     "n rilis ke",
+     "minggu",
+     "depan",
+     "karena",
+     "pengujian",
+     "belum",
+     "selesai."
+    ]
+   ],
+   [
+    "BI",
+    18,
+    82,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim",
+     "sepakat",
+     "memindahkan rilis ke",
+     "minggu depan karena",
+     "pengujian belum",
+     "selesai."
+    ]
+   ],
+   [
+    "BI",
+    18,
+    184,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke",
+     "minggu depan karena pengujian belum selesai."
+    ]
+   ],
+   [
+    "BI",
+    18,
+    190,
+    "Ringkasan: tim sepakat memindahkan rilis ke minggu depan karena pengujian belum selesai.",
+    [
+     "Ringkasan: tim sepakat memindahkan rilis ke",
+     "minggu depan karena pengujian belum selesai."
+    ]
+   ],
+   [
+    "BI",
+    18,
+    10,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx",
+     "xx"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    22,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx",
+     "xxxxx"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    46,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxxx",
+     "xxxxxxxxxx"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    50,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxx",
+     "xxxxxxxxxxxx",
+     "xxxxxxxxxxxx",
+     "xxxxxxxxxxxx",
+     "xxxxxxxxxxxx",
+     "xxxxxxxxxxxx",
+     "xxxxxxxxxxxx",
+     "xxxxxxxxxxxx",
+     "xxxxxxxxxxxx",
+     "xxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    82,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    184,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    190,
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "xxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    10,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Li",
+     "h",
+     "at",
+     "ht",
+     "tp",
+     "s:",
+     "//",
+     "dr",
+     "iv",
+     "e.",
+     "ex",
+     "a",
+     "m",
+     "pl",
+     "e.",
+     "c",
+     "o",
+     "m",
+     "/f",
+     "ol",
+     "d",
+     "er",
+     "/v",
+     "er",
+     "y-",
+     "lo",
+     "n",
+     "g-",
+     "p",
+     "at",
+     "h/",
+     "A",
+     "b",
+     "C",
+     "d",
+     "Ef",
+     "G",
+     "hI",
+     "jK",
+     "l",
+     "M",
+     "n",
+     "O",
+     "p",
+     "Q",
+     "rS",
+     "t",
+     "U",
+     "v",
+     "W",
+     "x",
+     "Y",
+     "z",
+     "0",
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9/",
+     "d",
+     "o",
+     "k",
+     "u",
+     "m",
+     "e",
+     "n.",
+     "p",
+     "df"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    22,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https",
+     "://dri",
+     "ve.ex",
+     "ampl",
+     "e.co",
+     "m/fol",
+     "der/v",
+     "ery-l",
+     "ong-",
+     "path/",
+     "AbCd",
+     "EfGh",
+     "IjKl",
+     "MnO",
+     "pQrS",
+     "tUvW",
+     "xYz0",
+     "1234",
+     "5678",
+     "9/dok",
+     "umen",
+     ".pdf"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    46,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive",
+     ".example.co",
+     "m/folder/ver",
+     "y-long-path/",
+     "AbCdEfGhIj",
+     "KlMnOpQrS",
+     "tUvWxYz01",
+     "23456789/d",
+     "okumen.pdf"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    50,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.",
+     "example.com",
+     "/folder/very-l",
+     "ong-path/Ab",
+     "CdEfGhIjKlM",
+     "nOpQrStUvW",
+     "xYz01234567",
+     "89/dokumen.",
+     "pdf"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    82,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.",
+     "com/folder/very-long-",
+     "path/AbCdEfGhIjKlMn",
+     "OpQrStUvWxYz01234",
+     "56789/dokumen.pdf"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    184,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-long-path/Ab",
+     "CdEfGhIjKlMnOpQrStUvWxYz0123456789/dokume",
+     "n.pdf"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    190,
+    "Lihat https://drive.example.com/folder/very-long-path/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.pdf",
+    [
+     "Lihat",
+     "https://drive.example.com/folder/very-long-path/AbC",
+     "dEfGhIjKlMnOpQrStUvWxYz0123456789/dokumen.p",
+     "df"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    10,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022 ",
+     "T",
+     "o",
+     "pi",
+     "k",
+     "sa",
+     "tu",
+     "ya",
+     "n",
+     "g",
+     "c",
+     "u",
+     "k",
+     "u",
+     "p",
+     "p",
+     "a",
+     "nj",
+     "a",
+     "n",
+     "g",
+     "u",
+     "nt",
+     "u",
+     "k",
+     "di",
+     "p",
+     "ot",
+     "o",
+     "n",
+     "g",
+     "m",
+     "e",
+     "nj",
+     "a",
+     "di",
+     "b",
+     "e",
+     "b",
+     "er",
+     "a",
+     "p",
+     "a",
+     "b",
+     "ar",
+     "is"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    22,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022 ",
+     "Topi",
+     "k",
+     "satu",
+     "yang",
+     "cuku",
+     "p",
+     "panja",
+     "ng",
+     "untu",
+     "k",
+     "dipot",
+     "ong",
+     "menj",
+     "adi",
+     "bebe",
+     "rapa",
+     "baris"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    46,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik",
+     "satu yang",
+     "cukup",
+     "panjang",
+     "untuk",
+     "dipotong",
+     "menjadi",
+     "beberapa",
+     "baris"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    50,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu",
+     "yang cukup",
+     "panjang",
+     "untuk",
+     "dipotong",
+     "menjadi",
+     "beberapa",
+     "baris"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    82,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang",
+     "cukup panjang untuk",
+     "dipotong menjadi",
+     "beberapa baris"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    184,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk dipotong",
+     "menjadi beberapa baris"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    190,
+    "\u2022  Topik satu yang cukup panjang untuk dipotong menjadi beberapa baris",
+    [
+     "\u2022  Topik satu yang cukup panjang untuk dipotong",
+     "menjadi beberapa baris"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    10,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "D",
+     "R",
+     "A",
+     "F",
+     "T",
+     "\u2014",
+     "b",
+     "el",
+     "u",
+     "m",
+     "di",
+     "p",
+     "u",
+     "bl",
+     "ik",
+     "as",
+     "ik",
+     "a",
+     "n"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    22,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRA",
+     "FT \u2014",
+     "belu",
+     "m",
+     "dipu",
+     "blika",
+     "sikan"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    46,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014",
+     "belum",
+     "dipublikasi",
+     "kan"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    50,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014",
+     "belum",
+     "dipublikasik",
+     "an"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    82,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum",
+     "dipublikasikan"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    184,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    190,
+    "DRAFT \u2014 belum dipublikasikan",
+    [
+     "DRAFT \u2014 belum dipublikasikan"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    10,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "B",
+     "ar",
+     "is",
+     "p",
+     "er",
+     "ta",
+     "m",
+     "a",
+     "B",
+     "ar",
+     "is",
+     "k",
+     "e",
+     "d",
+     "u",
+     "a",
+     "ya",
+     "n",
+     "g",
+     "le",
+     "bi",
+     "h",
+     "p",
+     "a",
+     "nj",
+     "a",
+     "n",
+     "g",
+     "se",
+     "di",
+     "ki",
+     "t",
+     "",
+     "S",
+     "et",
+     "el",
+     "a",
+     "h",
+     "b",
+     "ar",
+     "is",
+     "k",
+     "os",
+     "o",
+     "n",
+     "g"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    22,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris",
+     "perta",
+     "ma",
+     "Baris",
+     "kedu",
+     "a",
+     "yang",
+     "lebih",
+     "panja",
+     "ng",
+     "sedik",
+     "it",
+     "",
+     "Setel",
+     "ah",
+     "baris",
+     "koso",
+     "ng"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    46,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris",
+     "pertama",
+     "Baris kedua",
+     "yang lebih",
+     "panjang",
+     "sedikit",
+     "",
+     "Setelah",
+     "baris",
+     "kosong"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    50,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris",
+     "pertama",
+     "Baris kedua",
+     "yang lebih",
+     "panjang",
+     "sedikit",
+     "",
+     "Setelah baris",
+     "kosong"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    82,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang",
+     "lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    184,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    190,
+    "Baris pertama\nBaris kedua yang lebih panjang sedikit\n\nSetelah baris kosong",
+    [
+     "Baris pertama",
+     "Baris kedua yang lebih panjang sedikit",
+     "",
+     "Setelah baris kosong"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    10,
+    "Akhir dengan baris baru\n",
+    [
+     "A",
+     "k",
+     "hi",
+     "r",
+     "d",
+     "e",
+     "n",
+     "g",
+     "a",
+     "n",
+     "b",
+     "ar",
+     "is",
+     "b",
+     "ar",
+     "u"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    22,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir",
+     "deng",
+     "an",
+     "baris",
+     "baru"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    46,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir",
+     "dengan",
+     "baris baru"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    50,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir",
+     "dengan baris",
+     "baru"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    82,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris",
+     "baru"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    184,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    190,
+    "Akhir dengan baris baru\n",
+    [
+     "Akhir dengan baris baru"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    10,
+    "dua  spasi   tiga    empat",
+    [
+     "d",
+     "u",
+     "a ",
+     "s",
+     "p",
+     "as",
+     "i  ",
+     "ti",
+     "g",
+     "a ",
+     " ",
+     "e",
+     "m",
+     "p",
+     "at"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    22,
+    "dua  spasi   tiga    empat",
+    [
+     "dua ",
+     "spasi",
+     "  tiga",
+     "  ",
+     "empa",
+     "t"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    46,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi  ",
+     "tiga   ",
+     "empat"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    50,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi  ",
+     "tiga    empat"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    82,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga   ",
+     "empat"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    184,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    190,
+    "dua  spasi   tiga    empat",
+    [
+     "dua  spasi   tiga    empat"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    10,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9",
+     "va",
+     "lu",
+     "as",
+     "i",
+     "\u00c4",
+     "\u00d6",
+     "\u00fc",
+     "\u00df",
+     "\u2014",
+     "\u201c",
+     "k",
+     "ut",
+     "ip",
+     "\u201d",
+     "\u2018t",
+     "u",
+     "n",
+     "g",
+     "g",
+     "al",
+     "\u2019",
+     "\u2026",
+     "1",
+     "2.",
+     "3",
+     "4",
+     "5"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    22,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valu",
+     "asi \u00c4",
+     "\u00d6 \u00fc \u00df",
+     "\u2014",
+     "\u201ckuti",
+     "p\u201d",
+     "\u2018tung",
+     "gal\u2019",
+     "\u2026",
+     "12.34",
+     "5"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    46,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4",
+     "\u00d6 \u00fc \u00df \u2014",
+     "\u201ckutip\u201d",
+     "\u2018tunggal\u2019 \u2026",
+     "12.345"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    50,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6",
+     "\u00fc \u00df \u2014",
+     "\u201ckutip\u201d",
+     "\u2018tunggal\u2019 \u2026",
+     "12.345"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    82,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014",
+     "\u201ckutip\u201d \u2018tunggal\u2019 \u2026",
+     "12.345"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    184,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    190,
+    "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345",
+    [
+     "\u00c9valuasi \u00c4 \u00d6 \u00fc \u00df \u2014 \u201ckutip\u201d \u2018tunggal\u2019 \u2026 12.345"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    10,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1.",
+     "K",
+     "e",
+     "p",
+     "ut",
+     "u",
+     "sa",
+     "n:",
+     "a",
+     "n",
+     "g",
+     "g",
+     "ar",
+     "a",
+     "n",
+     "di",
+     "se",
+     "tu",
+     "ju",
+     "i"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    22,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1.",
+     "Kepu",
+     "tusan",
+     ":",
+     "angg",
+     "aran",
+     "diset",
+     "ujui"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    46,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1.",
+     "Keputusan:",
+     "anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    50,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1.",
+     "Keputusan:",
+     "anggaran",
+     "disetujui"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    82,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan:",
+     "anggaran disetujui"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    184,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ],
+   [
+    "BI",
+    18,
+    190,
+    "1. Keputusan: anggaran disetujui",
+    [
+     "1. Keputusan: anggaran disetujui"
+    ]
+   ]
+  ]
  }
 }
