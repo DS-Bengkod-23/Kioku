@@ -20,7 +20,14 @@ def test_public_config_exposes_live_recording_limits(client):
 
     assert body["recording_chunk_seconds"] == settings.RECORDING_CHUNK_SECONDS
     assert body["max_audio_duration_hours"] == settings.MAX_AUDIO_DURATION_HOURS
-    assert body["recording_audio_retention_days"] == settings.RECORDING_AUDIO_RETENTION_DAYS
+
+
+def test_audio_retention_reported_only_when_rust_deletes_audio(client, monkeypatch):
+    # Hanya worker Rust yang menghapus audio; tanpa kelompok `recordings` tidak ada yang dihapus.
+    monkeypatch.setattr(settings, "GATEWAY_RUST_ROUTES", "auth")
+    assert client.get("/api/v1/config").json()["recording_audio_retention_days"] == 0
+    monkeypatch.setattr(settings, "GATEWAY_RUST_ROUTES", "auth, recordings")
+    assert client.get("/api/v1/config").json()["recording_audio_retention_days"] == settings.RECORDING_AUDIO_RETENTION_DAYS
 
 
 def test_public_config_only_exposes_whitelisted_fields(client):

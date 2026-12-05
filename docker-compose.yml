@@ -256,6 +256,9 @@ services:
       REDIS_URL: redis://:${REDIS_PASSWORD:-devredispass}@redis:6379/15
       # Upload tidak dikirim ke Celery (tidak ada worker yang mengambil di test ini).
       PIPELINE_ENGINE: rust
+      # Sama dengan parity-gw-native soal hapus audio: GET /config melaporkan
+      # RECORDING_AUDIO_RETENTION_DAYS hanya bila `recordings` dijawab Rust.
+      GATEWAY_RUST_ROUTES: recordings
       FORWARDED_ALLOW_IPS: "*"
     depends_on:
       - postgres

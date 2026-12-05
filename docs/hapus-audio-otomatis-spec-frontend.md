@@ -51,7 +51,7 @@ Jawaban lain tidak berubah (200 stream audio, 403, 404).
 
 ### 3. Setting baru di `GET /config`
 
-Field baru `recording_audio_retention_days: number` (setelah `max_audio_duration_hours`). Nilai default `30`. **`0` berarti audio tidak pernah dihapus.** Jangan hardcode angka 30 di frontend; baca dari `useAppConfig()`.
+Field baru `recording_audio_retention_days: number` (setelah `max_audio_duration_hours`). Nilai default `30`. **`0` berarti audio tidak pernah dihapus** — termasuk saat server belum menjalankan penghapusan otomatis (worker Rust untuk rekaman belum dinyalakan); jadi angka ini selalu mencerminkan apa yang benar-benar terjadi. Jangan hardcode angka 30 di frontend; baca dari `useAppConfig()`.
 
 ## Perubahan yang dibutuhkan
 

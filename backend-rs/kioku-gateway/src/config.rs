@@ -78,10 +78,13 @@ fn parse_proxy(item: &str) -> Result<IpNet> {
 
 impl Config {
     pub fn from_env() -> Result<Config> {
-        let rust_routes = non_empty_items("GATEWAY_RUST_ROUTES")?
+        let rust_routes: Vec<RouteGroup> = non_empty_items("GATEWAY_RUST_ROUTES")?
             .iter()
             .map(|g| g.parse::<RouteGroup>().map_err(|e| anyhow!("GATEWAY_RUST_ROUTES: {e}")))
             .collect::<Result<_>>()?;
+        // Hanya worker Rust yang menghapus audio: tanpa `recordings` tidak ada yang dihapus.
+        let recording_audio_retention_days =
+            if rust_routes.contains(&RouteGroup::Recordings) { ENV.parse("RECORDING_AUDIO_RETENTION_DAYS")? } else { 0 };
         let trusted_proxies =
             non_empty_items("GATEWAY_TRUSTED_PROXIES")?.iter().map(|p| parse_proxy(p)).collect::<Result<_>>()?;
         Ok(Config {
@@ -100,7 +103,7 @@ impl Config {
                 recording_poll_max_minutes: ENV.parse("RECORDING_POLL_MAX_MINUTES")?,
                 recording_chunk_seconds: ENV.parse("RECORDING_CHUNK_SECONDS")?,
                 max_audio_duration_hours: ENV.parse("MAX_AUDIO_DURATION_HOURS")?,
-                recording_audio_retention_days: ENV.parse("RECORDING_AUDIO_RETENTION_DAYS")?,
+                recording_audio_retention_days,
             },
         })
     }
@@ -149,6 +152,14 @@ mod tests {
         assert!(cfg.rust_routes.is_empty());
         let cfg = with_env(&[("GATEWAY_RUST_ROUTES", "config, health")], Config::from_env).unwrap();
         assert_eq!(cfg.rust_routes, vec![RouteGroup::Config, RouteGroup::Health]);
+    }
+
+    #[test]
+    fn audio_retention_is_reported_only_when_rust_deletes_audio() {
+        let cfg = with_env(&[("GATEWAY_RUST_ROUTES", "config")], Config::from_env).unwrap();
+        assert_eq!(cfg.public.recording_audio_retention_days, 0);
+        let cfg = with_env(&[("GATEWAY_RUST_ROUTES", "config,recordings")], Config::from_env).unwrap();
+        assert_eq!(cfg.public.recording_audio_retention_days, 30);
     }
 
     #[test]

@@ -236,6 +236,12 @@ class Settings(BaseSettings):
         return {g.strip() for g in self.GATEWAY_RUST_ROUTES.split(",") if g.strip()}
 
     @property
+    def effective_audio_retention_days(self) -> int:
+        """Yang dilaporkan GET /config: hanya worker Rust yang menghapus audio, jadi selama
+        kelompok `recordings` belum di Rust tidak ada yang dihapus (0 = tidak pernah)."""
+        return self.RECORDING_AUDIO_RETENTION_DAYS if "recordings" in self.rust_route_groups else 0
+
+    @property
     def max_audio_duration_seconds(self) -> float:
         return self.MAX_AUDIO_DURATION_HOURS * 3600
 
