@@ -9254,7 +9254,7 @@
       "charset": "us-ascii",
       "cte": "7bit",
       "disposition": null,
-      "text": "<html><body>\n<p>Yth. Budi,</p>\n<p>Anda diundang untuk menghadiri rapat berikut:</p>\n<ul>\n  <li><b>Judul:</b> Rapat Mingguan</li>\n  <li><b>Waktu:</b> 03 December 2026 09:05</li>\n  <li><b>Lokasi:</b> Ruang 1</li>\n</ul>\n<p>Konfirmasi kehadiran Anda melalui tautan berikut:<br>\n<a href=\"http://app.test/check-in/Tok_en-123abc\">http://app.test/check-in/Tok_en-123abc</a></p>\n<p>Atau scan QR code yang terlampir pada email ini.</p>\n<p>Terima kasih.</p>\n</body></html>"
+      "text": "<html><body>\n<p>Yth. Budi,</p>\n<p>Anda diundang untuk menghadiri rapat berikut:</p>\n<ul>\n  <li><b>Judul:</b> Rapat Mingguan</li>\n  <li><b>Waktu:</b> 03 Desember 2026 16:05 WIB</li>\n  <li><b>Lokasi:</b> Ruang 1</li>\n</ul>\n<p>Konfirmasi kehadiran Anda melalui tautan berikut:<br>\n<a href=\"http://app.test/check-in/Tok_en-123abc\">http://app.test/check-in/Tok_en-123abc</a></p>\n<p>Atau scan QR code yang terlampir pada email ini.</p>\n<p>Terima kasih.</p>\n</body></html>"
      },
      {
       "type": "image/png",
@@ -9284,7 +9284,7 @@
       "charset": "utf-8",
       "cte": "base64",
       "disposition": null,
-      "text": "<html><body>\n<p>Yth. Siti \u00c4,</p>\n<p>Anda diundang untuk menghadiri rapat berikut:</p>\n<ul>\n  <li><b>Judul:</b> Rapat &lt;Tim&gt; &amp; \u00c9valuasi</li>\n  <li><b>Waktu:</b> 03 December 2026 09:05</li>\n  <li><b>Lokasi:</b> -</li>\n</ul>\n<p>Konfirmasi kehadiran Anda melalui tautan berikut:<br>\n<a href=\"http://app.test/check-in/Tok_en-123abc\">http://app.test/check-in/Tok_en-123abc</a></p>\n<p>Atau scan QR code yang terlampir pada email ini.</p>\n<p>Terima kasih.</p>\n</body></html>"
+      "text": "<html><body>\n<p>Yth. Siti \u00c4,</p>\n<p>Anda diundang untuk menghadiri rapat berikut:</p>\n<ul>\n  <li><b>Judul:</b> Rapat &lt;Tim&gt; &amp; \u00c9valuasi</li>\n  <li><b>Waktu:</b> 03 Desember 2026 16:05 WIB</li>\n  <li><b>Lokasi:</b> -</li>\n</ul>\n<p>Konfirmasi kehadiran Anda melalui tautan berikut:<br>\n<a href=\"http://app.test/check-in/Tok_en-123abc\">http://app.test/check-in/Tok_en-123abc</a></p>\n<p>Atau scan QR code yang terlampir pada email ini.</p>\n<p>Terima kasih.</p>\n</body></html>"
      },
      {
       "type": "image/png",
@@ -9314,7 +9314,7 @@
       "charset": "us-ascii",
       "cte": "7bit",
       "disposition": null,
-      "text": "<html><body>\n<p>Yth. x@y.z,</p>\n<p>Anda diundang untuk menghadiri rapat berikut:</p>\n<ul>\n  <li><b>Judul:</b> Sync</li>\n  <li><b>Waktu:</b> 03 December 2026 09:05</li>\n  <li><b>Lokasi:</b> Gedung A, Lt. 3</li>\n</ul>\n<p>Konfirmasi kehadiran Anda melalui tautan berikut:<br>\n<a href=\"http://app.test/check-in/Tok_en-123abc\">http://app.test/check-in/Tok_en-123abc</a></p>\n<p>Atau scan QR code yang terlampir pada email ini.</p>\n<p>Terima kasih.</p>\n</body></html>"
+      "text": "<html><body>\n<p>Yth. x@y.z,</p>\n<p>Anda diundang untuk menghadiri rapat berikut:</p>\n<ul>\n  <li><b>Judul:</b> Sync</li>\n  <li><b>Waktu:</b> 03 Desember 2026 16:05 WIB</li>\n  <li><b>Lokasi:</b> Gedung A, Lt. 3</li>\n</ul>\n<p>Konfirmasi kehadiran Anda melalui tautan berikut:<br>\n<a href=\"http://app.test/check-in/Tok_en-123abc\">http://app.test/check-in/Tok_en-123abc</a></p>\n<p>Atau scan QR code yang terlampir pada email ini.</p>\n<p>Terima kasih.</p>\n</body></html>"
      },
      {
       "type": "image/png",
@@ -9377,18 +9377,23 @@
   "strftime": [
    [
     "2026-01-02T03:04:00",
-    "02 January 2026 03:04",
+    "02 Januari 2026 10:04 WIB",
     "02 January 2026"
    ],
    [
     "2026-12-31T23:59:00",
-    "31 December 2026 23:59",
+    "01 Januari 2027 06:59 WIB",
     "31 December 2026"
    ],
    [
     "2026-05-09T12:00:00",
-    "09 May 2026 12:00",
+    "09 Mei 2026 19:00 WIB",
     "09 May 2026"
+   ],
+   [
+    "2026-12-04T17:30:00",
+    "05 Desember 2026 00:30 WIB",
+    "04 December 2026"
    ]
   ]
  },

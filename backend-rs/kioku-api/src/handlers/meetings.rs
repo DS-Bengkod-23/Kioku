@@ -4,7 +4,7 @@
 
 use axum::body::Body;
 use base64::Engine;
-use chrono::{Duration, NaiveDate, NaiveDateTime, Utc};
+use chrono::{DateTime, Duration, NaiveDate, Utc};
 use http::{Request, Response, StatusCode};
 use kioku_common::pyjson::{PyStr, PyValue};
 use sqlx::{Postgres, Row, Transaction};
@@ -66,14 +66,14 @@ struct NewGuest {
 }
 
 /// `create_invitations` + `send_invitation_email` per peserta (gagal kirim ditelan → log `failed`).
-/// `scheduled_local` = nilai `meeting.scheduled_at` yang dipegang Python saat itu (lihat `Mailer`).
+/// `scheduled_at` = jadwal rapat (instan UTC); email mencetaknya dalam WIB.
 async fn invite(
     st: &ApiState,
     tx: &mut Transaction<'_, Postgres>,
     meeting_id: Uuid,
     guests: &[NewGuest],
     title: &str,
-    scheduled_local: NaiveDateTime,
+    scheduled_at: DateTime<Utc>,
     location: &str,
 ) -> Result<(), ApiError> {
     if guests.is_empty() {
@@ -94,7 +94,7 @@ async fn invite(
         tokens.push(token);
     }
     for (g, token) in guests.iter().zip(&tokens) {
-        let status = match mailer.send_invitation(&g.email, &g.name, title, scheduled_local, location, token).await {
+        let status = match mailer.send_invitation(&g.email, &g.name, title, scheduled_at, location, token).await {
             Ok(()) => "sent",
             Err(e) => {
                 tracing::error!("Failed to send invitation email to {}: {e:#}", g.email);
@@ -206,7 +206,7 @@ pub async fn create(st: &ApiState, req: Request<Body>) -> Result<Response<Body>,
     // Python: undangan dibuat & dikirim setelah commit pertama, lalu commit kedua.
     let m = load_meeting(&st.db, id).await?.ok_or_else(|| ApiError::internal("meeting hilang setelah dibuat"))?;
     let mut tx = st.db.begin().await?;
-    invite(st, &mut tx, id, &guests, &m.title, m.scheduled_at.naive_utc(), m.location.as_deref().unwrap_or("")).await?;
+    invite(st, &mut tx, id, &guests, &m.title, m.scheduled_at, m.location.as_deref().unwrap_or("")).await?;
     tx.commit().await?;
     super::calendar_hooks::after_upsert(st, id);
     detail(st, m, u.id, StatusCode::CREATED).await
@@ -386,7 +386,7 @@ pub async fn update(st: &ApiState, m: Matched, req: Request<Body>) -> Result<Res
 
     let mut tx = st.db.begin().await?;
     // Nilai yang "dipegang" objek Python setelah setattr (dipakai email undangan).
-    let (mut title, mut location, mut at_local) = (meeting.title.clone(), meeting.location.clone(), meeting.scheduled_at.naive_utc());
+    let (mut title, mut location, mut at) = (meeting.title.clone(), meeting.location.clone(), meeting.scheduled_at);
     for set in &sets {
         let q = match set {
             Set::Text(col, v) => {
@@ -400,7 +400,7 @@ pub async fn update(st: &ApiState, m: Matched, req: Request<Body>) -> Result<Res
             }
             Set::At(v) => {
                 if let Some(dt) = v {
-                    at_local = dt.local;
+                    at = dt.utc();
                 }
                 sqlx::query("UPDATE meetings SET scheduled_at = $2 WHERE id = $1").bind(id).bind(v.map(|d| d.utc()))
             }
@@ -444,7 +444,7 @@ pub async fn update(st: &ApiState, m: Matched, req: Request<Body>) -> Result<Res
                 guests.push(add_guest(&mut tx, id, e).await?);
             }
         }
-        invite(st, &mut tx, id, &guests, &title, at_local, location.as_deref().unwrap_or("")).await?;
+        invite(st, &mut tx, id, &guests, &title, at, location.as_deref().unwrap_or("")).await?;
     }
     tx.commit().await?;
     super::calendar_hooks::after_delete(st, id, removed_events);

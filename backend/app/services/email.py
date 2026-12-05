@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models.email_log import EmailLog, EmailType, EmailStatus
+from app.services.datefmt import fmt_long_wib
 from app.services.qr import generate_qr_bytes
 
 logger = logging.getLogger(__name__)
@@ -45,7 +46,7 @@ def send_invitation_email(
     db: Session,
 ) -> None:
     checkin_url = f"{settings.APP_BASE_URL}/check-in/{checkin_token}"
-    scheduled_str = scheduled_at.strftime("%d %B %Y %H:%M")
+    scheduled_str = fmt_long_wib(scheduled_at)
     location_str = location or "-"
     qr_bytes = generate_qr_bytes(checkin_url)
 
@@ -118,7 +119,7 @@ def send_notulen_email(
     participant_id: uuid.UUID,
     version: int,
 ) -> None:
-    scheduled_str = scheduled_at.strftime("%d %B %Y %H:%M")
+    scheduled_str = fmt_long_wib(scheduled_at)
 
     version_notice = (
         f"<p><b>Versi {version}</b> — versi ini menggantikan notulen sebelumnya.</p>\n"

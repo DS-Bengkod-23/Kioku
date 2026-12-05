@@ -10,6 +10,7 @@ from app.models.summary import Summary
 from app.models.action_item import ActionItem
 from app.models.participant import MeetingParticipant
 from app.models.attendance import AttendanceStatus
+from app.services.datefmt import BULAN, to_wib
 
 # DejaVu Serif dipilih (bukan Liberation Serif) karena satu paket font sama
 # DejaVu Sans yang dipakai kode sebelumnya (fonts-dejavu-core), jadi kalau di
@@ -18,25 +19,19 @@ from app.models.attendance import AttendanceStatus
 _FONT_DIR = "/usr/share/fonts/truetype/dejavu"
 _FONT_FAMILY = "NotulenSerif"
 
-LOCALE_MONTHS = [
-    "", "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
-]
-
-
 def _fmt_date_slash(dt: datetime) -> str:
-    return dt.strftime("%d/%m/%Y")
+    return to_wib(dt).strftime("%d/%m/%Y")
 
 
 def _fmt_time_wib(dt: datetime) -> str:
-    return f"{dt.strftime('%H:%M')} WIB"
+    return f"{to_wib(dt).strftime('%H:%M')} WIB"
 
 
 def _fmt_date_short(d) -> str:
     """Format date object (from action_item.due_date)."""
     if d is None:
         return "-"
-    return f"{d.day} {LOCALE_MONTHS[d.month]} {d.year}"
+    return f"{d.day} {BULAN[d.month]} {d.year}"
 
 
 def _attendance_label(participant: MeetingParticipant) -> str:

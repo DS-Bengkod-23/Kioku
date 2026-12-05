@@ -9,7 +9,7 @@
 //!
 //! Diuji terhadap email asli Python di `parity/oracle/oracle.json` (`mail`, `reset_email`).
 
-use chrono::{NaiveDate, NaiveDateTime};
+use chrono::{DateTime, Datelike, FixedOffset, NaiveDate, Timelike, Utc};
 
 pub use crate::pycompat::py_html_escape as esc;
 use lettre::message::header::{ContentTransferEncoding, ContentType};
@@ -103,9 +103,21 @@ pub fn png_attachment(filename: &str, png: Vec<u8>) -> anyhow::Result<SinglePart
     Ok(Attachment::new(filename.to_string()).body(body, ContentType::parse("image/png")?))
 }
 
-/// `datetime.strftime("%d %B %Y %H:%M")` (locale C: nama bulan Inggris).
-pub fn strftime_dbyhm(dt: NaiveDateTime) -> String {
-    dt.format("%d %B %Y %H:%M").to_string()
+/// `services/datefmt.py::BULAN` (indeks = nomor bulan).
+pub const BULAN: [&str; 13] = [
+    "", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November",
+    "Desember",
+];
+
+/// `to_wib`: WIB = UTC+7 tetap (Indonesia tanpa DST).
+pub fn to_wib(dt: DateTime<Utc>) -> DateTime<FixedOffset> {
+    dt.with_timezone(&FixedOffset::east_opt(7 * 3600).expect("offset WIB valid"))
+}
+
+/// `fmt_long_wib`: `05 Desember 2026 21:00 WIB` (jam rapat di email).
+pub fn wib_long(dt: DateTime<Utc>) -> String {
+    let d = to_wib(dt);
+    format!("{:02} {} {} {:02}:{:02} WIB", d.day(), BULAN[d.month() as usize], d.year(), d.hour(), d.minute())
 }
 
 /// `date.strftime("%d %B %Y")`.
@@ -165,9 +177,9 @@ mod tests {
     #[test]
     fn invitation_email_matches_python() {
         for c in oracle()["mail"]["invitations"].as_array().unwrap() {
-            let at = chrono::DateTime::parse_from_rfc3339(c["scheduled_at"].as_str().unwrap()).unwrap().naive_utc();
+            let at = chrono::DateTime::parse_from_rfc3339(c["scheduled_at"].as_str().unwrap()).unwrap().with_timezone(&chrono::Utc);
             let url = format!("http://app.test/check-in/{}", c["token"].as_str().unwrap());
-            let html = invitation_html(c["name"].as_str().unwrap(), c["title"].as_str().unwrap(), &strftime_dbyhm(at), c["location"].as_str().unwrap(), &url);
+            let html = invitation_html(c["name"].as_str().unwrap(), c["title"].as_str().unwrap(), &wib_long(at), c["location"].as_str().unwrap(), &url);
             assert_eq!(html, html_of(c));
             assert_eq!(invitation_subject(c["title"].as_str().unwrap()), c["subject"].as_str().unwrap());
             let part = &c["parts"][0];
@@ -202,10 +214,18 @@ mod tests {
     }
 
     #[test]
+    fn wib_long_rolls_over_to_the_wib_day() {
+        let at = chrono::DateTime::parse_from_rfc3339("2026-12-04T17:30:00Z").unwrap().with_timezone(&chrono::Utc);
+        assert_eq!(wib_long(at), "05 Desember 2026 00:30 WIB");
+        assert_eq!(to_wib(at).format("%d/%m/%Y %H:%M").to_string(), "05/12/2026 00:30");
+        assert_eq!((BULAN[1], BULAN[12]), ("Januari", "Desember"));
+    }
+
+    #[test]
     fn strftime_matches_python() {
         for c in oracle()["mail"]["strftime"].as_array().unwrap() {
-            let dt = NaiveDateTime::parse_from_str(c[0].as_str().unwrap(), "%Y-%m-%dT%H:%M:%S").unwrap();
-            assert_eq!(strftime_dbyhm(dt), c[1].as_str().unwrap());
+            let dt = chrono::NaiveDateTime::parse_from_str(c[0].as_str().unwrap(), "%Y-%m-%dT%H:%M:%S").unwrap();
+            assert_eq!(wib_long(dt.and_utc()), c[1].as_str().unwrap());
             assert_eq!(strftime_dby(dt.date()), c[2].as_str().unwrap());
         }
     }

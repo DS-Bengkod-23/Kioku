@@ -244,3 +244,49 @@ def test_send_task_threads_followup_versions(db_session, make_user, make_meeting
     marker = "<p><b>Versi 2</b> — versi ini menggantikan notulen sebelumnya.</p>"
     assert marker in v2.get_payload(0).get_payload(decode=True).decode()
     assert "menggantikan" not in v1.get_payload(0).get_payload(decode=True).decode()
+
+
+def test_version_label_edit_date_is_the_wib_day(db_session, make_user, make_meeting):
+    meeting = make_meeting(make_user(), with_notulen=True, notulen_status=NotulenStatus.published)
+    db_session.add(
+        NotulenVersion(
+            meeting_id=meeting.id, kind=NotulenVersionKind.published, version=1, content={},
+            created_at=datetime(2026, 11, 1, tzinfo=timezone.utc),
+        )
+    )
+    meeting.notulen_edited_at = datetime(2026, 11, 19, 18, 0, tzinfo=timezone.utc)  # 20/11 01:00 WIB
+    db_session.commit()
+    db_session.refresh(meeting)
+    assert notulen_service.version_label(meeting) == "Versi 1 · diperbarui 20/11/2026"
+
+
+def _html_of(raw: str) -> str:
+    return email.message_from_string(raw).get_payload(0).get_payload(decode=True).decode()
+
+
+def test_notulen_and_invitation_emails_print_wib_time(db_session, make_user, make_meeting, monkeypatch):
+    meeting = make_meeting(make_user())
+    participant = meeting.participants[0]
+    sent: list[str] = []
+    monkeypatch.setattr(email_service, "_smtp_connection", lambda: _FakeSmtp(sent))
+    at = datetime(2026, 12, 4, 17, 30, tzinfo=timezone.utc)
+
+    email_service.send_notulen_email(
+        recipient_email="a@b.c", recipient_name="A", meeting_title="T", scheduled_at=at,
+        checkin_url="http://x/check-in/t", pdf_bytes=b"%PDF", meeting_id=meeting.id, db=db_session,
+        participant_id=participant.id, version=1,
+    )
+    email_service.send_invitation_email(
+        recipient_email="a@b.c", recipient_name="A", meeting_title="T", scheduled_at=at, location="R",
+        checkin_token="tok", meeting_id=meeting.id, db=db_session,
+    )
+
+    assert all("05 Desember 2026 00:30 WIB" in _html_of(raw) for raw in sent) and len(sent) == 2
+
+
+def test_pdf_times_are_wib():
+    from app.services import pdf as pdf_service
+
+    at = datetime(2026, 12, 4, 17, 30, tzinfo=timezone.utc)
+    assert pdf_service._fmt_date_slash(at) == "05/12/2026"
+    assert pdf_service._fmt_time_wib(at) == "00:30 WIB"

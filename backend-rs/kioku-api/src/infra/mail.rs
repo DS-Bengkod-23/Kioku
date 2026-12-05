@@ -3,7 +3,7 @@
 //! Reset: error kirim tidak ditelan (pemanggil menjawab 500 tanpa audit log). Undangan: pemanggil
 //! menelan error dan mencatat `email_logs.status = failed`, sama seperti Python.
 
-use chrono::NaiveDateTime;
+use chrono::{DateTime, Utc};
 use kioku_common::mail::{self, esc, Smtp, SmtpConfig};
 
 use super::qr::qr_png;
@@ -70,19 +70,19 @@ impl Mailer {
         self.smtp.send(msg).await.map_err(bad)
     }
 
-    /// `send_invitation_email`: `scheduled_at` = waktu yang dipegang Python saat itu (UTC dari DB, atau
-    /// nilai request apa adanya bila jadwal ikut diubah di PATCH yang sama).
+    /// `send_invitation_email`: `scheduled_at` = instan UTC jadwal rapat, dicetak dalam WIB
+    /// (`services/datefmt.py::fmt_long_wib`).
     pub async fn send_invitation(
         &self,
         to_email: &str,
         to_name: &str,
         meeting_title: &str,
-        scheduled_at: NaiveDateTime,
+        scheduled_at: DateTime<Utc>,
         location: &str,
         checkin_token: &str,
     ) -> anyhow::Result<()> {
         let url = format!("{}/check-in/{checkin_token}", self.app_base_url);
-        let html = mail::invitation_html(to_name, meeting_title, &mail::strftime_dbyhm(scheduled_at), location, &url);
+        let html = mail::invitation_html(to_name, meeting_title, &mail::wib_long(scheduled_at), location, &url);
         let qr = mail::png_attachment("qr-checkin.png", qr_png(&url)?)?;
         let msg = self.smtp.message(to_email, &mail::invitation_subject(meeting_title), &html, vec![qr])?;
         self.smtp.send(msg).await

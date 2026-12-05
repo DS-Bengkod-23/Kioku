@@ -18,6 +18,7 @@ from app.models.participant import MeetingParticipant
 from app.models.summary import Summary
 from app.models.transcript import Transcript
 from app.schemas.notulen import NotulenMeta, SummaryUpdateRequest
+from app.services.datefmt import to_wib
 
 
 def is_notulen_visible(meeting: Meeting, user_id: uuid.UUID | None) -> bool:
@@ -232,7 +233,7 @@ def version_label(meeting: Meeting) -> str:
         return ""
     label = f"Versi {latest.version}"
     if _has_unsent_changes(meeting, latest):
-        label += f" · diperbarui {meeting.notulen_edited_at.strftime('%d/%m/%Y')}"
+        label += f" · diperbarui {to_wib(meeting.notulen_edited_at).strftime('%d/%m/%Y')}"
     return label
 
 

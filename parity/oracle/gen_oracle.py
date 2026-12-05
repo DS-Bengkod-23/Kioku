@@ -453,6 +453,8 @@ def mail_cases() -> dict:
     """Email undangan (+QR) dan pengingat action item asli dari services/email.py, plus strftime."""
     from datetime import datetime, timezone
 
+    from app.services.datefmt import fmt_long_wib
+
     class FakeDB:
         def add(self, _obj):
             pass
@@ -476,13 +478,15 @@ def mail_cases() -> dict:
         return {"task": task, "name": name, "due_date": "2026-12-04", "meeting_title": "Rapat Mingguan",
                 "action_url": "http://app.test/action-items", **_capture_email(send)}
 
-    stamps = [datetime(2026, 1, 2, 3, 4), datetime(2026, 12, 31, 23, 59), datetime(2026, 5, 9, 12, 0)]
+    # Naive = UTC; 2026-12-31 23:59 UTC dan 2026-12-04 17:30 UTC melewati pergantian hari WIB.
+    stamps = [datetime(2026, 1, 2, 3, 4), datetime(2026, 12, 31, 23, 59), datetime(2026, 5, 9, 12, 0),
+              datetime(2026, 12, 4, 17, 30)]
     return {
         "invitations": [invitation("Rapat Mingguan", "Budi", "Ruang 1"),
                         invitation("Rapat <Tim> & Évaluasi", "Siti Ä", ""),
                         invitation("Sync", "x@y.z", "Gedung A, Lt. 3")],
         "reminders": [reminder("Kirim laporan", "Budi"), reminder("Siapkan slide — revisi", "Ana Ö")],
-        "strftime": [[s.isoformat(), s.strftime("%d %B %Y %H:%M"), s.strftime("%d %B %Y")] for s in stamps],
+        "strftime": [[s.isoformat(), fmt_long_wib(s), s.strftime("%d %B %Y")] for s in stamps],
     }
 
 
@@ -980,39 +984,46 @@ def settings_defaults() -> dict:
     return {name: Settings.model_fields[name].default for name in RUST_SETTINGS}
 
 
+SECTIONS = {
+    "round2": round2_cases,
+    "fromisoformat": fromisoformat_cases,
+    "strip": strip_cases,
+    "format": format_cases,
+    "format_kwargs": lambda: {"a": "A{b}", "b": "B}}"},
+    "read_text_newlines": newline_cases,
+    "json_loads": json_loads_cases,
+    "float_repr": float_repr_cases,
+    "isoformat": isoformat_cases,
+    "content_type": content_type_cases,
+    "url": url_cases,
+    "jwt": jwt_cases,
+    "bcrypt": bcrypt_cases,
+    "limits_text": limits_text,
+    "google": google_cases,
+    "reset_email": reset_email_case,
+    "pil": pil_images,
+    "fastapi_validation": fastapi_validation_cases,
+    "fastapi_validation_t4": fastapi_validation_t4_cases,
+    "mail": mail_cases,
+    "qr": qr_cases,
+    "fernet": fernet_case,
+    "mutagen": mutagen_cases,
+    "settings_defaults": settings_defaults,
+}
+
+
 if __name__ == "__main__":
-    OUT.write_text(
-        json.dumps(
-            {
-                "round2": round2_cases(),
-                "fromisoformat": fromisoformat_cases(),
-                "strip": strip_cases(),
-                "format": format_cases(),
-                "format_kwargs": {"a": "A{b}", "b": "B}}"},
-                "read_text_newlines": newline_cases(),
-                "json_loads": json_loads_cases(),
-                "float_repr": float_repr_cases(),
-                "isoformat": isoformat_cases(),
-                "content_type": content_type_cases(),
-                "url": url_cases(),
-                "jwt": jwt_cases(),
-                "bcrypt": bcrypt_cases(),
-                "limits_text": limits_text(),
-                "google": google_cases(),
-                "reset_email": reset_email_case(),
-                "pil": pil_images(),
-                "fastapi_validation": fastapi_validation_cases(),
-                "fastapi_validation_t4": fastapi_validation_t4_cases(),
-                "mail": mail_cases(),
-                "qr": qr_cases(),
-                "fernet": fernet_case(),
-                "mutagen": mutagen_cases(),
-                "settings_defaults": settings_defaults(),
-            },
-            ensure_ascii=True,
-            indent=1,
-        ),
-        encoding="utf-8",
-        newline="\n",
-    )
-    print("written", OUT)
+    import sys
+
+    # Tanpa argumen: tulis ulang semuanya. Dengan nama bagian (mis. `mail fpdf_wrap`): hanya bagian
+    # itu yang dihitung ulang, sisanya dipertahankan — bagian acak (salt bcrypt, korpus) tidak berubah.
+    only = sys.argv[1:]
+    unknown = [name for name in only if name not in SECTIONS]
+    if unknown:
+        sys.exit(f"bagian tidak dikenal: {unknown}")
+    data = json.loads(OUT.read_text(encoding="utf-8")) if only else {}
+    for name, build in SECTIONS.items():
+        if not only or name in only:
+            data[name] = build()
+    OUT.write_text(json.dumps(data, ensure_ascii=True, indent=1), encoding="utf-8", newline="\n")
+    print("written", OUT, only or "(semua)")
