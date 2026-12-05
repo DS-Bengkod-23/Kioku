@@ -18,4 +18,5 @@ def get_public_config():
         recording_poll_max_minutes=settings.RECORDING_POLL_MAX_MINUTES,
         recording_chunk_seconds=settings.RECORDING_CHUNK_SECONDS,
         max_audio_duration_hours=settings.MAX_AUDIO_DURATION_HOURS,
+        recording_audio_retention_days=settings.RECORDING_AUDIO_RETENTION_DAYS,
     )

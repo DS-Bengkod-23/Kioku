@@ -227,6 +227,13 @@ def store_recording_result(
     return recording
 
 
+def audio_deleted_detail() -> str:
+    return (
+        f"Audio rekaman dihapus otomatis setelah {settings.RECORDING_AUDIO_RETENTION_DAYS} hari. "
+        "Transkrip dan notulen tetap tersedia."
+    )
+
+
 def get_recording_status(db: Session, meeting_id: uuid.UUID, user_id: uuid.UUID) -> Recording:
     meeting = _get_meeting_or_404(db, meeting_id)
     _require_participant(meeting, user_id)
@@ -256,6 +263,8 @@ def get_recording_audio(db: Session, meeting_id: uuid.UUID, user_id: uuid.UUID):
     recording = db.query(Recording).filter(Recording.meeting_id == meeting_id).first()
     if not recording:
         raise HTTPException(status_code=404, detail="Recording not found")
+    if recording.audio_deleted_at is not None:
+        raise HTTPException(status_code=410, detail=audio_deleted_detail())
 
     ext = recording.file_url.rsplit(".", 1)[-1].lower() if "." in recording.file_url else ""
     content_type = _AUDIO_CONTENT_TYPE_BY_EXT.get(ext, "application/octet-stream")

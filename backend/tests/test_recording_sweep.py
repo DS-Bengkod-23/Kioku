@@ -108,6 +108,17 @@ def test_idle_session_with_contiguous_chunks_is_finalized(db_session, new_sessio
     assert finalize_delays == [(session_id,)]
 
 
+def test_sweep_does_nothing_when_rust_owns_recordings(db_session, new_session, finalize_delays, monkeypatch):
+    # Kelompok `recordings` di gateway Rust: worker Rust yang menyapu, Celery diam.
+    monkeypatch.setattr(settings, "GATEWAY_RUST_ROUTES", "meetings, recordings")
+    meeting, session_id = new_session([0, 1, 2], idle_minutes=30)
+
+    sweep_recording_sessions_task()
+
+    assert _reload(db_session, session_id).status == "recording"
+    assert finalize_delays == []
+
+
 def test_chunks_after_a_gap_are_left_out_of_the_recording(
     db_session, new_session, fake_storage, fake_converter, pipeline_delays, finalize_delays
 ):

@@ -73,7 +73,8 @@ def test_upload_creates_queued_recording_locks_attendance_and_enqueues_pipeline(
 
     assert response.status_code == 202
     body = response.json()
-    assert set(body) == {"id", "file_url", "duration", "size", "uploaded_at", "processing_status"}
+    assert set(body) == {"id", "file_url", "duration", "size", "uploaded_at", "processing_status", "audio_deleted_at"}
+    assert body["audio_deleted_at"] is None
     assert body["processing_status"] == "queued"
     assert body["size"] == len(data)
     assert body["duration"] == pytest.approx(1.0, abs=0.01)

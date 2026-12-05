@@ -28,6 +28,7 @@ pub const DEFAULTS: &[(&str, &str)] = &[
     ("RECORDING_POLL_MAX_MINUTES", "60"),
     ("RECORDING_CHUNK_SECONDS", "10"),
     ("MAX_AUDIO_DURATION_HOURS", "2"),
+    ("RECORDING_AUDIO_RETENTION_DAYS", "30"),
 ];
 
 const ENV: Env = Env { defaults: DEFAULTS };
@@ -56,6 +57,7 @@ pub struct PublicConfig {
     pub recording_poll_max_minutes: i64,
     pub recording_chunk_seconds: i64,
     pub max_audio_duration_hours: i64,
+    pub recording_audio_retention_days: i64,
 }
 
 /// `[x.strip() for x in s.split(",")]` Python — elemen kosong tetap ada.
@@ -98,6 +100,7 @@ impl Config {
                 recording_poll_max_minutes: ENV.parse("RECORDING_POLL_MAX_MINUTES")?,
                 recording_chunk_seconds: ENV.parse("RECORDING_CHUNK_SECONDS")?,
                 max_audio_duration_hours: ENV.parse("MAX_AUDIO_DURATION_HOURS")?,
+                recording_audio_retention_days: ENV.parse("RECORDING_AUDIO_RETENTION_DAYS")?,
             },
         })
     }

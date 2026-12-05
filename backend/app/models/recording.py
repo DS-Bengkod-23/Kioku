@@ -40,6 +40,9 @@ class Recording(Base):
     processing_steps: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Diisi job hapus audio otomatis (RECORDING_AUDIO_RETENTION_DAYS): file audio sudah
+    # dihapus dari storage, baris + transkrip + notulen tetap ada.
+    audio_deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     deleted_by_admin_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

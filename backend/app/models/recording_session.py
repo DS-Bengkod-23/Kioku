@@ -58,3 +58,5 @@ class RecordingSession(Base):
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_now)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Kunci worker Rust saat memfinalisasi (antrean = sesi `finalizing`); diabaikan Celery.
+    finalize_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

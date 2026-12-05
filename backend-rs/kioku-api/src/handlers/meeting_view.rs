@@ -259,7 +259,7 @@ pub async fn load_full(db: &sqlx::PgPool, meeting: MeetingRow) -> Result<Meeting
     let id = meeting.id;
     let org = sqlx::query("SELECT id, name, email FROM users WHERE id = $1").bind(meeting.organizer_id).fetch_one(db).await?;
     let recording = sqlx::query(
-        "SELECT id, file_url, duration, size, uploaded_at, processing_status::text AS processing_status, deleted_at \
+        "SELECT id, file_url, duration, size, uploaded_at, processing_status::text AS processing_status, deleted_at, audio_deleted_at \
          FROM recordings WHERE meeting_id = $1",
     )
     .bind(id)
@@ -310,6 +310,7 @@ fn live_recording(r: &Option<PgRow>) -> Result<Option<(PyValue, String)>, ApiErr
         ("size", int(r.try_get::<i64, _>("size")?)),
         ("uploaded_at", ts(Some(r.try_get("uploaded_at")?))),
         ("processing_status", s(status.clone())),
+        ("audio_deleted_at", ts(r.try_get("audio_deleted_at")?)),
     ]);
     Ok(Some((json, status)))
 }

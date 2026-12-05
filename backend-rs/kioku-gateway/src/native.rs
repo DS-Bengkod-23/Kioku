@@ -58,10 +58,11 @@ mod tests {
             recording_poll_max_minutes: 60,
             recording_chunk_seconds: 10,
             max_audio_duration_hours: 2,
+            recording_audio_retention_days: 30,
         };
         assert_eq!(
             String::from_utf8(public_config_body(&p)).unwrap(),
-            r#"{"max_upload_size_mb":200,"allowed_audio_formats":["mp3","mp4","wav","m4a"],"avatar_max_size_mb":5,"recording_poll_interval_seconds":3,"recording_poll_max_minutes":60,"recording_chunk_seconds":10,"max_audio_duration_hours":2}"#
+            r#"{"max_upload_size_mb":200,"allowed_audio_formats":["mp3","mp4","wav","m4a"],"avatar_max_size_mb":5,"recording_poll_interval_seconds":3,"recording_poll_max_minutes":60,"recording_chunk_seconds":10,"max_audio_duration_hours":2,"recording_audio_retention_days":30}"#
         );
     }
 }

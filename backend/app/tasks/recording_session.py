@@ -25,7 +25,10 @@ def finalize_recording_session_task(self, session_id: str):
 def sweep_recording_sessions_task():
     """Dijalankan Celery beat tiap RECORDING_SWEEP_INTERVAL_MINUTES: finalisasi sesi
     terlantar, antre ulang sesi yang macet di `finalizing`, dan bersihkan potongan
-    sesi gagal yang melewati masa simpan."""
+    sesi gagal yang melewati masa simpan. No-op kalau kelompok `recordings` dijawab Rust:
+    worker Rust yang menjalankan sweep (dan finalize) dari tabel recording_sessions."""
+    if "recordings" in settings.rust_route_groups:
+        return
     db = SessionLocal()
     try:
         session_service.sweep_abandoned_sessions(db)

@@ -11,6 +11,8 @@ class RecordingResponse(BaseModel):
     size: int
     uploaded_at: datetime
     processing_status: str
+    # Terisi kalau audio sudah dihapus otomatis (RECORDING_AUDIO_RETENTION_DAYS).
+    audio_deleted_at: Optional[datetime] = None
 
     @model_validator(mode="before")
     @classmethod
@@ -27,6 +29,7 @@ class RecordingResponse(BaseModel):
             "size": data.size,
             "uploaded_at": data.uploaded_at,
             "processing_status": status,
+            "audio_deleted_at": data.audio_deleted_at,
         }
 
 

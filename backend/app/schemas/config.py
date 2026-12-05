@@ -13,3 +13,4 @@ class PublicConfigResponse(BaseModel):
     recording_poll_max_minutes: int
     recording_chunk_seconds: int
     max_audio_duration_hours: int
+    recording_audio_retention_days: int

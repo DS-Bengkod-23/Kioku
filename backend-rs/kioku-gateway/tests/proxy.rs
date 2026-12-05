@@ -35,6 +35,7 @@ fn test_config(upstream: SocketAddr, pool_idle: Duration) -> Config {
             recording_poll_max_minutes: 60,
             recording_chunk_seconds: 10,
             max_audio_duration_hours: 2,
+            recording_audio_retention_days: 30,
         },
     }
 }

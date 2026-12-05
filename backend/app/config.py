@@ -145,10 +145,13 @@ class Settings(BaseSettings):
     # satu proses per CPU, masing-masing ±60–140 MB.
     CELERY_WORKER_CONCURRENCY: int = 2
 
-    # Gateway Rust (rewrite Tahap 2) di port 8000, di depan FastAPI. Tidak dibaca
-    # Python; didefinisikan di sini supaya default tetap satu sumber (oracle Rust).
+    # Gateway Rust (rewrite Tahap 2) di port 8000, di depan FastAPI. Selain
+    # GATEWAY_RUST_ROUTES tidak dibaca Python; didefinisikan di sini supaya default tetap
+    # satu sumber (oracle Rust).
     # GATEWAY_RUST_ROUTES: kelompok rute yang dijawab Rust, dipisah koma (kosong =
-    # semua diteruskan ke FastAPI). Kelompok saat ini: health, config, auth, profile, admin.
+    # semua diteruskan ke FastAPI). Kelompok: health, config, auth, profile, admin,
+    # meetings, checkin, action_items, recordings. Dengan `recordings`, pekerjaan latar
+    # rekam langsung juga pindah ke worker Rust dan sweep Celery diam.
     GATEWAY_RUST_ROUTES: str = ""
     GATEWAY_UPSTREAM_URL: str = "http://backend-api:8000"
     GATEWAY_UPSTREAM_CONNECT_TIMEOUT_SECONDS: int = 5
@@ -198,6 +201,10 @@ class Settings(BaseSettings):
     RECORDING_SWEEP_INTERVAL_MINUTES: int = 5
     RECORDING_OUTPUT_SAMPLE_RATE: int = 16000
     RECORDING_OUTPUT_BITRATE_KBPS: int = 48
+    # Audio rekaman yang sudah selesai/gagal diproses dihapus otomatis sekian hari setelah
+    # diupload (transkrip & notulen tetap). 0 = tidak pernah. Dijalankan worker Rust
+    # (kelompok `recordings` di GATEWAY_RUST_ROUTES); angkanya juga dikirim lewat GET /config.
+    RECORDING_AUDIO_RETENTION_DAYS: int = 30
 
     # App
     APP_ENV: str = "development"
@@ -220,6 +227,10 @@ class Settings(BaseSettings):
     @property
     def allowed_audio_formats_list(self) -> list[str]:
         return [fmt.strip() for fmt in self.ALLOWED_AUDIO_FORMATS.split(",")]
+
+    @property
+    def rust_route_groups(self) -> set[str]:
+        return {g.strip() for g in self.GATEWAY_RUST_ROUTES.split(",") if g.strip()}
 
     @property
     def max_audio_duration_seconds(self) -> float:

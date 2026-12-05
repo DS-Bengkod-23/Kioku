@@ -20,6 +20,7 @@ def test_public_config_exposes_live_recording_limits(client):
 
     assert body["recording_chunk_seconds"] == settings.RECORDING_CHUNK_SECONDS
     assert body["max_audio_duration_hours"] == settings.MAX_AUDIO_DURATION_HOURS
+    assert body["recording_audio_retention_days"] == settings.RECORDING_AUDIO_RETENTION_DAYS
 
 
 def test_public_config_only_exposes_whitelisted_fields(client):
@@ -35,4 +36,5 @@ def test_public_config_only_exposes_whitelisted_fields(client):
         "recording_poll_max_minutes",
         "recording_chunk_seconds",
         "max_audio_duration_hours",
+        "recording_audio_retention_days",
     }

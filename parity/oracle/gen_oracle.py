@@ -886,6 +886,8 @@ RUST_SETTINGS = [
     "EMAIL_VERIFICATION_TOKEN_EXPIRE_MINUTES",
     # review verifikasi email (angka yang tadinya tertanam di kode)
     "GOOGLE_CERTS_TIMEOUT_SECONDS", "GEMINI_UPLOAD_STATUS_RETRIES", "PIPELINE_DB_MAX_CONNECTIONS",
+    # Tahap 5 (rekaman, rekam langsung, hapus audio otomatis)
+    "RECORDING_AUDIO_RETENTION_DAYS",
 ]
 
 
