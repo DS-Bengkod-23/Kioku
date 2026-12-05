@@ -80,6 +80,7 @@ mlruns/
 minio_data/
 uploads/
 recordings/
+!parity/recordings/
 
 # ================================
 # Logs

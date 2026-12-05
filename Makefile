@@ -1,4 +1,4 @@
-.PHONY: init up down logs migrate restart build check pre-commit infra build-worker build-api build-frontend test parity rs-test parity-gateway parity-auth parity-meetings
+.PHONY: init up down logs migrate restart build check pre-commit infra build-worker build-api build-frontend test parity rs-test parity-gateway parity-auth parity-meetings parity-recordings
 
 # Setup awal — bikin .env dari .env.example kalau belum ada (tidak menimpa yang sudah ada)
 init:
@@ -67,6 +67,7 @@ parity:
 	$(MAKE) parity-gateway
 	$(MAKE) parity-auth
 	$(MAKE) parity-meetings
+	$(MAKE) parity-recordings
 
 # Test paritas gateway Rust (rewrite Tahap 2): request yang sama ke FastAPI langsung,
 # gateway mode proxy, dan gateway mode rute native; hasilnya harus identik.
@@ -91,6 +92,16 @@ parity-meetings:
 	docker compose --profile parity run --rm --build parity-tests python /app/parity/ensure_db.py
 	docker compose --profile parity up -d --build mock-gemini parity-api parity-gw-native
 	docker compose --profile parity run --rm parity-tests python -m pytest -p no:cacheprovider /app/parity/meetings $(if $(PARITY_K),-k "$(PARITY_K)")
+	docker compose --profile parity stop parity-api parity-gw-native
+
+# Test paritas endpoint rekaman + sesi rekam langsung (rewrite Tahap 5). Worker rekaman Rust
+# (parity-rust) dimatikan supaya tidak ikut memfinalisasi sesi milik run FastAPI. Subset:
+#   make parity-recordings PARITY_K=session
+parity-recordings:
+	docker compose --profile parity stop parity-rust
+	docker compose --profile parity run --rm --build parity-tests python /app/parity/ensure_db.py
+	docker compose --profile parity up -d --build mock-gemini parity-api parity-gw-native
+	docker compose --profile parity run --rm parity-tests python -m pytest -p no:cacheprovider /app/parity/recordings $(if $(PARITY_K),-k "$(PARITY_K)")
 	docker compose --profile parity stop parity-api parity-gw-native
 
 # Test unit + integrasi crate Rust (backend-rs/) di image dev. Cache cargo disimpan
