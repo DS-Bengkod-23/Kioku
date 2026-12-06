@@ -237,10 +237,26 @@ def version_label(meeting: Meeting) -> str:
     return label
 
 
+def _lock_meeting(db: Session, meeting_id: uuid.UUID) -> Meeting:
+    """Kunci baris meeting `FOR UPDATE` dan segarkan relasi agar dua publish/resend serentak
+    tidak sama-sama lolos cek status lalu menerbitkan dua versi beruntun."""
+    meeting = (
+        db.query(Meeting)
+        .filter(Meeting.id == meeting_id)
+        .with_for_update()
+        .populate_existing()
+        .first()
+    )
+    if not meeting:
+        raise HTTPException(status_code=404, detail="Meeting not found")
+    db.expire(meeting, ["summary", "notulen_versions", "action_items"])
+    return meeting
+
+
 def _send_new_version(db: Session, meeting: Meeting, user_id: uuid.UUID) -> Meeting:
     """Buat versi published berikutnya lalu antrikan email. Dipakai publish dan kirim ulang."""
     # Tarik max dari DB (bukan dari relasi yang mungkin basi): dua request bersamaan
-    # akan sama-sama menghitung n+1, dan unique (meeting_id, version) menolak yang kalah.
+    # diserialkan lewat `FOR UPDATE` pada baris meeting, ditambah unique (meeting_id, version).
     latest_number = (
         db.query(func.max(NotulenVersion.version))
         .filter(
@@ -250,6 +266,9 @@ def _send_new_version(db: Session, meeting: Meeting, user_id: uuid.UUID) -> Meet
         .scalar()
     ) or 0
     version = latest_number + 1
+    now = datetime.now(timezone.utc)
+    if meeting.notulen_edited_at is not None and now < meeting.notulen_edited_at:
+        now = meeting.notulen_edited_at
 
     db.add(
         NotulenVersion(
@@ -258,6 +277,7 @@ def _send_new_version(db: Session, meeting: Meeting, user_id: uuid.UUID) -> Meet
             version=version,
             content=build_published_snapshot(meeting),
             created_by=user_id,
+            created_at=now,
         )
     )
     meeting.notulen_status = NotulenStatus.published
@@ -277,7 +297,8 @@ def _send_new_version(db: Session, meeting: Meeting, user_id: uuid.UUID) -> Meet
 
 
 def publish_notulen(db: Session, meeting_id: uuid.UUID, user_id: uuid.UUID) -> Meeting:
-    meeting = get_organizer_meeting(db, meeting_id, user_id)
+    get_organizer_meeting(db, meeting_id, user_id)
+    meeting = _lock_meeting(db, meeting_id)
     if meeting.summary is None or meeting.notulen_status is None:
         raise HTTPException(status_code=404, detail="Notulen belum tersedia")
     if meeting.notulen_status != NotulenStatus.draft:
@@ -286,7 +307,8 @@ def publish_notulen(db: Session, meeting_id: uuid.UUID, user_id: uuid.UUID) -> M
 
 
 def resend_notulen(db: Session, meeting_id: uuid.UUID, user_id: uuid.UUID) -> Meeting:
-    meeting = get_organizer_meeting(db, meeting_id, user_id)
+    get_organizer_meeting(db, meeting_id, user_id)
+    meeting = _lock_meeting(db, meeting_id)
     if meeting.summary is None:
         raise HTTPException(status_code=404, detail="Notulen belum tersedia")
     if meeting.notulen_status != NotulenStatus.published:

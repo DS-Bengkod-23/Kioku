@@ -290,3 +290,104 @@ def test_pdf_times_are_wib():
     at = datetime(2026, 12, 4, 17, 30, tzinfo=timezone.utc)
     assert pdf_service._fmt_date_slash(at) == "05/12/2026"
     assert pdf_service._fmt_time_wib(at) == "00:30 WIB"
+
+
+def _run_concurrent_notulen_race(ctx, call_fn):
+    """Jalankan dua sesi paralel di mana sesi kedua mulai tepat sebelum sesi pertama commit,
+    lalu menghitung nomor versi tepat sesudah sesi pertama commit."""
+    import threading
+    import time
+
+    from fastapi import HTTPException
+    from sqlalchemy import event
+    from sqlalchemy.orm import sessionmaker
+
+    SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=ctx.db.get_bind())
+    s1, s2 = SessionLocal(), SessionLocal()
+    t1_before_commit = threading.Event()
+    t2_begun = threading.Event()
+    t1_committed = threading.Event()
+
+    @event.listens_for(s1, "before_commit")
+    def _on_s1_before_commit(session):
+        t1_before_commit.set()
+        t2_begun.wait(timeout=2.0)
+        time.sleep(0.05)
+
+    @event.listens_for(s1, "after_commit")
+    def _on_s1_after_commit(session):
+        t1_committed.set()
+
+    @event.listens_for(s2, "after_begin")
+    def _on_s2_after_begin(session, transaction, connection):
+        t2_begun.set()
+
+    @event.listens_for(s2, "do_orm_execute")
+    def _on_s2_orm_exec(orm_execute_state):
+        if "max(" in str(orm_execute_state.statement).lower():
+            t1_committed.wait(timeout=2.0)
+
+    outcomes: list = []
+    lock = threading.Lock()
+
+    def run_one(sess, wait_start: bool):
+        try:
+            if wait_start:
+                t1_before_commit.wait(timeout=2.0)
+            call_fn(sess)
+            with lock:
+                outcomes.append(("ok", 200))
+        except HTTPException as exc:
+            with lock:
+                outcomes.append(("err", exc.status_code, exc.detail))
+        finally:
+            sess.close()
+
+    t1 = threading.Thread(target=run_one, args=(s1, False))
+    t2 = threading.Thread(target=run_one, args=(s2, True))
+    t1.start()
+    t2.start()
+    t1.join(timeout=5.0)
+    t2.join(timeout=5.0)
+    return outcomes
+
+
+def test_concurrent_publish_only_creates_one_version(ctx, delays):
+    outcomes = _run_concurrent_notulen_race(
+        ctx, lambda s: notulen_service.publish_notulen(s, ctx.id, ctx.organizer.id)
+    )
+
+    statuses = sorted(o[1] for o in outcomes)
+    assert statuses == [200, 409], f"expected one 200 and one 409, got {outcomes}"
+    assert delays == [(str(ctx.id), 1)]
+    ctx.db.expire_all()
+    versions = [
+        v.version
+        for v in ctx.db.query(NotulenVersion)
+        .filter_by(meeting_id=ctx.id, kind=NotulenVersionKind.published)
+        .order_by(NotulenVersion.version)
+        .all()
+    ]
+    assert versions == [1]
+
+
+def test_concurrent_resend_only_creates_one_version(client, ctx, delays):
+    _publish(client, ctx)
+    _edit(client, ctx)
+
+    outcomes = _run_concurrent_notulen_race(
+        ctx, lambda s: notulen_service.resend_notulen(s, ctx.id, ctx.organizer.id)
+    )
+
+    statuses = sorted(o[1] for o in outcomes)
+    assert statuses == [200, 409], f"expected one 200 and one 409, got {outcomes}"
+    assert delays == [(str(ctx.id), 1), (str(ctx.id), 2)]
+    ctx.db.expire_all()
+    versions = [
+        v.version
+        for v in ctx.db.query(NotulenVersion)
+        .filter_by(meeting_id=ctx.id, kind=NotulenVersionKind.published)
+        .order_by(NotulenVersion.version)
+        .all()
+    ]
+    assert versions == [1, 2]

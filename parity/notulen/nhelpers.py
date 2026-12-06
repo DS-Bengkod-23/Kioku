@@ -97,18 +97,31 @@ def drain_python_send() -> None:
     mh.drain_python_tasks()
 
 
-def settle_rust_send(db, timeout=15.0, quiet=1.0) -> None:
-    """Pengiriman Rust di latar: tunggu sampai baris `email_logs` distribution berhenti bertambah
-    (semua log ditulis dalam satu commit setelah email terakhir)."""
-    deadline, last, since = time.monotonic() + timeout, -1, time.monotonic()
+def dist_count(db) -> int:
+    n = db.execute(text("SELECT count(*) FROM email_logs WHERE type = 'distribution'")).scalar()
+    db.rollback()
+    return int(n or 0)
+
+
+def _tokenized_recipient_count(db) -> int:
+    n = db.execute(text("SELECT count(*) FROM invitations WHERE token <> ''")).scalar()
+    db.rollback()
+    return int(n or 0)
+
+
+def settle_rust_send(db, before: int = 0, timeout: float = 15.0) -> None:
+    """Pengiriman Rust di latar: `notulen_send::send` menulis seluruh baris `email_logs`
+    distribution dalam satu commit setelah semua email terkirim. Tunggu sampai seluruh baris
+    penerima bertoken masuk (atau langsung kembali bila tidak ada penerima bertoken)."""
+    expected = _tokenized_recipient_count(db)
+    if expected == 0:
+        return
+    target = before + expected
+    deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        n = db.execute(text("SELECT count(*) FROM email_logs WHERE type = 'distribution'")).scalar()
-        db.rollback()
-        if n != last:
-            last, since = n, time.monotonic()
-        elif time.monotonic() - since >= quiet:
+        if dist_count(db) >= target:
             return
-        time.sleep(0.1)
+        time.sleep(0.05)
 
 
 def pdf_pages(data: bytes) -> list[str]:
@@ -177,8 +190,13 @@ def run_send(client, db, users, reqs, setup=None, direct=False) -> dict:
     marker = mh.mail_marker()
     responses = []
     for r in reqs:
-        responses.append(mh.response_snapshot(mh.CanonResponse(mh.send(client, r, ip)), norm))
-        drain_python_send() if direct else settle_rust_send(db)
+        before = dist_count(db)
+        raw_resp = mh.CanonResponse(mh.send(client, r, ip))
+        responses.append(mh.response_snapshot(raw_resp, norm))
+        if direct:
+            drain_python_send()
+        elif raw_resp.status_code == 200 and r.path.endswith(("/notulen/publish", "/notulen/resend")):
+            settle_rust_send(db, before=before)
     time.sleep(0.3)
     return {"responses": responses, "db": db_snapshot(db, norm),
             "mail": notulen_mail_snapshot(mh.new_mails(marker), norm)}

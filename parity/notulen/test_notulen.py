@@ -133,3 +133,97 @@ PDF_CASES = {
 def test_pdf(http, db, name):
     reqs, setup = PDF_CASES[name]
     check(http, db, SEND_USERS, reqs, setup)
+
+
+# ---- regresi review Tahap 6: settle >1 dtk & balapan publish/resend serentak ------------------
+
+
+def test_settle_rust_send_waits_past_one_second(db):
+    import threading
+    import time
+    import uuid
+
+    from nhelpers import settle_rust_send
+
+    mhelpers.truncate_all()
+    mhelpers.seed(db, [ORG, BUDI])
+    add_meeting(db, "m1", ORG, [BUDI], notulen="draft")
+    db.commit()
+
+    def delayed_insert():
+        time.sleep(1.2)
+        with db.get_bind().begin() as conn:
+            conn.execute(
+                mhelpers.text(
+                    "INSERT INTO email_logs (id, recipient, type, meeting_id, sent_at, status) "
+                    "VALUES (:id, :r, 'distribution', :m, :t, 'sent')"
+                ),
+                dict(id=uuid.uuid4(), r=BUDI.mail, m=sid("m1"), t=SEED_TIME),
+            )
+
+    worker = threading.Thread(target=delayed_insert)
+    worker.start()
+    try:
+        settle_rust_send(db)
+        n = db.execute(mhelpers.text("SELECT count(*) FROM email_logs WHERE type = 'distribution'")).scalar()
+        db.rollback()
+        assert n == 1
+    finally:
+        worker.join(timeout=5.0)
+
+
+@pytest.mark.parametrize("engine", ["direct", "native"])
+def test_concurrent_publish_and_resend(http, db, engine):
+    from concurrent.futures import ThreadPoolExecutor
+    import threading
+
+    import httpx
+    from auth_helpers import access_token_for
+    from nhelpers import dist_count, drain_python_send, settle_rust_send
+
+    mhelpers.truncate_all()
+    mhelpers.seed(db, SEND_USERS)
+    ready()(db)
+    db.commit()
+    mhelpers.purge_python_tasks()
+
+    base_url = str(http[engine].base_url)
+    headers = {"authorization": f"Bearer {access_token_for(ORG.id)}"}
+    base_path = f"{M}/{sid('m1')}"
+
+    def burst(path: str, n_workers: int = 6) -> list[int]:
+        barrier = threading.Barrier(n_workers)
+
+        def call(_: int) -> int:
+            with httpx.Client(base_url=base_url, timeout=15.0) as c:
+                barrier.wait(timeout=5.0)
+                return c.post(path, headers=headers).status_code
+
+        with ThreadPoolExecutor(max_workers=n_workers) as pool:
+            return sorted(pool.map(call, range(n_workers)))
+
+    before = dist_count(db)
+    assert burst(f"{base_path}/notulen/publish") == [200, 409, 409, 409, 409, 409]
+    drain_python_send() if engine == "direct" else settle_rust_send(db, before=before)
+
+    versions = db.execute(
+        mhelpers.text("SELECT version FROM notulen_versions WHERE kind = 'published' ORDER BY version")
+    ).scalars().all()
+    dist_after_pub = dist_count(db)
+    assert versions == [1]
+    assert dist_after_pub == 2
+
+    assert http[engine].patch(f"{base_path}/summary", json={"tldr": "Revisi serentak"}, headers=headers).status_code == 200
+    before = dist_count(db)
+    assert burst(f"{base_path}/notulen/resend") == [200, 409, 409, 409, 409, 409]
+    drain_python_send() if engine == "direct" else settle_rust_send(db, before=before)
+
+    versions = db.execute(
+        mhelpers.text("SELECT version FROM notulen_versions WHERE kind = 'published' ORDER BY version")
+    ).scalars().all()
+    dist_after_resend = db.execute(
+        mhelpers.text("SELECT count(*) FROM email_logs WHERE type = 'distribution'")
+    ).scalar()
+    db.rollback()
+    assert versions == [1, 2]
+    assert dist_after_resend == 4

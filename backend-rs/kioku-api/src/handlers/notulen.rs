@@ -231,10 +231,39 @@ async fn published_snapshot(tx: &mut sqlx::PgConnection, meeting_id: Uuid) -> Re
     ]))
 }
 
-/// `_send_new_version`: versi published berikutnya (nomor dari DB), status `published`, lalu kirim
-/// di latar. Unique (meeting_id, version) menolak request kembar → 409 khusus.
-async fn send_new_version(st: &ApiState, meeting_id: Uuid, user_id: Uuid) -> Result<Response<Body>, ApiError> {
-    let mut tx = st.db.begin().await?;
+/// Kunci baris meeting `FOR UPDATE` di dalam transaksi tulis agar dua publish/kirim ulang
+/// bersamaan tidak sama-sama lolos cek status lalu menerbitkan dua versi beruntun.
+async fn lock_meeting_state(
+    tx: &mut sqlx::PgConnection,
+    meeting_id: Uuid,
+) -> Result<(Option<String>, Option<chrono::DateTime<Utc>>, bool), ApiError> {
+    let row = sqlx::query(
+        "SELECT notulen_status::text AS notulen_status, notulen_edited_at FROM meetings WHERE id = $1 FOR UPDATE",
+    )
+    .bind(meeting_id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(|| not_found("Meeting not found"))?;
+    let status: Option<String> = row.try_get("notulen_status")?;
+    let edited_at: Option<chrono::DateTime<Utc>> = row.try_get("notulen_edited_at")?;
+    let has_sum = sqlx::query("SELECT 1 FROM summaries WHERE meeting_id = $1")
+        .bind(meeting_id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .is_some();
+    Ok((status, edited_at, has_sum))
+}
+
+/// `_send_new_version`: versi published berikutnya (nomor dari DB di dalam transaksi yang sudah
+/// mengunci baris `meetings`), status `published`, lalu kirim di latar. Unique (meeting_id, version)
+/// tetap dijaga sebagai pelindung berlapis → 409 khusus.
+async fn send_new_version(
+    st: &ApiState,
+    mut tx: sqlx::Transaction<'_, sqlx::Postgres>,
+    meeting_id: Uuid,
+    user_id: Uuid,
+    edited_at: Option<chrono::DateTime<Utc>>,
+) -> Result<Response<Body>, ApiError> {
     let latest: Option<i32> = sqlx::query_scalar(
         "SELECT max(version) FROM notulen_versions WHERE meeting_id = $1 AND kind = 'published'",
     )
@@ -243,6 +272,7 @@ async fn send_new_version(st: &ApiState, meeting_id: Uuid, user_id: Uuid) -> Res
     .await?;
     let version = latest.unwrap_or(0) + 1;
     let content = published_snapshot(&mut tx, meeting_id).await?;
+    let created_at = edited_at.map_or_else(Utc::now, |ed| Utc::now().max(ed));
     let insert = sqlx::query(
         "INSERT INTO notulen_versions (id, meeting_id, kind, version, content, created_by, created_at) \
          VALUES ($1, $2, 'published', $3, $4::jsonb, $5, $6)",
@@ -252,7 +282,7 @@ async fn send_new_version(st: &ApiState, meeting_id: Uuid, user_id: Uuid) -> Res
     .bind(version)
     .bind(content)
     .bind(user_id)
-    .bind(Utc::now())
+    .bind(created_at)
     .execute(&mut *tx)
     .await;
     let conflict = || ApiError::detail(StatusCode::CONFLICT, "Notulen sedang dikirim, muat ulang halaman");
@@ -283,14 +313,16 @@ pub async fn publish(st: &ApiState, m: Matched, req: Request<Body>) -> Result<Re
     let id = take(&mut errs, path_uuid(&m.params[0], "meeting_id"));
     finish(errs)?;
     let id = id.expect("lolos validasi");
-    let meeting = organizer_meeting(st, id, &u).await?;
-    if !has_summary(st, id).await? || meeting.notulen_status.is_none() {
+    organizer_meeting(st, id, &u).await?;
+    let mut tx = st.db.begin().await?;
+    let (status, edited_at, has_sum) = lock_meeting_state(&mut tx, id).await?;
+    if !has_sum || status.is_none() {
         return Err(not_found(NOT_AVAILABLE));
     }
-    if meeting.notulen_status.as_deref() != Some("draft") {
+    if status.as_deref() != Some("draft") {
         return Err(ApiError::detail(StatusCode::CONFLICT, "Notulen sudah dipublikasikan"));
     }
-    send_new_version(st, id, u.id).await
+    send_new_version(st, tx, id, u.id, edited_at).await
 }
 
 /// `POST /meetings/{id}/notulen/resend`: hanya kalau ada perubahan sejak versi terakhir.
@@ -300,19 +332,27 @@ pub async fn resend(st: &ApiState, m: Matched, req: Request<Body>) -> Result<Res
     let id = take(&mut errs, path_uuid(&m.params[0], "meeting_id"));
     finish(errs)?;
     let id = id.expect("lolos validasi");
-    let meeting = organizer_meeting(st, id, &u).await?;
-    if !has_summary(st, id).await? {
+    organizer_meeting(st, id, &u).await?;
+    let mut tx = st.db.begin().await?;
+    let (status, edited_at, has_sum) = lock_meeting_state(&mut tx, id).await?;
+    if !has_sum {
         return Err(not_found(NOT_AVAILABLE));
     }
-    if meeting.notulen_status.as_deref() != Some("published") {
+    if status.as_deref() != Some("published") {
         return Err(ApiError::detail(StatusCode::CONFLICT, "Notulen belum dipublikasikan"));
     }
-    let latest = latest_published(&st.db, id).await?;
-    let unsent = matches!((latest, meeting.notulen_edited_at), (Some((_, created)), Some(edited)) if edited > created);
+    let latest: Option<(i32, chrono::DateTime<Utc>)> = sqlx::query_as(
+        "SELECT version, created_at FROM notulen_versions WHERE meeting_id = $1 AND kind = 'published' \
+         ORDER BY version DESC LIMIT 1",
+    )
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let unsent = matches!((latest, edited_at), (Some((_, created)), Some(edited)) if edited > created);
     if !unsent {
         return Err(ApiError::detail(StatusCode::CONFLICT, "Tidak ada perubahan sejak versi terakhir"));
     }
-    send_new_version(st, id, u.id).await
+    send_new_version(st, tx, id, u.id, edited_at).await
 }
 
 /// `Content-Disposition` PDF rapat. Starlette meng-encode nilai header sebagai latin-1: judul dengan
