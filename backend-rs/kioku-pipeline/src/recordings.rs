@@ -1,6 +1,4 @@
-//! Pekerjaan latar rekaman (rewrite Tahap 5), pengganti `finalize_recording_session_task` dan
-//! `sweep_recording_sessions_task` (Celery). Aktif bila kelompok `recordings` ada di
-//! `GATEWAY_RUST_ROUTES` (satu saklar dengan endpoint-nya); task Python menjadi no-op saat itu.
+//! Pekerjaan latar rekaman: finalize rekam langsung (`ffmpeg`) dan sweep berkala.
 //!
 //! - **Finalize**: antreannya = sesi `finalizing` di tabel `recording_sessions`. Satu sesi diambil
 //!   dengan kunci `finalize_locked_until` (`FOR UPDATE SKIP LOCKED`), kuncinya diperpanjang selama
@@ -56,20 +54,7 @@ pub struct RecConfig {
     pub poll_interval: Duration,
 }
 
-/// `GATEWAY_RUST_ROUTES` berisi `recordings`?
-pub fn recordings_enabled(routes: &str) -> bool {
-    routes.split(',').any(|g| g.trim() == "recordings")
-}
-
-/// `None` bila kelompok `recordings` masih dijawab FastAPI (Celery yang memfinalisasi & sweep).
-pub fn config_from_env() -> Result<Option<RecConfig>> {
-    if !recordings_enabled(&ENV.required("GATEWAY_RUST_ROUTES")?) {
-        return Ok(None);
-    }
-    let engine = ENV.required("PIPELINE_ENGINE")?;
-    if engine != "rust" {
-        return Err(anyhow!("kelompok recordings di GATEWAY_RUST_ROUTES butuh PIPELINE_ENGINE=rust (sekarang {engine:?})"));
-    }
+pub fn config_from_env() -> Result<RecConfig> {
     let minutes = |name: &str| -> Result<i64> { ENV.parse::<i64>(name) };
     let lease_minutes = minutes("RECORDING_FINALIZE_STALE_MINUTES")?;
     let heartbeat = Duration::from_secs(ENV.parse::<u64>("PIPELINE_HEARTBEAT_SECONDS")?.max(1));
@@ -83,7 +68,7 @@ pub fn config_from_env() -> Result<Option<RecConfig>> {
     if sweep <= 0 {
         return Err(anyhow!("RECORDING_SWEEP_INTERVAL_MINUTES harus > 0"));
     }
-    Ok(Some(RecConfig {
+    Ok(RecConfig {
         database_url: ENV.required("DATABASE_URL")?,
         db_max_connections: ENV.parse::<u32>("RECORDING_WORKER_DB_MAX_CONNECTIONS")?.max(2),
         minio_endpoint: ENV.required("MINIO_ENDPOINT")?,
@@ -94,8 +79,6 @@ pub fn config_from_env() -> Result<Option<RecConfig>> {
         limits: StoreLimits {
             max_upload_size_mb: ENV.parse("MAX_UPLOAD_SIZE_MB")?,
             max_audio_duration_hours: ENV.parse("MAX_AUDIO_DURATION_HOURS")?,
-            llm_provider: ENV.required("LLM_PROVIDER")?,
-            openai_transcribe_max_upload_mb: ENV.parse("OPENAI_TRANSCRIBE_MAX_UPLOAD_MB")?,
         },
         sample_rate: ENV.parse("RECORDING_OUTPUT_SAMPLE_RATE")?,
         bitrate_kbps: ENV.parse("RECORDING_OUTPUT_BITRATE_KBPS")?,
@@ -107,7 +90,7 @@ pub fn config_from_env() -> Result<Option<RecConfig>> {
         audio_retention_days: ENV.parse("RECORDING_AUDIO_RETENTION_DAYS")?,
         time_limit: Duration::from_secs(ENV.parse("PIPELINE_SOFT_TIME_LIMIT_SECONDS")?),
         poll_interval: Duration::from_secs(ENV.parse::<u64>("PIPELINE_POLL_INTERVAL_SECONDS")?.max(1)),
-    }))
+    })
 }
 
 // ---- antrean finalize (kunci + fencing) ------------------------------------------------------
@@ -581,13 +564,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn switch_reads_gateway_route_list() {
-        assert!(recordings_enabled("auth, recordings"));
-        assert!(!recordings_enabled("auth,recording"));
-        assert!(!recordings_enabled(""));
-    }
-
-    #[test]
     fn conversion_error_matches_python() {
         assert_eq!(conversion_error("  \n", 1), "Konversi audio gagal: ffmpeg keluar dengan kode 1");
         assert_eq!(conversion_error("x\n", -9), "Konversi audio gagal: x");
@@ -618,7 +594,7 @@ mod tests {
             minio_secret_key: String::new(),
             minio_bucket: String::new(),
             minio_secure: false,
-            limits: StoreLimits { max_upload_size_mb: 200, max_audio_duration_hours: 2, llm_provider: "gemini".into(), openai_transcribe_max_upload_mb: 25 },
+            limits: StoreLimits { max_upload_size_mb: 200, max_audio_duration_hours: 2 },
             sample_rate: 16000,
             bitrate_kbps: 48,
             lease: Duration::from_secs(60),

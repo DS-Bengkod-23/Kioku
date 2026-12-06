@@ -367,7 +367,7 @@ pub(crate) fn content_disposition(title: &str) -> Result<HeaderValue, ApiError> 
 }
 
 pub(crate) fn pdf_assets(st: &ApiState) -> Result<std::sync::Arc<crate::pdf::PdfAssets>, ApiError> {
-    st.pdf.clone().ok_or_else(|| ApiError::internal("aset PDF tidak dimuat (kelompok notulen tidak aktif)"))
+    Ok(st.pdf.clone())
 }
 
 /// `GET /meetings/{id}/notulen.pdf`: akses seperti `get_meeting` (peserta), semua action item.

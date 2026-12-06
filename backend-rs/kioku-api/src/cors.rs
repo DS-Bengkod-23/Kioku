@@ -1,7 +1,5 @@
-//! CORS untuk respons yang dijawab gateway sendiri, meniru `CORSMiddleware` Starlette
-//! 0.46 dengan konfigurasi `backend/app/main.py`: origin dari `CORS_ORIGINS`,
-//! `allow_credentials=True`, methods dan headers `*`. Respons yang diteruskan ke
-//! FastAPI sudah diberi header CORS oleh FastAPI sendiri dan tidak disentuh di sini.
+//! CORS untuk `kioku-api`, meniru `CORSMiddleware` Starlette 0.46:
+//! origin dari `CORS_ORIGINS`, `allow_credentials=true`, methods dan headers `*`.
 
 use axum::body::Body;
 use http::header::{
@@ -11,7 +9,6 @@ use http::header::{
 };
 use http::{HeaderMap, HeaderValue, Response, StatusCode};
 
-/// `ALL_METHODS` Starlette (dipakai karena `allow_methods=["*"]`).
 const ALL_METHODS: &[&str] = &["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"];
 
 /// Preflight menurut Starlette: ada `Origin` DAN `Access-Control-Request-Method`
@@ -28,7 +25,6 @@ fn is_allowed(origins: &[String], origin: &HeaderValue) -> bool {
     allow_all(origins) || origins.iter().any(|o| o.as_bytes() == origin.as_bytes())
 }
 
-/// `add_vary_header` Starlette: tambahkan `Origin` ke `Vary` yang sudah ada.
 fn add_vary_origin(resp: &mut HeaderMap) {
     let vary = match resp.get(VARY).and_then(|v| v.to_str().ok()) {
         Some(existing) => format!("{existing}, Origin"),
@@ -37,8 +33,7 @@ fn add_vary_origin(resp: &mut HeaderMap) {
     resp.insert(VARY, HeaderValue::from_str(&vary).expect("Vary valid"));
 }
 
-/// Header CORS untuk respons biasa (`simple_response` Starlette). Tidak berbuat apa-apa
-/// kalau request tidak membawa `Origin`.
+/// Header CORS untuk respons biasa (`simple_response` Starlette).
 pub fn cors_simple(origins: &[String], req: &HeaderMap, resp: &mut HeaderMap) {
     let Some(origin) = req.get(ORIGIN) else { return };
     let all = allow_all(origins);
@@ -46,7 +41,6 @@ pub fn cors_simple(origins: &[String], req: &HeaderMap, resp: &mut HeaderMap) {
         resp.insert(ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
     }
     resp.insert(ACCESS_CONTROL_ALLOW_CREDENTIALS, HeaderValue::from_static("true"));
-    // Dengan cookie, "*" tidak sah: origin harus disebut persis.
     if (all && req.contains_key(COOKIE)) || (!all && is_allowed(origins, origin)) {
         resp.insert(ACCESS_CONTROL_ALLOW_ORIGIN, origin.clone());
         add_vary_origin(resp);
@@ -56,7 +50,6 @@ pub fn cors_simple(origins: &[String], req: &HeaderMap, resp: &mut HeaderMap) {
 /// Jawaban preflight (`preflight_response` Starlette): 200 "OK" atau 400 "Disallowed CORS ...".
 pub fn cors_preflight(origins: &[String], req: &HeaderMap) -> Response<Body> {
     let mut headers = HeaderMap::new();
-    // allow_credentials=True → origin selalu disebut persis, jadi selalu `Vary: Origin`.
     headers.insert(VARY, HeaderValue::from_static("Origin"));
     headers.insert(ACCESS_CONTROL_ALLOW_METHODS, HeaderValue::from_str(&ALL_METHODS.join(", ")).expect("valid"));
     headers.insert(ACCESS_CONTROL_MAX_AGE, HeaderValue::from_static("600"));
@@ -73,7 +66,6 @@ pub fn cors_preflight(origins: &[String], req: &HeaderMap) -> Response<Body> {
     if !ALL_METHODS.iter().any(|m| m.as_bytes() == method) {
         failures.push("method");
     }
-    // allow_headers=["*"]: header yang diminta dipantulkan apa adanya.
     if let Some(requested) = req.get(ACCESS_CONTROL_REQUEST_HEADERS) {
         headers.insert(ACCESS_CONTROL_ALLOW_HEADERS, requested.clone());
     }
@@ -165,6 +157,6 @@ mod tests {
         let r = cors_preflight(&origins(), &req(&[("origin", "http://jahat.test"), ("access-control-request-method", "FOO")]));
         assert_eq!(r.status(), 400);
         assert_eq!(get(r.headers(), "access-control-allow-origin"), None);
-        assert_eq!(get(r.headers(), "content-length").as_deref(), Some("30")); // "Disallowed CORS origin, method"
+        assert_eq!(get(r.headers(), "content-length").as_deref(), Some("30"));
     }
 }

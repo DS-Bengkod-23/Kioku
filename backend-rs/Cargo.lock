@@ -1920,6 +1920,7 @@ dependencies = [
  "http 1.6.0",
  "http-body-util",
  "image-webp",
+ "ipnet",
  "kioku-common",
  "kioku-recording",
  "lettre",
@@ -1930,6 +1931,7 @@ dependencies = [
  "reqwest",
  "rqrr",
  "rsa",
+ "serde",
  "serde_json",
  "sha2 0.10.9",
  "speedate",
@@ -1939,6 +1941,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "tracing",
+ "tracing-subscriber",
  "ttf-parser",
  "uuid",
  "x509-cert",
@@ -1956,27 +1959,6 @@ dependencies = [
  "serde_json",
  "stacker",
  "unicode-general-category",
-]
-
-[[package]]
-name = "kioku-gateway"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "axum",
- "bytes",
- "futures-util",
- "http 1.6.0",
- "hyper-util",
- "ipnet",
- "kioku-api",
- "kioku-common",
- "reqwest",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
- "tracing-subscriber",
 ]
 
 [[package]]

@@ -2,12 +2,12 @@
 name = "kioku-api"
 version = "0.1.0"
 edition = "2021"
-description = "Endpoint API Kioku yang dijawab Rust (auth, profil, admin), identik dengan FastAPI"
+description = "Server HTTP REST API Kioku"
 
 [dependencies]
 anyhow = "1"
 aws-sdk-s3 = "1"
-axum = { version = "0.8", default-features = false }
+axum = { version = "0.8", default-features = false, features = ["http1", "http2", "tokio"] }
 base64 = "0.22"
 bcrypt = "0.17"
 bytes = "1"
@@ -19,6 +19,7 @@ getrandom = "0.2"
 hmac = "0.12"
 image-webp = "0.2"
 http = "1"
+ipnet = "2"
 multer = "3"
 png = "0.17"
 pdf-writer = "0.15"
@@ -31,6 +32,7 @@ kioku-recording = { path = "../kioku-recording" }
 lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls", "rustls", "ring", "webpki-roots", "hostname"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 rsa = { version = "0.9", features = ["sha2"] }
+serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 sha2 = "0.10"
 # Parser tanggal/waktu yang dipakai pydantic-core 2.46.4 (Pydantic 2.13.4); versi dipatok supaya pesan error sama.
@@ -38,13 +40,15 @@ speedate = "=0.17.0"
 strum = "0.27"
 tempfile = "3"
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "chrono", "json", "migrate", "macros"] }
-tokio = { version = "1", features = ["rt", "sync", "time", "fs"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time", "fs"] }
 tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4"] }
 x509-cert = { version = "0.2", features = ["pem"] }
 
 [dev-dependencies]
 http-body-util = "0.1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
 rqrr = "0.9"
 serde_json = { version = "1", features = ["float_roundtrip"] }
-tokio = { version = "1", features = ["macros", "rt", "net", "io-util"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util"] }

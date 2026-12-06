@@ -11,13 +11,11 @@ use uuid::Uuid;
 use crate::probe::{self, Check, FileSrc};
 use crate::storage::RecStorage;
 
-/// Setting yang dipakai jalur ini (nilai dari `.env`, default di config.py).
+/// Setting yang dipakai jalur ini (nilai dari `.env`).
 #[derive(Clone, Debug)]
 pub struct StoreLimits {
     pub max_upload_size_mb: i64,
     pub max_audio_duration_hours: i64,
-    pub llm_provider: String,
-    pub openai_transcribe_max_upload_mb: i64,
 }
 
 /// Baris rekaman baru (`RecordingResponse`).
@@ -116,15 +114,6 @@ pub async fn store_recording_result(
     let size = tokio::fs::metadata(file).await.map_err(anyhow::Error::from)?.len() as i64;
     if size > limits.max_upload_size_mb * 1024 * 1024 {
         return Err(StoreError::http(413, format!("File exceeds maximum size of {}MB", limits.max_upload_size_mb)));
-    }
-    if limits.llm_provider == "openai" && size > limits.openai_transcribe_max_upload_mb * 1024 * 1024 {
-        return Err(StoreError::http(
-            413,
-            format!(
-                "File terlalu besar untuk provider OpenAI (maks. {}MB). Gunakan file yang lebih kecil, atau hubungi admin untuk beralih ke provider Gemini.",
-                limits.openai_transcribe_max_upload_mb
-            ),
-        ));
     }
 
     let check = {

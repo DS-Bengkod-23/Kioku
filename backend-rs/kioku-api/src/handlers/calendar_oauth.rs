@@ -31,7 +31,7 @@ const STATE_TTL_SECONDS: i64 = 600;
 const REDIRECT_SAFE: &str = ":/%#?=@[]!$&'()*+,;";
 
 fn oauth_cfg(st: &ApiState) -> Result<&CalendarOAuthConfig, ApiError> {
-    st.cfg.calendar_oauth.as_ref().ok_or_else(|| ApiError::internal("kelompok calendar tanpa setting OAuth"))
+    Ok(&st.cfg.calendar_oauth)
 }
 
 /// `RedirectResponse(url)`: 307, `location` di-quote, `content-length: 0`, tanpa content-type.
@@ -142,8 +142,8 @@ async fn finish_oauth(st: &ApiState, cfg: &CalendarOAuthConfig, headers: &Header
     let user_id = decode_state(state, &st.cfg.jwt_secret, now)?;
     anyhow::ensure!(user_id == session.id, "state OAuth Calendar bukan milik sesi browser ini");
 
-    let http = st.calendar_http.as_ref().ok_or_else(|| anyhow::anyhow!("klien HTTP calendar tidak ada"))?;
-    let resp = http
+    let resp = st
+        .calendar_http
         .post(&cfg.token_url)
         .form(&[
             ("code", code),
@@ -332,14 +332,26 @@ mod tests {
 
     #[tokio::test]
     async fn connect_returns_404_before_cookie_check_when_sync_disabled() {
-        use crate::config::ApiConfig;
-        use crate::routes::Group;
+        use crate::config::{ApiConfig, PublicConfig, RecordingConfig, S3Config, SmtpConfig};
         use http_body_util::BodyExt;
+        use kioku_recording::store::StoreLimits;
 
         let mut oauth = cfg("k");
         oauth.sync_enabled = false;
         let st = ApiState::new(ApiConfig {
-            groups: vec![Group::Calendar],
+            app_env: "test".into(),
+            cors_origins: vec![],
+            trusted_proxies: vec![],
+            public: PublicConfig {
+                max_upload_size_mb: 200,
+                allowed_audio_formats: vec!["mp3".into()],
+                avatar_max_size_mb: 5,
+                recording_poll_interval_seconds: 3,
+                recording_poll_max_minutes: 60,
+                recording_chunk_seconds: 10,
+                max_audio_duration_hours: 2,
+                recording_audio_retention_days: 30,
+            },
             database_url: "postgresql://x/y".into(),
             db_max_connections: 1,
             jwt_secret: "s".into(),
@@ -353,15 +365,35 @@ mod tests {
             google_certs_timeout: std::time::Duration::from_secs(1),
             app_base_url: "http://app.test".into(),
             avatar_max_size_mb: 5,
-            smtp: None,
-            s3: None,
-            recordings: None,
+            smtp: SmtpConfig {
+                host: "mailhog".into(),
+                port: 1025,
+                user: String::new(),
+                password: String::new(),
+                use_tls: false,
+            },
+            s3: S3Config {
+                endpoint: "minio:9000".into(),
+                access_key: "a".into(),
+                secret_key: "b".into(),
+                bucket: "kioku".into(),
+                secure: false,
+                public_endpoint: "minio:9000".into(),
+            },
+            recordings: RecordingConfig {
+                allowed_formats: vec!["mp3".into()],
+                limits: StoreLimits { max_upload_size_mb: 200, max_audio_duration_hours: 2 },
+                chunk_seconds: 10,
+                chunk_max_size_mb: 5,
+                chunk_count_tolerance_percent: 10,
+                audio_retention_days: 30,
+            },
             checkin_rate_limit_per_minute: 30,
             checkin_token_expire_hours: 24,
             calendar: None,
             org_name: "K".into(),
             org_logo_path: String::new(),
-            calendar_oauth: Some(oauth),
+            calendar_oauth: oauth,
         })
         .unwrap();
         let err = connect(&st, Request::new(Body::empty())).await.unwrap_err();

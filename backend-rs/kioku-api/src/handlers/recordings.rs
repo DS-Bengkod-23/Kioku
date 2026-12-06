@@ -33,11 +33,11 @@ pub(super) async fn user(st: &ApiState, headers: &http::HeaderMap) -> Result<Cur
 }
 
 pub(super) fn rec_cfg(st: &ApiState) -> Result<&RecordingConfig, ApiError> {
-    st.cfg.recordings.as_ref().ok_or_else(|| ApiError::internal("kelompok recordings tidak dikonfigurasi"))
+    Ok(&st.cfg.recordings)
 }
 
 pub(super) fn rec_storage(st: &ApiState) -> Result<&RecStorage, ApiError> {
-    st.rec_storage.as_ref().ok_or_else(|| ApiError::internal("storage rekaman tidak dikonfigurasi"))
+    Ok(&st.rec_storage)
 }
 
 pub(super) fn store_err(e: StoreError) -> ApiError {

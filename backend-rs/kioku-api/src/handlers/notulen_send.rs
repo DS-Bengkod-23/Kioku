@@ -128,10 +128,7 @@ pub(crate) async fn render_pdf(assets: Arc<PdfAssets>, input: NotulenPdfInput) -
 
 /// `send_notulen_task.delay(meeting_id, version)`: jalan di latar setelah commit publish/kirim ulang.
 pub(crate) fn spawn_send(st: &ApiState, meeting_id: Uuid, version: i32) {
-    let (Some(mailer), Some(assets)) = (st.mailer.clone(), st.pdf.clone()) else {
-        tracing::error!("kirim notulen {meeting_id}: mailer/aset PDF tidak tersedia");
-        return;
-    };
+    let (mailer, assets) = (st.mailer.clone(), st.pdf.clone());
     let (db, org_name) = (st.db.clone(), st.cfg.org_name.clone());
     tokio::spawn(async move {
         if let Err(e) = send(&db, &mailer, assets, &org_name, meeting_id, version).await {

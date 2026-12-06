@@ -164,8 +164,7 @@ pub async fn reset_password(st: &ApiState, m: Matched, req: Request<Body>) -> Re
         ));
     };
     let token = password_reset_token(id, current_hash, &st.cfg.jwt_secret, st.cfg.password_reset_expire_minutes, now_secs());
-    let mailer = st.mailer.as_ref().ok_or_else(|| ApiError::internal("mailer tidak dikonfigurasi (kelompok admin)"))?;
-    mailer.send_password_reset(&target.email, &target.name, &token).await?;
+    st.mailer.send_password_reset(&target.email, &target.name, &token).await?;
     let mut tx = st.db.begin().await?;
     audit(&mut tx, actor.id, "reset_password", "user", id, None).await?;
     tx.commit().await?;

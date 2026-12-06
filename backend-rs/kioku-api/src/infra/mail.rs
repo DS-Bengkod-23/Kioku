@@ -56,10 +56,7 @@ impl Mailer {
             Some((_, d)) if !d.is_empty() => d.to_string(),
             _ => "kioku.local".to_string(),
         };
-        let smtp = Smtp::new(
-            smtp,
-            "kelompok rute auth/profile/admin/meetings/notulen (email verifikasi, reset password, undangan & notulen) — atau keluarkan kelompok itu dari GATEWAY_RUST_ROUTES",
-        )?;
+        let smtp = Smtp::new(smtp, "pengiriman email Kioku")?;
         Ok(Mailer { smtp, msgid_domain, app_base_url, reset_minutes, verify_minutes })
     }
 

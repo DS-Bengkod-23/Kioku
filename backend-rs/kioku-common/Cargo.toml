@@ -9,7 +9,6 @@ anyhow = "1"
 aws-sdk-s3 = { version = "1", optional = true }
 chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
 lettre = { version = "0.11", optional = true, default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls", "rustls", "ring", "webpki-roots", "hostname"] }
-serde_json = { version = "1", features = ["float_roundtrip"] }
 stacker = "0.1"
 unicode-general-category = "1"
 
@@ -21,3 +20,4 @@ mail = ["dep:lettre"]
 
 [dev-dependencies]
 base64 = "0.22"
+serde_json = { version = "1", features = ["float_roundtrip"] }

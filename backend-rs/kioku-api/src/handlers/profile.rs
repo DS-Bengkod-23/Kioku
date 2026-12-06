@@ -23,7 +23,7 @@ const CHANGE_EMAIL_NEEDS_PASSWORD: &str = "Akun ini belum punya password, padaha
 const PROFILE_FIELDS: &[&str] = &["name", "email", "job_title", "department", "bio"];
 
 fn storage(st: &ApiState) -> Result<&Storage, ApiError> {
-    st.storage.as_ref().ok_or_else(|| ApiError::internal("storage tidak dikonfigurasi (kelompok profile)"))
+    Ok(&st.storage)
 }
 
 /// `build_profile_response` → `UserProfileResponse`.

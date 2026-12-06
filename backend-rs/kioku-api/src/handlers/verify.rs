@@ -73,10 +73,7 @@ pub async fn send_verification(
         st.cfg.email_verification_expire_minutes,
         now_secs(),
     );
-    let result = match &st.mailer {
-        Some(m) => m.send_email_verification(email, name, &token, kind.intro()).await,
-        None => Err(anyhow::anyhow!("mailer tidak dikonfigurasi")),
-    };
+    let result = st.mailer.send_email_verification(email, name, &token, kind.intro()).await;
     if let Err(e) = result {
         tracing::error!("Gagal mengirim email verifikasi ke {email}: {e:#}");
     }

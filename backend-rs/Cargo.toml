@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["kioku-api", "kioku-common", "kioku-gateway", "kioku-pipeline", "kioku-recording"]
+members = ["kioku-api", "kioku-common", "kioku-pipeline", "kioku-recording"]
 
 [profile.release]
 opt-level = 3

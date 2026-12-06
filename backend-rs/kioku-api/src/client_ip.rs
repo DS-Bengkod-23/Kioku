@@ -1,10 +1,7 @@
-//! Menentukan IP dan skema (http/https) klien asli yang diteruskan ke FastAPI lewat
-//! `X-Forwarded-For` / `X-Forwarded-Proto`.
+//! Menentukan IP dan skema (`http`/`https`) klien asli untuk rate-limit per klien.
 //!
-//! FastAPI (uvicorn, `FORWARDED_ALLOW_IPS=*`) percaya penuh pada header itu dan rate
-//! limit-nya (slowapi) memakai IP hasilnya. Karena itu gateway tidak boleh meneruskan
-//! header buatan klien begitu saja: header hanya dipercaya kalau datang dari proxy
-//! yang terdaftar di `GATEWAY_TRUSTED_PROXIES` (mis. Caddy di VPS).
+//! Header `X-Forwarded-For` / `X-Forwarded-Proto` hanya dipercaya bila koneksi langsung
+//! datang dari reverse proxy yang terdaftar di `API_TRUSTED_PROXIES` (mis. Caddy di VPS).
 
 use http::HeaderMap;
 use ipnet::IpNet;
@@ -13,7 +10,6 @@ use std::net::IpAddr;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClientInfo {
     pub ip: IpAddr,
-    /// "http" atau "https".
     pub proto: String,
 }
 
@@ -51,11 +47,8 @@ pub fn forwarded_proto(headers: &HeaderMap) -> Option<String> {
 pub fn resolve_client(peer: IpAddr, headers: &HeaderMap, trusted: &[IpNet]) -> ClientInfo {
     let peer = normalize(peer);
     if !is_trusted(peer, trusted) {
-        // Klien tersambung langsung: header buatannya tidak dipercaya.
         return ClientInfo { ip: peer, proto: "http".into() };
     }
-    // Tiap proxy menambah alamat di kanan; telusuri dari kanan dan berhenti di alamat
-    // pertama yang bukan proxy tepercaya (alamat di kirinya bisa dipalsukan klien).
     let ip = match forwarded_for(headers) {
         Some(hops) => hops.iter().rev().copied().find(|h| !is_trusted(*h, trusted)).unwrap_or(hops[0]),
         None => peer,

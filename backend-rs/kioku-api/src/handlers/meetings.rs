@@ -79,7 +79,7 @@ async fn invite(
     if guests.is_empty() {
         return Ok(());
     }
-    let mailer = st.mailer.as_ref().ok_or_else(|| ApiError::internal("SMTP belum dikonfigurasi"))?;
+    let mailer = &st.mailer;
     let expires_at = Utc::now() + Duration::hours(st.cfg.checkin_token_expire_hours);
     let mut tokens = Vec::with_capacity(guests.len());
     for g in guests {

@@ -1,5 +1,4 @@
-//! Pengingat action item harian (rewrite Tahap 4), pengganti `send_action_item_reminders_task`
-//! (Celery beat). Aktif hanya bila `REMINDER_ENGINE=rust`; task Python menjadi no-op saat itu.
+//! Pengingat action item harian (dijalankan `kioku-pipeline`).
 //!
 //! Tiap hari jam `ACTION_ITEM_REMINDER_HOUR_UTC`:00 UTC: action item `open` dengan
 //! `due_date = besok (UTC)`, belum diingatkan (`reminder_sent_at IS NULL`), punya assignee, dan
@@ -28,19 +27,12 @@ pub struct ReminderConfig {
     pub db_max_connections: u32,
 }
 
-/// `None` bila `REMINDER_ENGINE=python` (Celery beat yang mengirim).
-pub fn config_from_env() -> Result<Option<ReminderConfig>> {
-    let engine = ENV.required("REMINDER_ENGINE")?;
-    match engine.as_str() {
-        "python" => return Ok(None),
-        "rust" => {}
-        other => return Err(anyhow!("REMINDER_ENGINE={other:?} harus 'python' atau 'rust'")),
-    }
+pub fn config_from_env() -> Result<ReminderConfig> {
     let hour_utc: u32 = ENV.parse("ACTION_ITEM_REMINDER_HOUR_UTC")?;
     if hour_utc > 23 {
         return Err(anyhow!("ACTION_ITEM_REMINDER_HOUR_UTC={hour_utc} harus 0-23"));
     }
-    Ok(Some(ReminderConfig {
+    Ok(ReminderConfig {
         database_url: ENV.required("DATABASE_URL")?,
         hour_utc,
         smtp: SmtpConfig {
@@ -52,7 +44,7 @@ pub fn config_from_env() -> Result<Option<ReminderConfig>> {
         },
         app_base_url: ENV.required("APP_BASE_URL")?,
         db_max_connections: ENV.parse("REMINDER_DB_MAX_CONNECTIONS")?,
-    }))
+    })
 }
 
 /// Jadwal berikutnya (`crontab(hour=H, minute=0)` UTC) yang lebih besar dari `now`.
@@ -137,7 +129,7 @@ async fn remind_one(pool: &PgPool, smtp: &Smtp, base: &str, id: Uuid, tomorrow: 
 
 /// Loop harian sampai `stop`.
 pub async fn run_loop(cfg: ReminderConfig, stop: CancellationToken) -> Result<()> {
-    let smtp = Smtp::new(cfg.smtp.clone(), "REMINDER_ENGINE=rust (email pengingat action item)")?;
+    let smtp = Smtp::new(cfg.smtp.clone(), "email pengingat action item")?;
     let pool = sqlx::postgres::PgPoolOptions::new().max_connections(cfg.db_max_connections).connect_lazy(&cfg.database_url)?;
     tracing::info!(jam_utc = cfg.hour_utc, "pengingat action item aktif di worker Rust");
     loop {
