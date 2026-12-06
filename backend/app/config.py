@@ -150,7 +150,7 @@ class Settings(BaseSettings):
     # satu sumber (oracle Rust).
     # GATEWAY_RUST_ROUTES: kelompok rute yang dijawab Rust, dipisah koma (kosong =
     # semua diteruskan ke FastAPI). Kelompok: health, config, auth, profile, admin,
-    # meetings, checkin, action_items, recordings. Dengan `recordings`, pekerjaan latar
+    # meetings, checkin, action_items, notulen, calendar, recordings. Dengan `recordings`, pekerjaan latar
     # rekam langsung juga pindah ke worker Rust dan sweep Celery diam.
     GATEWAY_RUST_ROUTES: str = ""
     GATEWAY_UPSTREAM_URL: str = "http://backend-api:8000"
@@ -172,7 +172,8 @@ class Settings(BaseSettings):
     OPENAI_TRANSCRIBE_MAX_UPLOAD_MB: int = 25
     AVATAR_MAX_SIZE_MB: int = 5
 
-    # Google Calendar sync (timeout HTTP dan retry task Celery-nya)
+    # Google Calendar sync (timeout HTTP). Setting RETRY di bawah TIDAK dipakai siapa pun
+    # (task tidak pernah retry; mengulang insert bisa menggandakan event).
     CALENDAR_API_TIMEOUT_SECONDS: int = 10
     CALENDAR_SYNC_MAX_RETRIES: int = 3
     CALENDAR_SYNC_RETRY_BACKOFF_SECONDS: int = 30

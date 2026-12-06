@@ -67,3 +67,23 @@ def test_callback_without_session_cookie_is_rejected(client, db_session, make_us
     assert resp.headers["location"].endswith("/profile?calendar=error")
     assert calls == []
     assert _creds(db_session) == []
+
+
+def test_connect_with_sync_disabled_is_404_before_cookie_check(client, monkeypatch):
+    monkeypatch.setattr(settings, "GOOGLE_CALENDAR_SYNC_ENABLED", False)
+    client.cookies.clear()
+    resp = client.get("/api/v1/auth/google/calendar/connect", follow_redirects=False)
+    assert resp.status_code == 404
+    assert resp.json() == {"detail": "Not Found"}
+    assert "www-authenticate" not in resp.headers
+
+
+def test_callback_with_state_token_as_cookie_is_rejected(client, db_session, make_user, monkeypatch):
+    calls = _setup(monkeypatch)
+    user = make_user()
+    state = create_calendar_state_token(user.id)
+    client.cookies.set("access_token", state)
+    resp = client.get(CALLBACK, params={"code": "c", "state": state}, follow_redirects=False)
+    assert resp.headers["location"].endswith("/profile?calendar=error")
+    assert calls == []
+    assert _creds(db_session) == []

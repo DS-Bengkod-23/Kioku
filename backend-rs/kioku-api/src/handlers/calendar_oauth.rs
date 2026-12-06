@@ -193,7 +193,7 @@ fn encrypt_tokens(cfg: &CalendarOAuthConfig, v: &serde_json::Value) -> anyhow::R
     anyhow::ensure!(seconds.is_finite() && seconds.abs() < 1e15, "expires_in di luar jangkauan");
     let expiry = Utc::now()
         .checked_add_signed(Duration::microseconds((seconds * 1e6).round() as i64))
-        .filter(|t| chrono::Datelike::year(t) <= 9999)
+        .filter(|t| (1..=9999).contains(&chrono::Datelike::year(t)))
         .ok_or_else(|| anyhow::anyhow!("token_expiry di luar jangkauan datetime"))?;
     Ok(Tokens { access, refresh, expiry })
 }
@@ -312,6 +312,13 @@ mod tests {
         assert!(decode_state(&tok, "lain", 1_000).is_err());
         let access = crate::security::jwt::access_token(id, "s", 10, 1_000);
         assert!(decode_state(&access, "s", 1_000).is_err());
+    }
+
+    #[test]
+    fn expiry_before_year_one_is_rejected_like_python_overflow() {
+        let key = fernet::Fernet::generate_key();
+        let v = serde_json::json!({"access_token": "a", "expires_in": -100000000000i64});
+        assert!(encrypt_tokens(&cfg(&key), &v).is_err());
     }
 
     #[test]
