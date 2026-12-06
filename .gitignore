@@ -73,6 +73,7 @@ mlruns/
 *.sqlite
 *.db
 *.sql
+!**/migrations/*.sql
 
 # ================================
 # Storage (MinIO local data)

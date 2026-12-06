@@ -1,1 +1,2 @@
 parity/oracle/audio/** binary
+*.sql text eol=lf

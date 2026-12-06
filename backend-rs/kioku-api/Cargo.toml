@@ -37,7 +37,7 @@ sha2 = "0.10"
 speedate = "=0.17.0"
 strum = "0.27"
 tempfile = "3"
-sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "chrono", "json"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "chrono", "json", "migrate", "macros"] }
 tokio = { version = "1", features = ["rt", "sync", "time", "fs"] }
 tracing = "0.1"
 uuid = { version = "1", features = ["v4"] }
