@@ -3,10 +3,13 @@
 `mh.run_on(..., calendar={})` sudah membandingkan request ke server Google tiruan dan kredensial
 (token didekripsi). Tambahan di sini: header `location` connect berisi state JWT yang dibuat saat itu
 → JWT diganti klaimnya yang dinormalisasi (`sub` seed, `purpose`, `exp` = now+10m)."""
+import re
 import sys
-from urllib.parse import parse_qsl, urlsplit
 
+from jose import jwt as jose_jwt
 from sqlalchemy import text
+
+from app.config import settings
 
 if "mhelpers" not in sys.modules:
     sys.path.insert(0, "/app/parity/meetings")
@@ -18,6 +21,7 @@ CONNECT = "/api/v1/auth/google/calendar/connect"
 CALLBACK = "/api/v1/auth/google/calendar/callback"
 STATUS = "/api/v1/me/calendar-status"
 DISCONNECT = "/api/v1/auth/google/calendar"
+STATE_PARAM_RE = re.compile(r"(?<=[?&]state=)[^&]+")
 
 
 def cookie(user_key: str | None = None, raw: str | None = None) -> dict:
@@ -43,9 +47,14 @@ def _norm_location(snap: dict, norm) -> dict:
     out = []
     for k, v in snap["headers"]:
         if k == "location" and "state=" in v:
-            parts = urlsplit(v)
-            q = [[a, norm.token(b) if a == "state" else b] for a, b in parse_qsl(parts.query, keep_blank_values=True)]
-            v = [parts.scheme, parts.netloc, parts.path, q]
+            m = STATE_PARAM_RE.search(v)
+            assert m is not None, f"state tidak ditemukan di Location: {v!r}"
+            tok = m.group(0)
+            # Verifikasi tanda tangan HMAC HS256 (bukan sekadar unverified claims) sekaligus pertahankan
+            # bentuk mentah `location` agar perbedaan encoding (+ vs %20, %xx) tetap tertangkap.
+            jose_jwt.decode(tok, settings.JWT_SECRET_KEY, algorithms=["HS256"])
+            masked = v[: m.start()] + "<state>" + v[m.end() :]
+            v = [masked, norm.token(tok)]
         out.append((k, v))
     snap["headers"] = out
     return snap

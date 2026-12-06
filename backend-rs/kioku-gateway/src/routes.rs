@@ -189,5 +189,19 @@ mod tests {
         assert_eq!(decide(&Method::OPTIONS, "/api/v1/meetings", true, &all), Decision::Proxy);
         assert_eq!("profile".parse::<RouteGroup>(), Ok(Profile));
         assert!("Admin".parse::<RouteGroup>().is_err());
+        // Tahap 6 (Notulen) & Tahap 7 (Calendar)
+        assert_eq!("notulen".parse::<RouteGroup>(), Ok(RouteGroup::Notulen));
+        assert_eq!("calendar".parse::<RouteGroup>(), Ok(RouteGroup::Calendar));
+        let cal = [RouteGroup::Calendar];
+        assert_eq!(route(api(Method::GET, "/api/v1/auth/google/calendar/connect", &cal)), Some((ApiRoute::CalendarConnect, vec![])));
+        assert_eq!(route(api(Method::GET, "/api/v1/auth/google/calendar/callback", &cal)), Some((ApiRoute::CalendarCallback, vec![])));
+        assert_eq!(route(api(Method::GET, "/api/v1/me/calendar-status", &cal)), Some((ApiRoute::CalendarStatus, vec![])));
+        assert_eq!(route(api(Method::DELETE, "/api/v1/auth/google/calendar", &cal)), Some((ApiRoute::CalendarDisconnect, vec![])));
+        assert_eq!(decide(&Method::OPTIONS, "/api/v1/auth/google/calendar/connect", true, &cal), Decision::ApiPreflight);
+        assert_eq!(decide(&Method::OPTIONS, "/api/v1/auth/google/calendar/connect", true, &all), Decision::Proxy);
+        assert_eq!(
+            route(api(Method::GET, "/api/v1/meetings/abc/notulen.pdf", &[RouteGroup::Notulen])),
+            Some((ApiRoute::MeetingPdf, vec!["abc".to_string()]))
+        );
     }
 }

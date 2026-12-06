@@ -133,10 +133,11 @@ impl CalendarSync {
         let token = v.get("access_token").and_then(|t| t.as_str()).ok_or_else(|| anyhow::anyhow!("respons token tanpa access_token"))?;
         let expires_in = v.get("expires_in").and_then(|e| e.as_i64()).unwrap_or(3600);
         let now = Utc::now();
+        let expiry = token_expiry(now, expires_in)?;
         sqlx::query("UPDATE google_calendar_credentials SET access_token = $2, token_expiry = $3, updated_at = $4 WHERE id = $1")
             .bind(cred.id)
             .bind(self.fernet()?.encrypt(token.as_bytes()))
-            .bind(now + Duration::seconds(expires_in))
+            .bind(expiry)
             .bind(now)
             .execute(&self.db)
             .await?;
@@ -256,8 +257,26 @@ impl CalendarSync {
     }
 }
 
+fn token_expiry(now: DateTime<Utc>, expires_in: i64) -> anyhow::Result<DateTime<Utc>> {
+    Duration::try_seconds(expires_in)
+        .and_then(|d| now.checked_add_signed(d))
+        .filter(|t| (1..=9999).contains(&chrono::Datelike::year(t)))
+        .ok_or_else(|| anyhow::anyhow!("expires_in di luar jangkauan datetime"))
+}
+
 #[cfg(test)]
 mod tests {
+    use super::token_expiry;
+    use chrono::Utc;
+
+    #[test]
+    fn token_expiry_rejects_extreme_values_without_panic() {
+        let now = Utc::now();
+        assert!(token_expiry(now, 3600).is_ok());
+        assert!(token_expiry(now, i64::MAX).is_err());
+        assert!(token_expiry(now, -100_000_000_000).is_err());
+    }
+
     #[test]
     fn decrypts_python_fernet_tokens() {
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/oracle/oracle.json");

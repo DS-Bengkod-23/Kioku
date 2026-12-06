@@ -336,6 +336,8 @@ mod tests {
             assert!(format!("{err:#}").contains("SMTP_HOST"), "{err:#}");
             let err = ApiConfig::from_env(&[Group::Meetings]).unwrap_err();
             assert!(format!("{err:#}").contains("SMTP_HOST"), "undangan butuh SMTP: {err:#}");
+            let err = ApiConfig::from_env(&[Group::Notulen]).unwrap_err();
+            assert!(format!("{err:#}").contains("SMTP_HOST"), "notulen butuh SMTP: {err:#}");
             assert!(ApiConfig::from_env(&[Group::Checkin, Group::ActionItems]).unwrap().unwrap().smtp.is_none());
         });
         let with_smtp = [&base[..2], &[("SMTP_HOST", Some("mailhog")), ("SMTP_PORT", Some("1025"))], &base[3..]].concat();
@@ -376,5 +378,28 @@ mod tests {
         assert_eq!(rec.allowed_formats, ["mp3", "wav"]);
         assert_eq!(rec.max_chunk_count(), 792);
         assert!(cfg.s3.is_some() && cfg.smtp.is_none());
+    }
+
+    #[test]
+    fn calendar_group_loads_without_smtp_or_s3_and_allows_blank_fernet() {
+        let vars = [
+            ("JWT_SECRET_KEY", Some("s")),
+            ("DATABASE_URL", Some("postgresql://x/y")),
+            ("SMTP_HOST", None),
+            ("MINIO_ENDPOINT", None),
+            ("GOOGLE_CALENDAR_SYNC_ENABLED", Some("false")),
+            ("GOOGLE_TOKEN_ENCRYPTION_KEY", Some("")),
+            ("GOOGLE_CLIENT_ID", Some("cid")),
+            ("GOOGLE_CLIENT_SECRET", Some("sec")),
+            ("GOOGLE_CALENDAR_REDIRECT_URI", Some("http://app/cb")),
+        ];
+        with_env(&vars, || {
+            let cfg = ApiConfig::from_env(&[Group::Calendar]).unwrap().unwrap();
+            assert!(cfg.smtp.is_none() && cfg.s3.is_none() && cfg.calendar.is_none());
+            let cal = cfg.calendar_oauth.unwrap();
+            assert!(!cal.sync_enabled);
+            assert_eq!(cal.encryption_key, "");
+            assert_eq!(cal.redirect_uri, "http://app/cb");
+        });
     }
 }

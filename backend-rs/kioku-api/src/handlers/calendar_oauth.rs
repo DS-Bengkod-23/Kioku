@@ -329,4 +329,47 @@ mod tests {
         assert_eq!(r.headers()[header::CONTENT_LENGTH], "0");
         assert!(r.headers().get(header::CONTENT_TYPE).is_none());
     }
+
+    #[tokio::test]
+    async fn connect_returns_404_before_cookie_check_when_sync_disabled() {
+        use crate::config::ApiConfig;
+        use crate::routes::Group;
+        use http_body_util::BodyExt;
+
+        let mut oauth = cfg("k");
+        oauth.sync_enabled = false;
+        let st = ApiState::new(ApiConfig {
+            groups: vec![Group::Calendar],
+            database_url: "postgresql://x/y".into(),
+            db_max_connections: 1,
+            jwt_secret: "s".into(),
+            jwt_expire_minutes: 60,
+            password_reset_expire_minutes: 30,
+            email_verification_expire_minutes: 60,
+            auth_rate_limit_per_minute: 10,
+            google_sso_enabled: false,
+            google_client_id: String::new(),
+            google_certs_url: "http://x/certs".into(),
+            google_certs_timeout: std::time::Duration::from_secs(1),
+            app_base_url: "http://app.test".into(),
+            avatar_max_size_mb: 5,
+            smtp: None,
+            s3: None,
+            recordings: None,
+            checkin_rate_limit_per_minute: 30,
+            checkin_token_expire_hours: 24,
+            calendar: None,
+            org_name: "K".into(),
+            org_logo_path: String::new(),
+            calendar_oauth: Some(oauth),
+        })
+        .unwrap();
+        let err = connect(&st, Request::new(Body::empty())).await.unwrap_err();
+        let (resp, cors) = err.into_response();
+        assert!(cors);
+        assert_eq!(resp.status(), StatusCode::NOT_FOUND);
+        assert!(resp.headers().get(header::WWW_AUTHENTICATE).is_none());
+        let body = resp.into_body().collect().await.unwrap().to_bytes();
+        assert_eq!(body.as_ref(), br#"{"detail":"Not Found"}"#);
+    }
 }
