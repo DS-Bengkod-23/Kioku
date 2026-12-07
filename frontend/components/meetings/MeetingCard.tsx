@@ -15,6 +15,7 @@ interface MeetingCardProps {
   attendedParticipants: number;
   hasTranscript: boolean;
   hasRecording?: boolean;
+  isDraft?: boolean;
 }
 
 const STATUS_ACCENT: Record<MeetingCardProps["status"], string> = {
@@ -39,6 +40,7 @@ export default function MeetingCard({
   attendedParticipants,
   hasTranscript,
   hasRecording,
+  isDraft,
 }: MeetingCardProps) {
   return (
     <div
@@ -55,7 +57,12 @@ export default function MeetingCard({
           </span>
 
           <div className="flex items-center gap-1.5">
-            {hasRecording && !hasTranscript && (
+            {isDraft && (
+              <span className="flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                Draft
+              </span>
+            )}
+            {hasRecording && !hasTranscript && !isDraft && (
               <span className="flex items-center gap-1 text-[10px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                 <Mic size={10} /> Rekaman
               </span>

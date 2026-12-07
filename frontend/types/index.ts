@@ -80,6 +80,17 @@ export interface AssigneeDTO {
   email: string;
 }
 
+export type NotulenStatus = "draft" | "published";
+
+export interface NotulenMeta {
+  status: NotulenStatus | null;
+  current_version: number | null;
+  last_published_at: string | null;
+  edited_at: string | null;
+  has_unsent_changes: boolean;
+  needs_review_count: number;
+}
+
 export interface ActionItemDTO {
   id: string;
   task: string;
@@ -87,6 +98,9 @@ export interface ActionItemDTO {
   assignee: AssigneeDTO | null;
   due_date: string | null;
   status: ActionItemStatus;
+  ai_assignee_text?: string | null;
+  ai_due_date_text?: string | null;
+  needs_review?: boolean;
 }
 
 export interface MeetingListItem {
@@ -99,6 +113,7 @@ export interface MeetingListItem {
   attendance_count: number;
   has_recording: boolean;
   processing_status: ProcessingStatus | null;
+  notulen_status?: NotulenStatus | null;
   // Additive, dari plan/admin-role-frontend-handoff.md — null kalau belum
   // di-soft-delete admin.
   deleted_at?: string | null;
@@ -131,6 +146,7 @@ export interface MeetingDetail {
   transcript: TranscriptDTO | null;
   summary: SummaryDTO | null;
   action_items: ActionItemDTO[] | null;
+  notulen?: NotulenMeta;
 }
 
 // GET /meetings/{id} sekarang bisa balikin bentuk ini kalau meeting di-soft-delete

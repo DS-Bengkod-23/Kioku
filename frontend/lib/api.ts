@@ -1,9 +1,13 @@
 import axios from "axios";
 import type {
+  ActionItemDTO,
   AppConfig,
   ChunkResponse,
+  NotulenMeta,
   RecordingSessionResponse,
   StartSessionResponse,
+  SummaryDTO,
+  TranscriptDTO,
 } from "@/types";
 
 const api = axios.create({
@@ -377,10 +381,20 @@ export const getMyActionItems = async (status?: "open" | "done") => {
 
 export const updateActionItem = async (
   id: string,
-  payload: { status?: "open" | "done"; assignee_participant_id?: string | null; due_date?: string | null }
-) => {
+  payload: {
+    status?: "open" | "done";
+    assignee_participant_id?: string | null;
+    due_date?: string | null;
+    task?: string;
+    dismiss_review?: true;
+  }
+): Promise<ActionItemDTO> => {
   const response = await api.patch(`/action-items/${id}`, payload);
   return response.data;
+};
+
+export const deleteActionItem = async (id: string): Promise<void> => {
+  await api.delete(`/action-items/${id}`);
 };
 
 export const createActionItem = async (
@@ -388,6 +402,36 @@ export const createActionItem = async (
   data: { task: string; assignee_participant_id?: string | null; due_date?: string | null }
 ) => {
   const response = await api.post(`/meetings/${meetingId}/action-items`, data);
+  return response.data;
+};
+
+// ==========================================
+// NOTULEN REVIEW (Organizer — issue #42)
+// ==========================================
+
+export const updateSummary = async (
+  meetingId: string,
+  data: { tldr?: string; decisions?: string[]; topics?: string[] }
+): Promise<SummaryDTO> => {
+  const response = await api.patch(`/meetings/${meetingId}/summary`, data);
+  return response.data;
+};
+
+export const renameSpeakers = async (
+  meetingId: string,
+  renames: Record<string, string>
+): Promise<TranscriptDTO> => {
+  const response = await api.patch(`/meetings/${meetingId}/transcript/speakers`, { renames });
+  return response.data;
+};
+
+export const publishNotulen = async (meetingId: string): Promise<NotulenMeta> => {
+  const response = await api.post(`/meetings/${meetingId}/notulen/publish`);
+  return response.data;
+};
+
+export const resendNotulen = async (meetingId: string): Promise<NotulenMeta> => {
+  const response = await api.post(`/meetings/${meetingId}/notulen/resend`);
   return response.data;
 };
 

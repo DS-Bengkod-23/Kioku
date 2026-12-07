@@ -1,5 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getMyActionItems, updateActionItem, createActionItem } from "@/lib/api";
+import {
+  getMyActionItems,
+  updateActionItem,
+  deleteActionItem,
+  createActionItem,
+} from "@/lib/api";
 
 export function useMyActionItems(status?: "open" | "done") {
   return useQuery({
@@ -16,12 +21,36 @@ export function useUpdateActionItem(meetingId?: string) {
       status,
       assigneeId,
       dueDate,
+      task,
+      dismissReview,
     }: {
       id: string;
       status?: "open" | "done";
       assigneeId?: string | null;
       dueDate?: string | null;
-    }) => updateActionItem(id, { status, assignee_participant_id: assigneeId, due_date: dueDate }),
+      task?: string;
+      dismissReview?: true;
+    }) =>
+      updateActionItem(id, {
+        status,
+        assignee_participant_id: assigneeId,
+        due_date: dueDate,
+        task,
+        dismiss_review: dismissReview,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["action-items"] });
+      if (meetingId) {
+        queryClient.invalidateQueries({ queryKey: ["meeting", meetingId] });
+      }
+    },
+  });
+}
+
+export function useDeleteActionItem(meetingId?: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteActionItem(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["action-items"] });
       if (meetingId) {

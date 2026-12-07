@@ -27,12 +27,14 @@ import { canRecord } from "@/lib/recorder/capabilities";
 import ActionItemList from "@/components/notulen/ActionItemList";
 import SummaryCard from "@/components/notulen/SummaryCard";
 import TranscriptView from "@/components/notulen/TranscriptView";
+import NotulenStatusBar from "@/components/notulen/NotulenStatusBar";
 import AttendanceTable from "@/components/meetings/AttendanceTable";
 
 
 import { useMeeting, useUpdateAttendance, useDeleteMeeting, useCompleteMeeting, useLockAttendance, useSelfCheckIn, useSubmitRsvp } from "@/hooks/useMeeting";
 import { useUploadRecording, useRecordingStatus, useDeleteRecording } from "@/hooks/useRecording";
-import { useUpdateActionItem, useCreateActionItem } from "@/hooks/useActionItems";
+import { useUpdateActionItem, useCreateActionItem, useDeleteActionItem } from "@/hooks/useActionItems";
+import { useUpdateSummary, useRenameSpeakers } from "@/hooks/useNotulen";
 import { downloadNotulenPdf } from "@/lib/api";
 
 function formatDate(isoString: string) {
@@ -43,14 +45,13 @@ function formatDate(isoString: string) {
 }
 
 // Samain wording sama app/check-in/[token]/page.tsx biar konsisten antara view organizer & peserta
-const IN_PROGRESS_STATUSES = ["queued", "transcribing", "diarizing", "extracting", "sending_email"];
+const IN_PROGRESS_STATUSES = ["queued", "transcribing", "diarizing", "extracting"];
 
 const PROCESSING_LABEL: Record<string, string> = {
   queued: "Menunggu antrian...",
   transcribing: "Sedang transkripsi audio...",
   diarizing: "Mengidentifikasi pembicara...",
   extracting: "Membuat ringkasan...",
-  sending_email: "Mengirim notulen...",
 };
 
 export default function MeetingDetailPage() {
@@ -95,9 +96,13 @@ export default function MeetingDetailPage() {
   }, []);
   const { mutate: updateActionItem, mutateAsync: updateActionItemAsync } = useUpdateActionItem(id);
   const { mutateAsync: createActionItem } = useCreateActionItem(id);
+  const { mutateAsync: deleteActionItem } = useDeleteActionItem(id);
+  const { mutateAsync: updateSummary, isPending: isSavingSummary } = useUpdateSummary(id);
+  const { mutateAsync: renameSpeakers, isPending: isRenamingSpeakers } = useRenameSpeakers(id);
   const { mutateAsync: deleteMeeting, isPending: isDeletingMeeting } = useDeleteMeeting();
   const { mutateAsync: completeMeeting, isPending: isCompleting } = useCompleteMeeting(id);
   const { mutateAsync: lockAttendance, isPending: isLockingAttendance } = useLockAttendance(id);
+  const [pendingUploadFile, setPendingUploadFile] = useState<File | null>(null);
 
   // Deteksi apakah user adalah organizer
   // localStorage hanya tersedia di browser (bukan saat SSR)
@@ -112,7 +117,7 @@ export default function MeetingDetailPage() {
     ? now > new Date(meeting.scheduled_at).getTime() + meeting.duration_minutes * 60000
     : false;
 
-  const handleUpload = async (file: File) => {
+  const executeUpload = async (file: File) => {
     const form = new FormData();
     form.append("file", file);
     try {
@@ -124,6 +129,16 @@ export default function MeetingDetailPage() {
     } catch (err: any) {
       toast.error(extractApiError(err, "Upload gagal. Coba lagi."));
     }
+  };
+
+  const handleUpload = async (file: File) => {
+    // FE-8: kalau sudah ada notulen (draft/published), konfirmasi dulu sebelum
+    // mengunggah rekaman pengganti yang akan menghapus ringkasan & action item AI.
+    if (meeting?.notulen?.status != null) {
+      setPendingUploadFile(file);
+      return;
+    }
+    await executeUpload(file);
   };
 
   // Rekam langsung di browser (#34). Pilihan "Rekam di sini" hanya muncul kalau
@@ -262,6 +277,52 @@ export default function MeetingDetailPage() {
     }
   };
 
+  const handleEditTask = async (taskId: string | number, task: string) => {
+    try {
+      await updateActionItemAsync({ id: String(taskId), task });
+    } catch (err) {
+      toast.error(extractApiError(err, "Gagal mengubah action item."));
+      throw err;
+    }
+  };
+
+  const handleDeleteTask = async (taskId: string | number) => {
+    try {
+      await deleteActionItem(String(taskId));
+      toast.success("Action item berhasil dihapus.");
+    } catch (err) {
+      toast.error(extractApiError(err, "Gagal menghapus action item."));
+    }
+  };
+
+  const handleDismissReview = async (taskId: string | number) => {
+    try {
+      await updateActionItemAsync({ id: String(taskId), dismissReview: true });
+    } catch (err) {
+      toast.error(extractApiError(err, "Gagal menandai action item."));
+    }
+  };
+
+  const handleSaveSummary = async (data: { tldr: string; decisions: string[]; topics: string[] }) => {
+    try {
+      await updateSummary(data);
+      toast.success("Ringkasan berhasil disimpan.");
+    } catch (err) {
+      toast.error(extractApiError(err, "Gagal menyimpan ringkasan."));
+      throw err;
+    }
+  };
+
+  const handleRenameSpeakers = async (renames: Record<string, string>) => {
+    try {
+      await renameSpeakers(renames);
+      toast.success("Nama speaker berhasil diperbarui.");
+    } catch (err) {
+      toast.error(extractApiError(err, "Gagal mengganti nama speaker."));
+      throw err;
+    }
+  };
+
   // Map participants ke format AttendanceTable
   const attendanceData = (meeting?.participants ?? []).map((p: ParticipantResponse) => {
     const rawStatus = p.attendance_status ?? "pending";
@@ -305,6 +366,9 @@ export default function MeetingDetailPage() {
       dueDate: item.due_date ?? undefined,
       status,
       priority: getActionItemPriority(item.due_date),
+      needsReview: item.needs_review ?? false,
+      aiAssigneeText: item.ai_assignee_text ?? null,
+      aiDueDateText: item.ai_due_date_text ?? null,
     };
   }).sort((a: { dueDate?: string }, b: { dueDate?: string }) => {
     if (!a.dueDate && !b.dueDate) return 0;
@@ -481,14 +545,37 @@ export default function MeetingDetailPage() {
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-xs font-bold text-brand-600 uppercase tracking-wider">Upload Rekaman</h2>
                   {hasRecording && (
-                    <button
-                      onClick={handleDeleteRecording}
-                      disabled={isDeletingRec}
-                      className="text-rose-400 hover:text-rose-300 transition"
-                      title="Hapus rekaman"
-                    >
-                      <Trash2 size={15} />
-                    </button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <button
+                          disabled={isDeletingRec}
+                          className="text-rose-400 hover:text-rose-300 transition disabled:opacity-50"
+                          title="Hapus rekaman"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent className="bg-white border border-ink-200 text-ink-900">
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Hapus file audio?</AlertDialogTitle>
+                          <AlertDialogDescription className="text-ink-500">
+                            Hapus file audio? Notulen, transkrip, dan action item tetap tersimpan.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel className="bg-transparent border border-ink-200 text-ink-700 hover:bg-ink-50">
+                            Batal
+                          </AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={handleDeleteRecording}
+                            disabled={isDeletingRec}
+                            className="bg-rose-600 hover:bg-rose-500 text-white border-0 disabled:opacity-50"
+                          >
+                            {isDeletingRec ? "Menghapus..." : "Hapus audio"}
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   )}
                 </div>
                 {!showProcessing ? (
@@ -748,6 +835,14 @@ export default function MeetingDetailPage() {
           {/* ====== KOLOM KANAN ====== */}
           <div className="lg:col-span-2 space-y-6">
 
+            {meeting.notulen && (
+              <NotulenStatusBar
+                notulen={meeting.notulen}
+                isOrganizer={isOrganizer}
+                meetingId={id}
+              />
+            )}
+
             {/* Tab Ringkasan / Transkrip */}
             <section className="bg-white border border-ink-200 shadow-sm rounded-2xl overflow-hidden">
               <div className="flex items-center gap-2 p-1 bg-ink-100 border-b border-ink-200">
@@ -764,7 +859,7 @@ export default function MeetingDetailPage() {
                     </button>
                   ))}
                 </div>
-                {processingStatus === "completed" && (
+                {meeting.summary != null && (
                   <button
                     onClick={handleDownloadPdf}
                     disabled={isDownloadingPdf}
@@ -780,18 +875,26 @@ export default function MeetingDetailPage() {
                 {meeting.summary || meeting.transcript ? (
                   <div className="animate-in fade-in duration-300">
                     {activeTab === "ringkasan" && meeting.summary ? (
-                      <SummaryCard summary={{
-                        executiveSummary: meeting.summary.tldr,
-                        highlights: meeting.summary.decisions ?? [],
-                        topics: meeting.summary.topics ?? [],
-                      }} />
+                      <SummaryCard
+                        summary={{
+                          executiveSummary: meeting.summary.tldr,
+                          highlights: meeting.summary.decisions ?? [],
+                          topics: meeting.summary.topics ?? [],
+                        }}
+                        onSave={isOrganizer ? handleSaveSummary : undefined}
+                        isSaving={isSavingSummary}
+                      />
                     ) : activeTab === "transkrip" && meeting.transcript ? (
-                      <TranscriptView lines={(meeting.transcript.segments ?? []).map((s: TranscriptSegment) => ({
-                        timestamp: `${Math.floor(s.start / 60).toString().padStart(2, "0")}:${Math.floor(s.start % 60).toString().padStart(2, "0")}.0`,
-                        speakerId: s.speaker,
-                        speakerName: s.speaker,
-                        text: s.text,
-                      }))} />
+                      <TranscriptView
+                        lines={(meeting.transcript.segments ?? []).map((s: TranscriptSegment) => ({
+                          timestamp: `${Math.floor(s.start / 60).toString().padStart(2, "0")}:${Math.floor(s.start % 60).toString().padStart(2, "0")}.0`,
+                          speakerId: s.speaker,
+                          speakerName: s.speaker,
+                          text: s.text,
+                        }))}
+                        onRenameSpeakers={isOrganizer ? handleRenameSpeakers : undefined}
+                        isRenaming={isRenamingSpeakers}
+                      />
                     ) : (
                       <p className="text-ink-500 text-xs italic text-center mt-16">Data belum tersedia.</p>
                     )}
@@ -802,6 +905,8 @@ export default function MeetingDetailPage() {
                       ? "Notulen gagal dibuat — lihat detail error di kartu rekaman."
                       : processingStatus && IN_PROGRESS_STATUSES.includes(processingStatus)
                       ? PROCESSING_LABEL[processingStatus] ?? "AI sedang memproses..."
+                      : !isOrganizer && (meeting.notulen?.status === "draft" || (processingStatus === "completed" && meeting.notulen?.status !== "published"))
+                      ? "Notulen sedang ditinjau organizer."
                       : "Silakan unggah rekaman audio rapat untuk memicu notulen AI."}
                   </div>
                 )}
@@ -818,12 +923,47 @@ export default function MeetingDetailPage() {
                 onAssign={isOrganizer ? handleAssignTask : undefined}
                 onAdd={isOrganizer ? handleCreateActionItem : undefined}
                 onSetDueDate={isOrganizer ? handleSetDueDate : undefined}
+                onEditTask={isOrganizer ? handleEditTask : undefined}
+                onDelete={isOrganizer ? handleDeleteTask : undefined}
+                onDismissReview={isOrganizer ? handleDismissReview : undefined}
               />
             </section>
 
           </div>
         </div>
       </div>
+
+      {/* Dialog konfirmasi ganti rekaman saat notulen sudah ada (FE-8) */}
+      <AlertDialog
+        open={pendingUploadFile !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingUploadFile(null);
+        }}
+      >
+        <AlertDialogContent className="bg-white border border-ink-200 text-ink-900">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Ganti rekaman?</AlertDialogTitle>
+            <AlertDialogDescription className="text-ink-500">
+              Mengganti rekaman akan menghapus ringkasan dan action item hasil AI, termasuk hasil edit dan statusnya. Notulen kembali menjadi draft dan harus dipublikasikan ulang. Lanjutkan?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="bg-transparent border border-ink-200 text-ink-700 hover:bg-ink-50">
+              Batal
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const file = pendingUploadFile;
+                setPendingUploadFile(null);
+                if (file) executeUpload(file);
+              }}
+              className="bg-brand-900 hover:bg-brand-800 text-white border-0"
+            >
+              Lanjutkan
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </main>
   );
 }
