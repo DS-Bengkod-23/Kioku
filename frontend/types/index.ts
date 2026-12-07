@@ -47,6 +47,7 @@ export interface RecordingResponse {
   size: number;
   uploaded_at: string;
   processing_status: ProcessingStatus;
+  audio_deleted_at: string | null;
 }
 
 export interface ProcessingStatusResponse {
@@ -252,6 +253,8 @@ export interface AppConfig {
   // rekaman. Dipakai sebagai timeslice MediaRecorder dan batas berhenti otomatis.
   recording_chunk_seconds: number;
   max_audio_duration_hours: number;
+  // Jumlah hari sebelum file audio rekaman dihapus otomatis (#40). 0 = tidak pernah dihapus.
+  recording_audio_retention_days: number;
 }
 
 // ==========================================

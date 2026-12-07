@@ -33,12 +33,19 @@ import AttendanceTable from "@/components/meetings/AttendanceTable";
 import { useMeeting, useUpdateAttendance, useDeleteMeeting, useCompleteMeeting, useLockAttendance, useSelfCheckIn, useSubmitRsvp } from "@/hooks/useMeeting";
 import { useUploadRecording, useRecordingStatus, useDeleteRecording } from "@/hooks/useRecording";
 import { useUpdateActionItem, useCreateActionItem } from "@/hooks/useActionItems";
+import { useAppConfig } from "@/hooks/useAppConfig";
 import { downloadNotulenPdf } from "@/lib/api";
 
 function formatDate(isoString: string) {
   return new Date(isoString).toLocaleDateString("id-ID", {
     weekday: "long", day: "numeric", month: "long", year: "numeric",
     hour: "2-digit", minute: "2-digit",
+  });
+}
+
+function formatShortDate(date: Date) {
+  return date.toLocaleDateString("id-ID", {
+    day: "numeric", month: "short", year: "numeric",
   });
 }
 
@@ -61,6 +68,7 @@ export default function MeetingDetailPage() {
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
   const { data: meeting, isLoading, isError } = useMeeting(id);
+  const { data: appConfig } = useAppConfig();
   const { data: recordingStatus, isStalled: isRecordingStalled } = useRecordingStatus(id, pollingEnabled);
   const { mutateAsync: uploadRecording, isPending: isUploading, progress: uploadProgress } = useUploadRecording(id);
   const { mutateAsync: deleteRecording, isPending: isDeletingRec } = useDeleteRecording(id);
@@ -581,7 +589,28 @@ export default function MeetingDetailPage() {
             {hasRecording && (
               <section className="bg-white border border-ink-200 shadow-sm rounded-2xl p-6">
                 <h2 className="text-xs font-bold text-brand-600 uppercase tracking-wider mb-4">Rekaman Audio</h2>
-                <AudioPlayer meetingId={id} />
+                {meeting.recording?.audio_deleted_at ? (
+                  <p className="text-xs text-ink-500 leading-relaxed">
+                    Audio rekaman ini sudah dihapus otomatis pada{" "}
+                    {formatShortDate(new Date(meeting.recording.audio_deleted_at))} untuk menghemat penyimpanan. Transkrip dan notulen tetap tersedia.
+                  </p>
+                ) : (
+                  <>
+                    <AudioPlayer meetingId={id} />
+                    {appConfig && appConfig.recording_audio_retention_days > 0 && meeting.recording?.uploaded_at && (
+                      <p className="mt-2.5 text-[11px] text-ink-400 leading-relaxed">
+                        Audio akan dihapus otomatis {appConfig.recording_audio_retention_days} hari setelah diupload (sekitar{" "}
+                        {formatShortDate(
+                          new Date(
+                            new Date(meeting.recording.uploaded_at).getTime() +
+                              appConfig.recording_audio_retention_days * 86_400_000
+                          )
+                        )}
+                        ).
+                      </p>
+                    )}
+                  </>
+                )}
               </section>
             )}
 
