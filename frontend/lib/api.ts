@@ -476,8 +476,11 @@ export const getAuditLogs = async (limit = 50, offset = 0) => {
 
 // Publik, tanpa auth — dipanggil dari halaman /verify-email/[token] (issue #39).
 // Aman dipanggil dua kali: tautan yang sudah dipakai tetap dijawab 200.
-export const confirmEmailVerification = async (token: string): Promise<{ detail: string }> =>
-  (await api.post("/auth/verify-email/confirm", { token })).data;
+export const confirmEmailVerification = async (
+  token: string,
+  password: string
+): Promise<{ detail: string }> =>
+  (await api.post("/auth/verify-email/confirm", { token, password })).data;
 
 // Publik. Selalu 202 apa pun emailnya (server sengaja tidak membocorkan email
 // terdaftar), jadi tampilkan `detail` apa adanya. Bisa 429 kalau terlalu sering.
