@@ -279,7 +279,7 @@ mod tests {
 
     #[test]
     fn decrypts_python_fernet_tokens() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/oracle/oracle.json");
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/oracle/oracle.json");
         let o: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         let c = &o["fernet"];
         let f = fernet::Fernet::new(c["key"].as_str().unwrap()).unwrap();

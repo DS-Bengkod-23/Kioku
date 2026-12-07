@@ -123,7 +123,7 @@ mod tests {
     use super::*;
 
     fn oracle() -> serde_json::Value {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/oracle/oracle.json");
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/oracle/oracle.json");
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
     }
 

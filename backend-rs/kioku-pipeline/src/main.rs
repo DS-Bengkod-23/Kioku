@@ -1,26 +1,11 @@
-//! Worker latar belakang Kioku (`kioku-pipeline`):
-//! 1. Antrean pemrosesan rekaman ke Gemini dari tabel `recordings` (`FOR UPDATE SKIP LOCKED`,
-//!    lease + heartbeat, maks `PIPELINE_MAX_CONCURRENT` rekaman bersamaan).
-//! 2. Finalize potongan rekam langsung (`ffmpeg`), sweep sesi terlantar, dan hapus audio otomatis
-//!    (`RECORDING_AUDIO_RETENTION_DAYS`).
-//! 3. Pengiriman email pengingat action item harian (`ACTION_ITEM_REMINDER_HOUR_UTC`).
-
-mod config;
-mod db;
-mod duration;
-mod errors;
-mod gemini;
-mod guards;
-mod pipeline;
-mod recordings;
-mod reminders;
-mod storage;
+//! Binary worker latar belakang Kioku (`kioku-pipeline`).
 
 use anyhow::Result;
-use config::Config;
-use errors::{is_permanent, PipelineError};
-use guards::Heartbeat;
-use pipeline::{Ctx, Prompts};
+use kioku_pipeline::config::Config;
+use kioku_pipeline::errors::{self, is_permanent, PipelineError};
+use kioku_pipeline::guards::Heartbeat;
+use kioku_pipeline::pipeline::{Ctx, Prompts};
+use kioku_pipeline::{db, gemini, pipeline, recordings, reminders, storage};
 use sqlx::postgres::PgPoolOptions;
 use std::sync::Arc;
 use tokio::sync::Semaphore;

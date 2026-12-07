@@ -375,7 +375,7 @@ mod tests {
 
     #[test]
     fn logo_is_embedded_with_alpha_mask() {
-        let logo = concat!(env!("CARGO_MANIFEST_DIR"), "/../../backend/assets/logo.png");
+        let logo = concat!(env!("CARGO_MANIFEST_DIR"), "/../assets/logo.png");
         let assets = PdfAssets::load(DEJAVU_DIR, logo).unwrap();
         assert!(assets.logo.as_ref().unwrap().alpha.is_some());
         let pdf = render(&assets, &input(2, 0)).unwrap();

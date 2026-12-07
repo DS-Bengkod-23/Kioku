@@ -188,7 +188,7 @@ pub(crate) mod tests {
     use crate::pdf::K;
 
     pub(crate) fn oracle() -> serde_json::Value {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/oracle/oracle.json");
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/oracle/oracle.json");
         let o: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         o["fpdf_wrap"].clone()
     }

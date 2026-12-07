@@ -119,38 +119,38 @@ fn stt_error(e: CallError) -> PipelineError {
     PipelineError::new(kind, msg)
 }
 
-async fn gemini_transcribe_raw(ctx: &Ctx, audio: &Path) -> Result<String, PipelineError> {
-    let timeout = ctx.cfg.transcribe_timeout;
-    let file: FileInfo = ctx.gemini.upload_file(audio, mime_for(audio), timeout).await.map_err(stt_error)?;
+async fn gemini_transcribe_raw(llm: &LlmRunner, audio: &Path) -> Result<String, PipelineError> {
+    let timeout = llm.transcribe_timeout;
+    let file: FileInfo = llm.gemini.upload_file(audio, mime_for(audio), timeout).await.map_err(stt_error)?;
     // finally: file Gemini selalu dihapus setelah upload berhasil, apa pun hasilnya. Lewat
     // Cleanup supaya tetap terhapus walau percobaan dibatalkan (batas waktu, worker
     // berhenti) atau panik sebelum sampai ke baris `run()`.
     let delete = {
-        let (gemini, name) = (ctx.gemini.clone(), file.name.clone());
+        let (gemini, name) = (llm.gemini.clone(), file.name.clone());
         async move {
             if let Err(e) = gemini.delete_file(&name, timeout).await {
                 tracing::warn!(file = %name, error = %e.text(), "Gagal menghapus file Gemini setelah transcribe");
             }
         }
     };
-    let delete = Cleanup::new(&ctx.cleanup, delete);
-    let outcome = transcribe_uploaded(ctx, file, timeout).await;
+    let delete = Cleanup::new(&llm.cleanup, delete);
+    let outcome = transcribe_uploaded(llm, file, timeout).await;
     delete.run().await;
     outcome
 }
 
-async fn transcribe_uploaded(ctx: &Ctx, mut file: FileInfo, timeout: Duration) -> Result<String, PipelineError> {
+async fn transcribe_uploaded(llm: &LlmRunner, mut file: FileInfo, timeout: Duration) -> Result<String, PipelineError> {
     let mut waited = Duration::ZERO;
     while file.state == "PROCESSING" {
-        if waited >= ctx.cfg.file_processing_timeout {
+        if waited >= llm.file_processing_timeout {
             return Err(PipelineError::new(
                 ErrorKind::ProviderFailed,
                 "Gemini STT gagal: Timeout menunggu file selesai diproses Gemini",
             ));
         }
-        tokio::time::sleep(ctx.cfg.file_poll_interval).await;
-        waited += ctx.cfg.file_poll_interval;
-        file = ctx.gemini.get_file(&file.name, timeout).await.map_err(stt_error)?;
+        tokio::time::sleep(llm.file_poll_interval).await;
+        waited += llm.file_poll_interval;
+        file = llm.gemini.get_file(&file.name, timeout).await.map_err(stt_error)?;
     }
     if file.state == "FAILED" {
         let detail = file.error.as_ref().map(Value::to_string).unwrap_or_else(|| "None".into());
@@ -159,8 +159,8 @@ async fn transcribe_uploaded(ctx: &Ctx, mut file: FileInfo, timeout: Duration) -
             format!("Gemini STT gagal: Gemini gagal memproses file audio yang diupload: {detail}"),
         ));
     }
-    let parts = vec![file_part(&file), text_part(&ctx.prompts.transcribe)];
-    match ctx.gemini.generate(parts, timeout).await.map_err(stt_error)? {
+    let parts = vec![file_part(&file), text_part(&llm.prompts.transcribe)];
+    match llm.gemini.generate(parts, timeout).await.map_err(stt_error)? {
         Generated::Text(t) => Ok(t),
         Generated::Blocked(reason) => Err(PipelineError::new(
             ErrorKind::ProviderNoText,
@@ -235,7 +235,7 @@ fn build_segments(texts: &[(String, String)], duration: f64) -> Value {
     Value::Array(segs)
 }
 
-async fn transcribe(ctx: &Ctx, audio: &Path) -> Result<Value, PipelineError> {
+pub async fn transcribe_with_llm(llm: &LlmRunner, audio: &Path) -> Result<Value, PipelineError> {
     if !audio.exists() {
         return Err(PipelineError::new(ErrorKind::InputInvalid, format!("File audio tidak ditemukan: {}", audio.display())));
     }
@@ -243,10 +243,10 @@ async fn transcribe(ctx: &Ctx, audio: &Path) -> Result<Value, PipelineError> {
     if !SUPPORTED.iter().any(|ext| lower.ends_with(ext)) {
         return Err(PipelineError::new(ErrorKind::InputInvalid, format!("Format file tidak didukung: {}", audio.display())));
     }
-    if ctx.cfg.gemini_api_key.is_empty() {
+    if llm.gemini_api_key.is_empty() {
         return Err(PipelineError::new(ErrorKind::Infra, "GEMINI_API_KEY tidak ditemukan di environment"));
     }
-    let raw_text = gemini_transcribe_raw(ctx, audio).await?;
+    let raw_text = gemini_transcribe_raw(llm, audio).await?;
     let raw: Value = serde_json::from_str(py_strip(&raw_text))
         .map_err(|e| bad(format!("Output Gemini bukan JSON valid: {e}")))?;
     let duration = audio_duration(audio).await;
@@ -257,10 +257,8 @@ async fn transcribe(ctx: &Ctx, audio: &Path) -> Result<Value, PipelineError> {
     Ok(build_segments(&texts, duration))
 }
 
-// ------------------------------------------------------------------ extract
-
-async fn complete(ctx: &Ctx, prompt: &str) -> Result<String, PipelineError> {
-    let res = ctx.gemini.generate(vec![text_part(prompt)], ctx.cfg.extract_timeout).await.map_err(|e| {
+async fn complete(llm: &LlmRunner, prompt: &str) -> Result<String, PipelineError> {
+    let res = llm.gemini.generate(vec![text_part(prompt)], llm.extract_timeout).await.map_err(|e| {
         let kind = http_kind(&e);
         let msg = match kind {
             ErrorKind::ProviderRejected { .. } => format!("Gemini tidak bisa diakses (permanen): {}", e.text()),
@@ -291,9 +289,9 @@ struct Summary {
     topics: Vec<String>,
 }
 
-async fn extract_summary(ctx: &Ctx, transcript_text: &str) -> Result<Summary, PipelineError> {
-    let prompt = py_format(&ctx.prompts.summary, &HashMap::from([("transcript", transcript_text)])).map_err(format_err)?;
-    let raw = complete(ctx, &prompt).await?;
+async fn extract_summary(llm: &LlmRunner, transcript_text: &str) -> Result<Summary, PipelineError> {
+    let prompt = py_format(&llm.prompts.summary, &HashMap::from([("transcript", transcript_text)])).map_err(format_err)?;
+    let raw = complete(llm, &prompt).await?;
     let data: Value = serde_json::from_str(&raw).map_err(|e| bad(format!("Output LLM bukan JSON valid: {e}")))?;
     let schema_err = |why: &str| bad(format!("Output LLM tidak sesuai skema SummaryResult: {why}\nRaw: {}", py_prefix(&raw, 500)));
     let Value::Object(obj) = &data else {
@@ -305,21 +303,33 @@ async fn extract_summary(ctx: &Ctx, transcript_text: &str) -> Result<Summary, Pi
     Ok(Summary { tldr: tldr.to_string(), decisions, topics })
 }
 
-struct AiItem {
-    task: String,
-    assignee_name: Option<String>,
-    /// nilai mentah (bisa null/bukan string) — disimpan apa adanya di NotulenVersion
-    due_date_text: Value,
+pub struct LlmRunner {
+    pub gemini: Gemini,
+    pub prompts: Prompts,
+    pub gemini_api_key: String,
+    pub file_processing_timeout: Duration,
+    pub file_poll_interval: Duration,
+    pub transcribe_timeout: Duration,
+    pub extract_timeout: Duration,
+    pub cleanup: TaskTracker,
 }
 
-async fn extract_action_items(ctx: &Ctx, transcript_text: &str, names: &[String]) -> Result<Vec<AiItem>, PipelineError> {
+#[derive(Clone, Debug, PartialEq)]
+pub struct AiItem {
+    pub task: String,
+    pub assignee_name: Option<String>,
+    /// nilai mentah (bisa null/bukan string) — disimpan apa adanya di NotulenVersion
+    pub due_date_text: Value,
+}
+
+pub async fn extract_action_items_with_llm(llm: &LlmRunner, transcript_text: &str, names: &[String]) -> Result<Vec<AiItem>, PipelineError> {
     let names_str = if names.is_empty() { "tidak diketahui".to_string() } else { names.join(", ") };
     let prompt = py_format(
-        &ctx.prompts.action_items,
+        &llm.prompts.action_items,
         &HashMap::from([("transcript", transcript_text), ("participant_names", names_str.as_str())]),
     )
     .map_err(format_err)?;
-    let raw = complete(ctx, &prompt).await?;
+    let raw = complete(llm, &prompt).await?;
     let data: Value = serde_json::from_str(&raw).map_err(|e| bad(format!("Output LLM bukan JSON valid: {e}")))?;
     let items = match &data {
         Value::Object(obj) => obj
@@ -421,11 +431,25 @@ fn build_results(segments: Value, summary: Summary, items: Vec<AiItem>, particip
 pub async fn run_attempt(ctx: &Ctx, job: &Job) -> Result<(), PipelineError> {
     db::set_step(&ctx.pool, job, "upload", "transcribing").await?;
 
+    let llm = LlmRunner {
+        gemini: ctx.gemini.clone(),
+        prompts: Prompts {
+            transcribe: ctx.prompts.transcribe.clone(),
+            summary: ctx.prompts.summary.clone(),
+            action_items: ctx.prompts.action_items.clone(),
+        },
+        gemini_api_key: ctx.cfg.gemini_api_key.clone(),
+        file_processing_timeout: ctx.cfg.file_processing_timeout,
+        file_poll_interval: ctx.cfg.file_poll_interval,
+        transcribe_timeout: ctx.cfg.transcribe_timeout,
+        extract_timeout: ctx.cfg.extract_timeout,
+        cleanup: ctx.cleanup.clone(),
+    };
+
     let tmp = TempFile(temp_path_for(&job.file_url));
     ctx.storage.download(&job.file_url, &tmp.0).await?;
-    let segments = transcribe(ctx, &tmp.0).await?;
+    let segments = transcribe_with_llm(&llm, &tmp.0).await?;
     db::set_step(&ctx.pool, job, "transcribe", "diarizing").await?;
-    // LLM_PROVIDER=gemini: diarize() = [] dan merge mengembalikan transkrip apa adanya.
     db::set_step(&ctx.pool, job, "diarize", "extracting").await?;
 
     let participants = db::participants(&ctx.pool, job.meeting_id).await?;
@@ -439,8 +463,8 @@ pub async fn run_attempt(ctx: &Ctx, job: &Job) -> Result<(), PipelineError> {
                 .join("\n")
         })
         .unwrap_or_default();
-    let summary = extract_summary(ctx, &transcript_text).await?;
-    let items = extract_action_items(ctx, &transcript_text, &names).await?;
+    let summary = extract_summary(&llm, &transcript_text).await?;
+    let items = extract_action_items_with_llm(&llm, &transcript_text, &names).await?;
 
     let results = build_results(segments, summary, items, &participants);
     // save_results juga menandai langkah `extract` selesai dan status `completed` (satu transaksi).

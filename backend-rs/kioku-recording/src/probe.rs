@@ -764,7 +764,7 @@ mod tests {
 
     #[test]
     fn matches_mutagen_on_corpus() {
-        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/oracle");
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/oracle");
         let oracle: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(format!("{dir}/oracle.json")).unwrap()).unwrap();
         let cases = oracle["mutagen"].as_object().expect("mutagen di oracle.json");
@@ -793,7 +793,7 @@ mod tests {
 
     #[test]
     fn check_maps_extension_like_store_recording_result() {
-        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/oracle/audio");
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/oracle/audio");
         let open = |n: &str| FileSrc::open(std::path::Path::new(&format!("{dir}/{n}"))).unwrap();
         assert!(matches!(check(&open("pcm16.wav"), "wav"), Check::Ok(l) if l == 1.5));
         assert_eq!(check(&open("pcm16.wav"), "mp3"), Check::Mismatch);

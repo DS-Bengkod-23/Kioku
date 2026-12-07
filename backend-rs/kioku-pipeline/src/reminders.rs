@@ -162,7 +162,7 @@ mod tests {
     /// Database `*_parity` + Mailhog (jalankan di jaringan compose, lihat CLAUDE.md "Tests").
     async fn test_pool() -> PgPool {
         let url = std::env::var("TEST_DATABASE_URL").expect("TEST_DATABASE_URL belum diset");
-        assert!(url.rsplit('/').next().unwrap_or_default().ends_with("_parity"), "hanya boleh database *_parity");
+        assert!(url.rsplit('/').next().unwrap_or_default().ends_with("_test"), "hanya boleh database *_test");
         PgPool::connect(&url).await.unwrap()
     }
 

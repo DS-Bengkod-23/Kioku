@@ -300,7 +300,7 @@ mod tests {
 
     #[test]
     fn pil_matches_pillow_oracle() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/oracle/oracle.json");
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/oracle/oracle.json");
         let o: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         for (name, c) in o["pil"].as_object().unwrap() {
             let data = base64::engine::general_purpose::STANDARD.decode(c["data"].as_str().unwrap()).unwrap();

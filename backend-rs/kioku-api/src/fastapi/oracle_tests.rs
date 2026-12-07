@@ -14,7 +14,7 @@ use super::error::{json_response, ApiError};
 use super::validate::{body_object, field_enum, field_opt_str, field_str, path_uuid, query_int, query_last, take};
 
 fn oracle() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/oracle/oracle.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/oracle/oracle.json");
     serde_json::from_str(&std::fs::read_to_string(path).expect("oracle.json")).unwrap()
 }
 

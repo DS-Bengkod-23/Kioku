@@ -36,6 +36,7 @@ ENV/
 .env.*.local
 *.pem
 *.key
+!**/testdata/**
 
 # ================================
 # Node / Next.js

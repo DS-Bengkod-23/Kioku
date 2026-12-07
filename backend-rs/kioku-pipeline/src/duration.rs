@@ -106,7 +106,7 @@ mod tests {
 
     #[tokio::test]
     async fn m4a_falls_back_to_ffprobe() {
-        let p = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../backend/tests/fixtures/tiny.m4a"));
+        let p = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/tiny.m4a"));
         assert_eq!(soundfile_duration(p), None, "libsndfile tidak membaca m4a, sama seperti di Python");
         assert_eq!(audio_duration(p).await, 1.0);
     }

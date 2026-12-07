@@ -576,13 +576,13 @@ mod tests {
     /// Database `*_parity` (jaringan compose, lihat CLAUDE.md "Tests").
     async fn test_pool() -> PgPool {
         let url = std::env::var("TEST_DATABASE_URL").expect("TEST_DATABASE_URL belum diset");
-        assert!(url.rsplit('/').next().unwrap_or_default().ends_with("_parity"), "hanya boleh database *_parity");
+        assert!(url.rsplit('/').next().unwrap_or_default().ends_with("_test"), "hanya boleh database *_test");
         PgPool::connect(&url).await.unwrap()
     }
 
     fn test_storage() -> RecStorage {
         let env = |k: &str| std::env::var(k).unwrap_or_else(|_| "minioadmin".into());
-        RecStorage::new("minio:9000", false, &env("MINIO_ACCESS_KEY"), &env("MINIO_SECRET_KEY"), "kioku-parity")
+        RecStorage::new("minio:9000", false, &env("MINIO_ACCESS_KEY"), &env("MINIO_SECRET_KEY"), "kioku-test")
     }
 
     fn test_cfg(retention_days: i64) -> RecConfig {
@@ -675,7 +675,7 @@ mod tests {
         assert!(!mark_failed(&pool, &first, "basi").await.unwrap());
         // percobaan basi yang sampai ke store: tidak ada rekaman, objeknya dihapus lagi
         let storage = test_storage();
-        let audio = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../parity/oracle/audio/cbr_lame.mp3");
+        let audio = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../testdata/oracle/audio/cbr_lame.mp3");
         let stale = store::store_recording_result(&pool, &storage, &test_cfg(0).limits, m, &audio, "mp3",
             Some(SessionFinalize { session_id: id, claim: first.claim })).await;
         assert!(matches!(stale, Err(StoreError::LeaseLost)), "{stale:?}");

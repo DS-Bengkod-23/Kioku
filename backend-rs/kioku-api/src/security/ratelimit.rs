@@ -101,7 +101,7 @@ mod tests {
 
     #[test]
     fn limit_text_matches_limits_library() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/oracle/oracle.json");
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/oracle/oracle.json");
         let o: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         assert_eq!(FixedWindow::new(10).limit_text(), o["limits_text"].as_str().unwrap());
     }

@@ -133,7 +133,7 @@ mod tests {
 
     #[test]
     fn html_matches_python_template() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/oracle/oracle.json");
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/oracle/oracle.json");
         let o: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         let c = &o["reset_email"];
         let url = format!("{}/reset-password/{}", c["app_base_url"].as_str().unwrap(), c["token"].as_str().unwrap());
