@@ -1,32 +1,8 @@
 # ================================
-# Python
+# Rust
 # ================================
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-*.egg
-*.egg-info/
-dist/
-build/
-eggs/
-parts/
-var/
-sdist/
-develop-eggs/
-.installed.cfg
-# Python venv lib dirs (not frontend/lib)
-/lib/
-/lib64/
-backend/lib/
-backend/lib64/
-ml/lib/
-ml/lib64/
-.venv/
-venv/
-env/
-ENV/
+target/
+**/*.rs.bk
 
 # ================================
 # Environment & Secrets
@@ -36,7 +12,7 @@ ENV/
 .env.*.local
 *.pem
 *.key
-!**/testdata/**
+!backend/testdata/**
 
 # ================================
 # Node / Next.js
@@ -49,24 +25,6 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
-
-# ================================
-# ML / Data
-# ================================
-*.pt
-*.pth
-*.bin
-*.onnx
-*.h5
-*.pkl
-*.joblib
-data/
-datasets/
-checkpoints/
-wandb/
-mlruns/
-.ipynb_checkpoints/
-*.ipynb
 
 # ================================
 # Database
@@ -82,14 +40,12 @@ mlruns/
 minio_data/
 uploads/
 recordings/
-!parity/recordings/
 
 # ================================
 # Logs
 # ================================
 *.log
 logs/
-celery*.log
 
 # ================================
 # OS
@@ -117,26 +73,16 @@ Desktop.ini
 docker-compose.override.yml
 
 # ================================
-# Coverage & Testing
-# ================================
-htmlcov/
-.coverage
-.coverage.*
-.cache
-.pytest_cache/
-coverage.xml
-*.cover
-
-# ================================
 # Misc
 # ================================
 *.bak
 *.tmp
 *.temp
-.DS_Store
 
 # ================================
 # Internal / Local Only
 # ================================
 review-pr/
 .scratch/
+.superpowers/
+PANDUAN-EXPO.md

@@ -1,39 +1,3 @@
-# Setting yang harus sama persis antara FastAPI acuan, gateway Rust, dan proses test di test
-# paritas gateway/auth. SMTP sengaja tanpa kredensial (ke Mailhog), supaya .env yang berisi akun
-# Gmail asli tidak pernah dipakai test.
-x-parity-api-env: &parity-api-env
-  APP_ENV: parity
-  CORS_ORIGINS: http://allowed.test,http://kedua.test
-  DATABASE_URL: postgresql://meetmate:${POSTGRES_PASSWORD:-meetmate}@postgres:5432/meetmate_parity
-  MINIO_ENDPOINT: minio:9000
-  MINIO_PUBLIC_ENDPOINT: minio.parity.test:9000
-  MINIO_BUCKET: kioku-parity
-  MINIO_SECURE: "false"
-  SMTP_HOST: mailhog
-  SMTP_PORT: "1025"
-  SMTP_USER: ""
-  SMTP_PASSWORD: ""
-  SMTP_USE_TLS: "false"
-  JWT_SECRET_KEY: parity-secret
-  JWT_EXPIRE_MINUTES: "1440"
-  PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: "30"
-  AUTH_RATE_LIMIT_PER_MINUTE: "10"
-  AVATAR_MAX_SIZE_MB: "5"
-  GOOGLE_SSO_ENABLED: "true"
-  GOOGLE_CLIENT_ID: parity-client.apps.googleusercontent.com
-  GOOGLE_ID_TOKEN_CERTS_URL: http://mock-gemini:8090/oauth2/v1/certs
-  APP_BASE_URL: http://app.test
-  # Tahap 4: sync Google Calendar ke server tiruan; kunci Fernet KHUSUS TEST (FERNET_TEST_KEY di gen_oracle.py).
-  GOOGLE_CALENDAR_SYNC_ENABLED: "true"
-  GOOGLE_CLIENT_SECRET: parity-client-secret
-  GOOGLE_TOKEN_ENCRYPTION_KEY: cGFyaXR5LWZlcm5ldC1rZXktMzItYnl0ZXMtbG9uZyE=
-  GOOGLE_CALENDAR_API_BASE_URL: http://mock-gemini:8090/calendar/v3
-  GOOGLE_OAUTH_TOKEN_URL: http://mock-gemini:8090/token
-  # Tahap 7: redirect OAuth Calendar (harus ada di URL consent yang dibandingkan).
-  GOOGLE_CALENDAR_REDIRECT_URI: http://api.test/api/v1/auth/google/calendar/callback
-  CHECKIN_RATE_LIMIT_PER_MINUTE: "30"
-  CHECKIN_TOKEN_EXPIRE_HOURS: "24"
-
 services:
   frontend:
     build:
@@ -47,114 +11,33 @@ services:
     ports:
       - "3000:3000"
     depends_on:
-      - gateway
-
-  # Gateway Rust (rewrite Tahap 2): pintu masuk API di port 8000. Rute di
-  # GATEWAY_RUST_ROUTES dijawab sendiri, sisanya diteruskan ke backend-api.
-  gateway:
-    build:
-      context: .
-      dockerfile: backend-rs/Dockerfile
-      target: gateway
-    container_name: meetmate_gateway
-    restart: unless-stopped
-    ports:
-      - "${GATEWAY_PUBLISH:-8000}:8000"
-    env_file:
-      - .env
-    # Alamat di jaringan Docker untuk kelompok rute auth/profile/admin (sama dengan backend-api).
-    environment:
-      - DATABASE_URL=postgresql://meetmate:${POSTGRES_PASSWORD:-meetmate}@postgres:5432/meetmate
-      - MINIO_ENDPOINT=minio:9000
-      - MINIO_PUBLIC_ENDPOINT=${MINIO_PUBLIC_ENDPOINT:-localhost:9000}
-      - SMTP_HOST=${SMTP_HOST_DOCKER:-mailhog}
-    depends_on:
       - backend-api
 
   backend-api:
     build:
-      context: ./backend
-      dockerfile: Dockerfile.api
+      context: .
+      dockerfile: backend/Dockerfile
+      target: api
     container_name: meetmate_backend_api
     restart: unless-stopped
-    # Hanya untuk debug dari laptop ini; browser & frontend lewat gateway di port 8000.
     ports:
-      - "${API_PUBLISH:-127.0.0.1:8001}:8000"
+      - "8000:8000"
     env_file:
       - .env
     environment:
-      # uvicorn memakai X-Forwarded-For/-Proto dari gateway sebagai IP & skema klien
-      # (rate limit per klien). Gateway selalu menimpa header itu, jadi klien tidak
-      # bisa memalsukannya — selama port API tidak dibuka ke jaringan (lihat API_PUBLISH).
-      - FORWARDED_ALLOW_IPS=*
       - DATABASE_URL=postgresql://meetmate:${POSTGRES_PASSWORD:-meetmate}@postgres:5432/meetmate
-      - REDIS_URL=redis://:${REDIS_PASSWORD:-devredispass}@redis:6379
       - MINIO_ENDPOINT=minio:9000
       - MINIO_PUBLIC_ENDPOINT=${MINIO_PUBLIC_ENDPOINT:-localhost:9000}
       - SMTP_HOST=${SMTP_HOST_DOCKER:-mailhog}
-    # Dibaca oleh backend/tests/test_env_example.py (memastikan setiap setting di
-    # config.py terdokumentasi). Read-only; tidak dipakai saat runtime.
-    volumes:
-      - ./.env.example:/app/.env.example:ro
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
 
-  celery-worker:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile.worker
-      args:
-        - INSTALL_LOCAL_DIARIZATION=${INSTALL_LOCAL_DIARIZATION:-false}
-    container_name: meetmate_celery_worker
-    restart: unless-stopped
-    env_file:
-      - .env
-    environment:
-      - DATABASE_URL=postgresql://meetmate:${POSTGRES_PASSWORD:-meetmate}@postgres:5432/meetmate
-      - REDIS_URL=redis://:${REDIS_PASSWORD:-devredispass}@redis:6379
-      - MINIO_ENDPOINT=minio:9000
-      - SMTP_HOST=${SMTP_HOST_DOCKER:-mailhog}
-      - LLM_PROVIDER=${LLM_PROVIDER:-gemini}
-    depends_on:
-      backend-api:
-        condition: service_started
-      redis:
-        condition: service_healthy
-
-  celery-beat:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile.worker
-      args:
-        - INSTALL_LOCAL_DIARIZATION=${INSTALL_LOCAL_DIARIZATION:-false}
-    container_name: meetmate_celery_beat
-    restart: unless-stopped
-    command: ["celery", "-A", "app.worker", "beat", "--loglevel=info"]
-    env_file:
-      - .env
-    environment:
-      - DATABASE_URL=postgresql://meetmate:${POSTGRES_PASSWORD:-meetmate}@postgres:5432/meetmate
-      - REDIS_URL=redis://:${REDIS_PASSWORD:-devredispass}@redis:6379
-      - MINIO_ENDPOINT=minio:9000
-      - SMTP_HOST=${SMTP_HOST_DOCKER:-mailhog}
-      - LLM_PROVIDER=${LLM_PROVIDER:-gemini}
-    depends_on:
-      backend-api:
-        condition: service_started
-      redis:
-        condition: service_healthy
-
-  # Worker Rust pemroses rekaman (rewrite Tahap 1). Hanya bekerja kalau
-  # PIPELINE_ENGINE=rust di .env; kalau "python" ia menganggur (±beberapa MB RAM).
-  # Sejak Tahap 4 juga mengirim pengingat action item harian kalau REMINDER_ENGINE=rust.
   pipeline-worker:
     build:
       context: .
-      dockerfile: backend-rs/Dockerfile
-      target: runtime
+      dockerfile: backend/Dockerfile
+      target: worker
     container_name: meetmate_pipeline_worker
     restart: unless-stopped
     env_file:
@@ -162,148 +45,10 @@ services:
     environment:
       - DATABASE_URL=postgresql://meetmate:${POSTGRES_PASSWORD:-meetmate}@postgres:5432/meetmate
       - MINIO_ENDPOINT=minio:9000
-      # Pengingat action item (REMINDER_ENGINE=rust) mengirim lewat SMTP yang sama dengan Celery.
       - SMTP_HOST=${SMTP_HOST_DOCKER:-mailhog}
     depends_on:
-      backend-api:
-        condition: service_started
-
-  # ---- Test paritas pipeline rekaman (rewrite Rust). Hanya jalan dengan
-  # `--profile parity` (lihat `make parity`); tidak ikut `make up`. Memakai
-  # database meetmate_parity + bucket kioku-parity, dan Gemini tiruan.
-  mock-gemini:
-    # Konteks ./parity supaya sertifikat Google uji (parity/oracle) ikut ke image.
-    build:
-      context: ./parity
-      dockerfile: mock_gemini/Dockerfile
-    profiles: ["parity"]
-
-  parity-tests:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile.worker
-      args:
-        - INSTALL_LOCAL_DIARIZATION=false
-    profiles: ["parity"]
-    env_file:
-      - .env
-    environment:
-      <<: *parity-api-env
-      REDIS_URL: redis://:${REDIS_PASSWORD:-devredispass}@redis:6379/15
-      LLM_PROVIDER: gemini
-      GEMINI_API_KEY: parity-key
-      GEMINI_MODEL: parity-model
-      GEMINI_BASE_URL: http://mock-gemini:8090/
-      PIPELINE_MAX_RETRIES: "3"
-      PIPELINE_RETRY_BACKOFF_SECONDS: "1"
-      PIPELINE_RETRY_BACKOFF_MAX_SECONDS: "2"
-      PARITY_ENGINES: ${PARITY_ENGINES:-python}
-      # /app/parity: modul bersama ensure_db.py.
-      PYTHONPATH: /app/backend:/app:/app/parity
-    volumes:
-      - ./backend:/app/backend
-      - ./ml:/app/ml
-      - ./parity:/app/parity
-    command: ["python", "-m", "pytest", "-p", "no:cacheprovider", "/app/parity/tests"]
-    depends_on:
-      - mock-gemini
-      - postgres
-      - minio
-
-  # Worker Rust dengan setting test paritas. Jangan jalan bersamaan dengan run
-  # engine python (ia akan ikut mengambil rekaman `queued`); `make parity` mengaturnya.
-  parity-rust:
-    build:
-      context: .
-      dockerfile: backend-rs/Dockerfile
-      target: runtime
-    profiles: ["parity"]
-    env_file:
-      - .env
-    environment:
-      - DATABASE_URL=postgresql://meetmate:${POSTGRES_PASSWORD:-meetmate}@postgres:5432/meetmate_parity
-      - MINIO_ENDPOINT=minio:9000
-      - MINIO_BUCKET=kioku-parity
-      - LLM_PROVIDER=gemini
-      - GEMINI_API_KEY=parity-key
-      - GEMINI_MODEL=parity-model
-      - GEMINI_BASE_URL=http://mock-gemini:8090/
-      - PIPELINE_ENGINE=rust
-      - PIPELINE_MAX_RETRIES=3
-      - PIPELINE_RETRY_BACKOFF_SECONDS=1
-      - PIPELINE_RETRY_BACKOFF_MAX_SECONDS=2
-      - PIPELINE_POLL_INTERVAL_SECONDS=1
-      - PIPELINE_LEASE_SECONDS=30
-      - PIPELINE_HEARTBEAT_SECONDS=10
-      # Tahap 5: finalize rekam langsung, sweep (tiap menit) dan hapus audio otomatis
-      - GATEWAY_RUST_ROUTES=recordings
-      - RECORDING_SWEEP_INTERVAL_MINUTES=1
-    depends_on:
-      - mock-gemini
-      - postgres
-      - minio
-
-  # ---- Test paritas gateway (rewrite Tahap 2), lihat `make parity-gateway`.
-  # FastAPI acuan + dua gateway (proxy murni & rute native) dengan setting yang
-  # sama persis (anchor x-parity-api-env), di database meetmate_parity.
-  parity-api:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile.api
-    profiles: ["parity"]
-    env_file:
-      - .env
-    environment:
-      <<: *parity-api-env
-      REDIS_URL: redis://:${REDIS_PASSWORD:-devredispass}@redis:6379/15
-      # Upload tidak dikirim ke Celery (tidak ada worker yang mengambil di test ini).
-      PIPELINE_ENGINE: rust
-      # Sama dengan parity-gw-native soal hapus audio: GET /config melaporkan
-      # RECORDING_AUDIO_RETENTION_DAYS hanya bila `recordings` dijawab Rust.
-      GATEWAY_RUST_ROUTES: recordings
-      FORWARDED_ALLOW_IPS: "*"
-    depends_on:
-      - postgres
-      - minio
-      - redis
-
-  parity-gw-proxy:
-    build:
-      context: .
-      dockerfile: backend-rs/Dockerfile
-      target: gateway
-    profiles: ["parity"]
-    env_file:
-      - .env
-    environment:
-      <<: *parity-api-env
-      GATEWAY_UPSTREAM_URL: http://parity-api:8000
-      GATEWAY_RUST_ROUTES: ""
-      GATEWAY_TRUSTED_PROXIES: ""
-    depends_on:
-      - parity-api
-
-  parity-gw-native:
-    build:
-      context: .
-      dockerfile: backend-rs/Dockerfile
-      target: gateway
-    profiles: ["parity"]
-    env_file:
-      - .env
-    environment:
-      <<: *parity-api-env
-      GATEWAY_UPSTREAM_URL: http://parity-api:8000
-      GATEWAY_RUST_ROUTES: health,config,auth,profile,admin,meetings,checkin,action_items,recordings,notulen,calendar
-      # kelompok recordings mensyaratkan worker Rust + Gemini (rekaman `queued` tidak ke Celery)
-      PIPELINE_ENGINE: rust
-      LLM_PROVIDER: gemini
-      # Test auth memilih IP klien per request lewat X-Forwarded-For (kantong rate limit
-      # terpisah per test). Test spoof Tahap 2 memakai parity-gw-proxy yang tidak percaya.
-      GATEWAY_TRUSTED_PROXIES: 0.0.0.0/0,::/0
-    depends_on:
-      - parity-api
-      - mock-gemini
+      postgres:
+        condition: service_healthy
 
   postgres:
     image: postgres:16
@@ -318,33 +63,14 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U meetmate" ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  redis:
-    image: redis:7-alpine
-    container_name: meetmate_redis
-    restart: unless-stopped
-    command: redis-server --requirepass ${REDIS_PASSWORD:-devredispass}
-    ports:
-      - "127.0.0.1:6379:6379"
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
+      test: ["CMD-SHELL", "pg_isready -U meetmate"]
       interval: 10s
       timeout: 5s
       retries: 5
 
   minio:
     # minio/minio sudah dihapus dari Docker Hub (edisi komunitas diarsipkan upstream).
-    # Default = build komunitas netvark, dikunci per digest supaya isinya tidak bisa
-    # berubah diam-diam. Kode sumbernya commit 7aac2a2c5b7c milik minio/minio (dicek ada
-    # di repo resmi) dan image ini lulus tes kompatibilitas storage.py. Binary-nya TIDAK
-    # diverifikasi ulang dari kode sumber; cukup untuk dev/demo, bukan untuk produksi.
-    # Ganti lewat MINIO_IMAGE di .env.
+    # Default = build komunitas netvark, dikunci per digest. Ganti lewat MINIO_IMAGE di .env.
     image: ${MINIO_IMAGE:-netvark/minio@sha256:77281ea99af0d02e2880e91d345bf81cae584454aedffbb7912331774f42d4bf}
     container_name: meetmate_minio
     restart: unless-stopped
@@ -358,7 +84,7 @@ services:
     volumes:
       - minio_data:/data
     healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:9000/minio/health/live" ]
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -368,8 +94,8 @@ services:
     container_name: meetmate_mailhog
     restart: unless-stopped
     ports:
-      - "1025:1025" # SMTP port (backend kirim email ke sini)
-      - "8025:8025" # Web UI (buka di browser buat lihat email)
+      - "1025:1025" # SMTP port
+      - "8025:8025" # Web UI (cek email dev)
 
   adminer:
     image: adminer
@@ -383,5 +109,4 @@ services:
 
 volumes:
   postgres_data:
-  redis_data:
   minio_data:
