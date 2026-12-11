@@ -123,7 +123,8 @@ export default function MeetingsDashboard() {
     location: m.location ?? "–",
     totalParticipants: m.participant_count ?? 0,
     attendedParticipants: m.attendance_count ?? 0,
-    hasTranscript: m.processing_status === "completed",
+    hasTranscript: m.notulen_status === "published",
+    isDraft: m.notulen_status === "draft",
     hasRecording: m.has_recording ?? false,
   }));
 

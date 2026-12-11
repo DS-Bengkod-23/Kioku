@@ -162,7 +162,7 @@ export default function AdminMeetingDetailPage() {
                             <div>
                                 <p className="text-[10px] font-bold text-ink-500 uppercase tracking-wider mb-1">Transkrip</p>
                                 <div className="max-h-64 overflow-y-auto space-y-1.5 text-xs text-ink-700 bg-ink-50 rounded-xl p-3">
-                                    {content.transcript_segments.map((s: any, i: number) => (
+                                    {content.transcript_segments.map((s, i: number) => (
                                         <p key={i}><span className="font-bold">{s.speaker}:</span> {s.text}</p>
                                     ))}
                                 </div>

@@ -1,13 +1,8 @@
-.PHONY: init up down logs migrate restart build check pre-commit infra build-worker build-api build-frontend test
+.PHONY: init up build down down-v logs logs-api logs-worker build-api build-worker build-frontend test-unit test eval pre-commit
 
-# Setup awal — bikin .env dari .env.example kalau belum ada (tidak menimpa yang sudah ada)
+# Setup awal — salin .env.example ke .env kalau belum ada (kompatibel Windows cmd)
 init:
-	@if [ -f .env ]; then \
-		echo ".env sudah ada, tidak ditimpa."; \
-	else \
-		cp .env.example .env; \
-		echo ".env dibuat dari .env.example — isi GEMINI_API_KEY dulu sebelum 'make up'."; \
-	fi
+	@if exist .env (echo .env sudah ada, tidak ditimpa.) else (copy .env.example .env >nul && echo .env dibuat dari .env.example -- isi GEMINI_API_KEY dulu sebelum 'make up'.)
 
 # Menjalankan semua services
 up:
@@ -26,48 +21,45 @@ down:
 down-v:
 	docker compose down -v
 
-# Melihat logs dari semua services
+# Melihat logs
 logs:
 	docker compose logs -f
 
-# Melihat logs khusus backend API
 logs-api:
 	docker compose logs -f backend-api
 
-# Melihat logs khusus celery worker
 logs-worker:
-	docker compose logs -f celery-worker
+	docker compose logs -f pipeline-worker
 
-# Melihat logs khusus celery beat (scheduler reminder harian)
-logs-beat:
-	docker compose logs -f celery-beat
+# Rebuild per service
+build-api:
+	docker compose build backend-api
+	docker compose up -d --no-deps backend-api
 
-# Menjalankan migrasi database di dalam container backend
-migrate:
-	docker compose exec backend-api alembic upgrade head
+build-worker:
+	docker compose build pipeline-worker
+	docker compose up -d --no-deps pipeline-worker
 
-# Menjalankan format pre-commit secara manual
+build-frontend:
+	docker compose build frontend
+	docker compose up -d --no-deps frontend
+
+# Unit test Rust (cepat, tanpa database)
+test-unit:
+	docker build --target dev -t kioku-rs-dev -f backend/Dockerfile .
+	docker run --rm -v "%cd%:/repo" -v kioku-cargo-registry:/usr/local/cargo/registry -v kioku-cargo-target:/repo/backend/target -w /repo/backend kioku-rs-dev cargo test --offline --workspace
+
+# Unit test + integration test terhadap database meetmate_test, MinIO, dan Mailhog
+test:
+	docker compose up -d postgres minio mailhog
+	docker build --target dev -t kioku-rs-dev -f backend/Dockerfile .
+	docker run --rm --network aplikasi_default -v "%cd%:/repo" -v kioku-cargo-registry:/usr/local/cargo/registry -v kioku-cargo-target:/repo/backend/target -w /repo/backend -e TEST_DATABASE_URL=postgresql://meetmate:meetmate@postgres:5432/meetmate_test -e MINIO_ENDPOINT=minio:9000 -e MINIO_ACCESS_KEY=minioadmin -e MINIO_SECRET_KEY=minioadmin -e SMTP_HOST=mailhog -e SMTP_PORT=1025 kioku-rs-dev sh -c "cargo test --offline --workspace && cargo test --offline --workspace -- --ignored --test-threads=1"
+
+# Evaluasi kualitas ML (WER & Action Item F1) memakai golden_dataset
+eval:
+	docker compose build pipeline-worker
+	docker compose run --rm -v "%cd%/backend/evaluation:/app/evaluation" pipeline-worker kioku-eval
+
+# Menjalankan pre-commit hooks
 pre-commit:
 	pre-commit run --all-files
-
-# Menjalankan test suite backend (pytest di dalam container backend-api)
-test:
-	docker compose exec backend-api python -m pytest
-
-# [Hybrid mode] Jalankan infrastruktur + celery-worker sekaligus
-infra:
-	docker compose up -d postgres redis minio mailhog
-	docker compose up --build -d --no-deps celery-worker
-
-# [Hybrid mode] Rebuild celery-worker saja (jika ada perubahan di ml/ atau requirements.txt)
-build-worker:
-	docker compose build celery-worker
-	docker compose up -d --no-deps celery-worker
-
-# Rebuild backend-api saja (jika ada perubahan di backend/ yang dipakai FastAPI, bukan celery-worker)
-build-api:
-	docker compose up -d --build --no-deps backend-api
-
-# Rebuild frontend saja (jika ada perubahan di frontend/)
-build-frontend:
-	docker compose up -d --build --no-deps frontend

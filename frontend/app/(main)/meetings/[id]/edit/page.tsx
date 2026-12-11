@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { useMeeting } from "@/hooks/useMeeting";
 import MeetingForm from "@/components/meetings/MeetingForm";
+import { formatLocalDateTimeInput } from "@/lib/utils";
 import type { ParticipantResponse } from "@/types";
 
 export default function EditMeetingPage() {
@@ -31,9 +32,7 @@ export default function EditMeetingPage() {
     );
   }
 
-  const localDateTime = meeting.scheduled_at
-    ? new Date(meeting.scheduled_at).toISOString().slice(0, 16)
-    : "";
+  const localDateTime = formatLocalDateTimeInput(meeting.scheduled_at);
   const existingEmails = (meeting.participants ?? [])
     .filter((p: ParticipantResponse) => p.role !== "organizer")
     .map((p: ParticipantResponse) => p.email);

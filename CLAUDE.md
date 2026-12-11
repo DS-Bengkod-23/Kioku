@@ -4,305 +4,121 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Kioku is a self-hosted meeting management app. It covers the full meeting lifecycle: scheduling → email invitations → attendance check-in → audio upload → ML transcription/summarization → notulen distribution. Infrastructure (DB, storage, email) is self-hosted. Transcription and summarization go through a cloud LLM API (Gemini by default, OpenAI optional; see "ML Pipeline Setup" below), so audio and transcript text are **not** kept fully on-machine. Speaker labels come from Gemini itself when `LLM_PROVIDER=gemini`; with other providers they come from optional local diarization via pyannote.audio (only installed when `INSTALL_LOCAL_DIARIZATION=true`).
+Kioku is a self-hosted meeting management app covering scheduling → email invitations → attendance check-in → audio upload / live browser recording → Gemini transcription & summarization → notulen PDF distribution. Infrastructure (DB, storage, email) is self-hosted; transcription and summarization go through the Gemini API.
 
-**Team:** Audi (Backend), Helena (Frontend), Azmi (ML)
+The backend is **100% Rust** (`backend/` workspace). Python (`FastAPI`, `Celery`, `Beat`, `Redis`, `Alembic`, `ml/`, `parity/`) has been retired completely in Stage 8.
+
+**Team:** Audi (Backend & ML), Helena (Frontend)
 
 ---
 
 ## Development Commands
 
-We use a fully dockerized workflow. You do not need to install Python or Node.js locally.
+Everything runs inside Docker — no local Rust or Node.js installation is required.
 
-### Start Everything (Frontend, Backend API, ML Celery Worker, Postgres, Redis, MinIO, Mailhog)
+### Start / Build / Reset
 ```bash
-make up
+make up          # start all containers
+make build       # rebuild images and start
+make down        # stop containers
+make down-v      # stop containers AND wipe volumes (fresh DB)
 ```
-This builds all Docker images and starts them in the background.
 
-To rebuild containers after changing `requirements.txt` or `package.json`:
+### Logs & Per-Service Rebuild
 ```bash
-make build
+make logs
+make logs-api       # backend-api logs
+make logs-worker    # pipeline-worker logs
+make build-api      # rebuild & restart backend-api only
+make build-worker   # rebuild & restart pipeline-worker only
+make build-frontend # rebuild & restart frontend only
 ```
 
-### Database Migrations
+### Database Migrations (`sqlx`)
+Migrations live in `backend/migrations/` (baseline `0001_initial_schema.sql`: 15 PostgreSQL enums, 15 tables, constraints, and indexes). `backend-api` runs `sqlx::migrate!("../migrations")` automatically at startup — a failed migration intentionally stops the container.
+
+### Tests & ML Evaluation
 ```bash
-make migrate   # runs `alembic upgrade head` inside the backend-api container
+make test-unit   # cargo test --offline --workspace (116 unit/oracle tests, no DB needed)
+make test        # unit tests + --ignored integration tests against meetmate_test (Postgres + MinIO + Mailhog + MockGoogle)
+make eval        # run kioku-eval against backend/evaluation/golden_dataset/ (WER + Action Item F1)
+make pre-commit  # run pre-commit hooks
 ```
-Usually unnecessary — backend-api already runs `alembic upgrade head` on every container start (see `backend/Dockerfile.api`). Keep using `make migrate` when you want to apply a migration without restarting the container.
-
-Create a new migration after changing SQLAlchemy models:
-```bash
-docker compose exec backend-api alembic revision --autogenerate -m "description"
-make migrate
-```
-
-**Alembic + PostgreSQL enum pattern:** Jangan pakai `sa.Enum()` di dalam `op.create_table()` untuk kolom enum. `sa.Enum` mengabaikan `create_type=False`, sehingga SQLAlchemy mencoba membuat ulang tipe yang sudah ada dan melempar `DuplicateObject`. Pola yang benar:
-
-```python
-# 1. Buat semua enum type di awal upgrade() dengan checkfirst=True
-postgresql.ENUM("foo", "bar", name="myenum").create(op.get_bind(), checkfirst=True)
-
-# 2. Pakai postgresql.ENUM(create_type=False) di dalam create_table
-sa.Column("col", postgresql.ENUM("foo", "bar", name="myenum", create_type=False))
-```
-
-### Logs
-```bash
-make logs         # all logs
-make logs-api     # backend API logs
-make logs-worker  # celery worker logs
-```
-
-### Reset Database
-```bash
-make down-v   # stops all containers AND deletes volumes (full DB wipe)
-```
-Run `make up && make migrate` after this to start fresh.
-
-### Pre-commit
-```bash
-make pre-commit   # runs pre-commit hooks against all files manually
-```
-
-### Backend Tests
-```bash
-make test   # runs pytest inside the backend-api container
-```
-Tests run against a separate `<db>_test` Postgres database (auto-created and migrated to head on first run, same container as dev) — never the dev database. After adding `pytest`/`httpx` or other new backend deps, rebuild first: `docker compose build backend-api`.
+- **Test DB safety:** Integration tests require `TEST_DATABASE_URL` ending with `_test` (`meetmate_test`) and refuse any other DB name so `meetmate` dev DB is never touched.
+- **Windows `make` note:** `make` on this machine executes recipes via `cmd.exe` (avoid bash syntax like `VAR=x cmd` or `if [ -f ... ]` in `Makefile`).
 
 ### Bootstrap Admin / Superadmin
+Automatic at every `backend-api` startup via `SUPERADMIN_*` / `ADMIN_*` in `.env` (`backend/kioku-api/src/infra/seed.rs`):
+- Missing email → created verified (`auth_provider = 'local'`, bcrypt cost 12)
+- Existing email → **password, name, and `email_verified_at` are never overwritten**
+- Existing role lower than target → promoted and logged to `audit_logs` (`actor_id = NULL`, `promote_user`)
+- Existing role equal or higher → untouched (seeder never demotes)
+- Half-filled pairs or unexpected errors log to stderr and never block API startup.
 
-Automatic, via `SUPERADMIN_*` / `ADMIN_*` in `.env` — no command needed. The backend-api container runs `alembic upgrade head` then `python -m app.services.seed` before uvicorn (see `backend/Dockerfile.api`), so the accounts exist as soon as `make up` finishes, including after a `make down-v` wipe.
+---
 
-```env
-SUPERADMIN_EMAIL=super@kioku.test
-SUPERADMIN_PASSWORD=ganti-ini
-ADMIN_EMAIL=admin@kioku.test
-ADMIN_PASSWORD=ganti-ini
-```
+## Configuration — One Place for Every Setting
 
-Each email/password pair is optional; if only one half of a pair is set, that pair is skipped with a warning. Names are fixed (`Super Admin`, `Admin`) and can be changed from the profile page. Applying a change to these variables only needs a restart (`docker compose up -d backend-api`), not a rebuild — `.env` is read at container start.
-
-Seeding rules (`backend/app/services/seed.py`), designed to be safe to re-run on every boot:
-- Email not present → account created
-- Email already present → **password and name are never overwritten**
-- Existing role lower than the seeded role → promoted, and written to `AuditLog` with `actor_id = NULL` (system action). This is also how you turn an account that already self-registered as `user` into a superadmin.
-- Existing role equal or higher → left alone; **the seeder never demotes**
-
-A half-filled pair or an unexpected seeder error never blocks startup — the seeder logs `[seed] ... dilewati` / `DILEWATI` to stderr and the API boots normally. A failed migration *does* stop the container, deliberately.
-
-`backend/scripts/seed_admin.py` still exists for creating a one-off superadmin without putting its password in `.env`; unlike the auto-seeder it refuses if the email already exists. Promote/demote after bootstrap is normally done via `PATCH /admin/users/:id/role` (superadmin only) or the `/admin/users` page.
-
-### Frontend Commands (if needed locally)
-Adding shadcn components is still done from inside the frontend folder (requires local Node.js):
-```bash
-cd frontend
-npx shadcn-ui@latest add <component-name>
-```
-
-### Configuration — one place for every setting
-
-**Every tunable value lives in the root `.env`** (template: `.env.example`, which documents each setting). Never hardcode a limit, timeout, retry count, model name, polling interval or similar number in code, and never create another `.env` file (`backend/.env`, `frontend/.env.local`) — the backend only reads the root one.
-
+Every tunable value lives in the root `.env` (template: `.env.example`).
 To add a new setting:
-1. Add the field (with its default) to `Settings` in `backend/app/config.py` — this is the only place a default may live.
-2. Document it in `.env.example` (`backend/tests/test_env_example.py` fails if you forget).
-3. Read it through `settings.X` in backend code.
-4. If `ml/` needs it: add the name to `_ML_ENV_KEYS` in `backend/app/tasks/process_recording.py`, and read it in ML with `require_env("X")` from `ml/env.py` (no defaults inside `ml/`; it must not import backend code).
-5. If the frontend needs it: add it to `PublicConfigResponse` (`schemas/config.py`) + `routers/config.py` + `AppConfig` in `frontend/types/index.ts`, and read it via `useAppConfig()`. `GET /api/v1/config` has no auth, so **never expose secrets there** (`test_public_config.py` pins the exact field list). Don't duplicate the value as a frontend constant.
+1. Add its default (or required key) to `DEFAULTS`/`REQUIRED_KEYS` in `backend/kioku-api/src/config.rs` and/or `backend/kioku-pipeline/src/config.rs`.
+2. Document it in `.env.example` (`settings_documented_in_env_example` unit test fails if omitted).
+3. If the frontend needs it, expose it via `PublicConfig` (`GET /api/v1/config`) and `frontend/types/index.ts`. Never expose secrets in `GET /api/v1/config`.
 
-Apply a change: `docker compose up -d backend-api celery-worker celery-beat` (no rebuild). Only `NEXT_PUBLIC_*` values need `docker compose up -d --build frontend`, because Next.js inlines them at build time.
-
-### ML Pipeline Setup
-Transcription, summary, and action item extraction run on a switchable LLM provider — **Gemini** (default, what production runs) or **OpenAI**. Toggle via `LLM_PROVIDER` in `.env`, then `docker compose build celery-worker && docker compose up -d celery-worker` to apply:
-```env
-LLM_PROVIDER=gemini   # or 'openai'
-
-OPENAI_API_KEY=...
-OPENAI_TRANSCRIBE_MODEL=whisper-1
-OPENAI_MODEL=gpt-4o-mini
-
-GEMINI_API_KEY=...
-GEMINI_MODEL=gemini-3.1-flash-lite
-```
-`gemini-3.1-flash-lite` had a reported upstream bug returning `500 INTERNAL` on audio input (June 2026); production currently runs it fine, but if audio transcription starts failing with that error, suspect the model first and try another `GEMINI_MODEL`. OpenAI is not used right now (its billing ran out), and `whisper-1` is scheduled to be retired by OpenAI on 2027-02-26. 
-**Diarization is provider-dependent and optional.** With `LLM_PROVIDER=gemini`, `diarize()` returns `[]` immediately (Gemini labels speakers in the transcription prompt) and torch/pyannote are never touched. With any other provider it needs local pyannote.audio, which is installed into the `celery-worker` image only when `INSTALL_LOCAL_DIARIZATION=true` (default `false`; packages in `ml/requirements-diarization.txt`). This is a **build-time** switch, not a runtime one: after changing it run `make build`. If a non-Gemini provider runs without it installed, the recording fails with a clear `PermanentMLError`, not a silent `SPEAKER_00`. It is the one setting that is *not* a field in `config.py` (it is a Docker build arg, passed via `docker-compose.yml`), but it is still documented in `.env.example`.
+Apply `.env` changes: `docker compose up -d backend-api pipeline-worker` (no rebuild). Only `NEXT_PUBLIC_*` / `GOOGLE_CLIENT_ID` require `make build-frontend`.
 
 ---
 
 ## Architecture
 
 ### Service Map
-
 | Service | Port | Purpose |
 |---|---|---|
-| Frontend (Next.js) | 3000 | UI |
-| Backend (FastAPI) | 8000 | REST API + docs at /docs |
-| Celery Worker | — | Async ML processing |
-| PostgreSQL | 5432 | Primary DB |
-| Redis | 6379 | Celery broker + result backend |
-| MinIO | 9000/9001 | Local file storage (S3-compatible) |
-| Mailhog | 8025 | Email preview in dev |
+| `frontend` (Next.js) | 3000 | Web UI |
+| `backend-api` (`kioku-api`) | 8000 | REST API (55 endpoints), `/docs`, `/redoc`, `/openapi.json`, migrations, auto-seeder |
+| `pipeline-worker` (`kioku-pipeline`) | — | Async Gemini pipeline, live recording finalize/sweep, audio retention, daily reminders |
+| `postgres` (PostgreSQL 16) | 127.0.0.1:5432 | Primary DB + job queue (`FOR UPDATE SKIP LOCKED`) |
+| `minio` | 127.0.0.1:9000/9001 | Local S3-compatible object storage (prod: Cloudflare R2) |
+| `mailhog` | 1025 / 8025 | Dev SMTP & webmail UI |
+| `adminer` | 127.0.0.1:8080 | DB viewer |
 
-### Data Flow for Recording Processing
+### Backend Workspace (`backend/`)
+- `kioku-common/` — `env::Env`, `oracle` (`.env.example` check), `pycompat` (`round2`, `fromisoformat`, `py_format`, `py_strip`, `py_quote`, `parse_qsl`, `py_html_escape`), `pyjson` (CPython-exact JSON parser/serializer), `s3`, `mail`
+- `kioku-recording/` — `probe` (MP3/MP4/WAV audio validation & duration), `storage` (S3 helpers), `store::store_recording_result`, `session` (chunk keys & contiguous prefix)
+- `kioku-api/` — Standalone `axum` HTTP server (`main.rs`, `http.rs`, `cors.rs`, `client_ip.rs`, `docs.rs`), `fastapi/` validation & error shaping, `security/` (JWT, bcrypt, Google SSO, rate limiter), `infra/` (DB migrations, seed, S3, mail, Calendar sync, QR, image check), `pdf/` (fpdf2-compatible DejaVu Serif generator), `handlers/` (55 endpoints), and `tests/regression.rs` + `tests/mock_google/`
+- `kioku-pipeline/` — Background worker (`main.rs`, `pipeline.rs`, `gemini.rs`, `db.rs` with lease fencing + `give_back` on SIGTERM, `recordings.rs` finalize/sweep/retention, `reminders.rs` daily UTC scheduler) and `bin/kioku-eval.rs` (`eval.rs` WER/F1)
+- `migrations/` — `0001_initial_schema.sql`
+- `prompts/` — `transcribe.txt`, `summary.txt`, `action_items.txt`
+- `assets/` — `logo.png`, `openapi.json`
+- `evaluation/` — `golden_dataset/sample_01..11/`, `results.json`
+- `testdata/` — `oracle/oracle.json`, `oracle/audio/*`, test PEM certs, `tiny.m4a`
 
-1. Organizer uploads audio → `POST /meetings/:id/recording`
-2. Backend saves file to MinIO, enqueues Celery task
-3. Celery worker calls ML pipeline in sequence:
-   - `transcribe(audio_path)` → OpenAI Whisper API or Gemini API, depending on `LLM_PROVIDER`
-   - `diarize(audio_path)` → skipped (`[]`) when `LLM_PROVIDER=gemini`; otherwise pyannote.audio, local, requires `INSTALL_LOCAL_DIARIZATION=true`
-   - `merge_transcript_diarization(transcript, diarization)`
-   - `extract_summary(transcript_text)` → OpenAI or Gemini, depending on `LLM_PROVIDER`
-   - `extract_action_items(transcript_text, participant_names)` → OpenAI or Gemini, depending on `LLM_PROVIDER`
-4. Results saved to DB (Transcript, Summary, ActionItem tables)
-5. Notulen disimpan sebagai draft (`meetings.notulen_status = draft`); email + PDF dikirim saat organizer publish (`send_notulen_task`)
+### HTTP Contract Highlights
+- `/api/v1/meetings` (without trailing slash, called by `frontend/lib/api.ts`) and `/api/v1/meetings/` are both served directly without `307` redirects.
+- CORS preflight (`OPTIONS` + `Origin` + `Access-Control-Request-Method`) is handled globally like Starlette `CORSMiddleware`.
+- Unknown methods on known routes (including `HEAD` and non-preflight `OPTIONS`) return `405 Method Not Allowed` with `Allow` header; unknown paths return `404 Not Found`.
+- `API_TRUSTED_PROXIES` governs `X-Forwarded-For`/`-Proto` trust for per-IP rate limiting (e.g. Caddy on VPS).
 
-Frontend polls `GET /meetings/:id/recording/status` every `RECORDING_POLL_INTERVAL_SECONDS` (default 3) until status is `completed` or `failed`.
-
-**`ProcessingStatus` pipeline stages** (in order): `queued` → `transcribing` → `diarizing` → `extracting` → `completed` | `failed` (nilai enum `sending_email` masih ada di DB tapi tidak dipakai lagi). Individual step completion is tracked in `recording.processing_steps` (JSONB). On failure, `recording.error_message` contains the reason.
-
-### Live Recording (browser → chunks → m4a)
-
-The organizer can record in the browser instead of uploading a file. The browser sends small chunks (`RECORDING_CHUNK_SECONDS`, exposed via `GET /config`), and on "Selesai" a Celery worker merges them, converts **once** to m4a with ffmpeg, and hands the result to `recording_service.store_recording_result` — the same path manual upload uses (size/duration validation, replacement of the old recording, attendance lock, `queued` row, `process_recording_task`). Logic: `services/recording_session.py`; tasks: `tasks/recording_session.py`; table `recording_sessions` (`models/recording_session.py`).
-
-Endpoints under `/api/v1/meetings/:id/recording/sessions` (organizer only):
-- `POST` → 201 `{session_id, status}`
-- `PUT /:sid/chunks/:index` — **raw bytes body, not multipart**; resending an index overwrites it (idempotent) → `{chunk_count}`
-- `POST /:sid/finish` `{total_chunks}` → 202. 409 with `missing_indices` if chunks are missing; idempotent on `finalizing`/`finalized`; on `failed` it retries
-- `GET /:sid` → `{session_id, status, chunk_count, error_message}`
-
-Rules worth knowing:
-- Status is plain text: `recording` → `finalizing` → `finalized` | `failed` | `abandoned`. A partial unique index allows only **one** `recording`/`finalizing` session per meeting.
-- 409 bodies carry extra fields as **siblings of `detail`** (`{"detail": "...", "session_id": "...", "chunk_count": N}`) via `DetailedHTTPException` (`exceptions.py`), so `extractApiError()` still reads a string `detail`.
-- Chunks live at `recording-sessions/{session_id}/{index:06d}` and are merged byte-by-byte before conversion — only the first chunk carries the container header, so a chunk can never be converted alone. Accepted types: `audio/webm`, `audio/ogg`, `audio/mp4` only (`video/*` → 400).
-- ffmpeg exists **only in the worker image**, not `backend-api`. Tests therefore never run it: they use the `fake_storage` and `fake_converter` fixtures (`tests/conftest.py`, `tests/fixtures/tiny.m4a`). Real conversion was only verified manually against synthesized MediaRecorder-like files, not real browser captures.
-- A Celery beat task (`sweep_recording_sessions_task`, every `RECORDING_SWEEP_INTERVAL_MINUTES`) does three things: an idle `recording` session (no chunk for `RECORDING_SESSION_ABANDON_MINUTES`) is finalized from its contiguous chunks 0..N (chunks after a gap are dropped), or marked `abandoned` if none are usable; a session stuck in `finalizing` for `RECORDING_FINALIZE_STALE_MINUTES` has its finalize re-queued (there is no attempt cap, so a file that always kills the worker is retried forever); a `failed` session older than `RECORDING_FAILED_RETENTION_HOURS` loses its chunks and becomes `abandoned`.
-- Failure is never silent: `failed` + `error_message`, chunks kept for retry through `finish`. Finalize has no automatic retry.
-- Settings (all in `.env`, see `.env.example`): `RECORDING_CHUNK_SECONDS`, `RECORDING_CHUNK_MAX_SIZE_MB`, `RECORDING_CHUNK_COUNT_TOLERANCE_PERCENT`, `RECORDING_SESSION_ABANDON_MINUTES`, `RECORDING_FINALIZE_STALE_MINUTES`, `RECORDING_FAILED_RETENTION_HOURS`, `RECORDING_SWEEP_INTERVAL_MINUTES`, `RECORDING_OUTPUT_SAMPLE_RATE`, `RECORDING_OUTPUT_BITRATE_KBPS`. `GET /config` exposes `recording_chunk_seconds` and `max_audio_duration_hours`.
-- After changing anything under `tasks/` or `worker.py`, rebuild **both** `celery-worker` and `celery-beat`: `docker compose build celery-worker && docker compose up -d celery-worker celery-beat`.
-
-### Backend Structure (`backend/app/`)
-
-- `main.py` — FastAPI app, router registration
-- `worker.py` — Celery app instance
-- `config.py` — `Settings` loaded from the root `.env`; schema + defaults for every setting (see "Configuration" above)
-- `database.py` — SQLAlchemy session
-- `routers/` — HTTP endpoints (auth, meetings, recordings, checkin)
-- `models/` — SQLAlchemy ORM models (map 1:1 to DB tables)
-- `schemas/` — Pydantic request/response schemas
-- `services/` — Business logic (auth, meeting, storage, email, pipeline)
-- `tasks/process_recording.py` — Main Celery task that orchestrates ML calls
-
-### ML Structure (`ml/`)
-
-- `env.py` — `require_env(name)`: reads a setting from the environment, raises a clear error if missing (no defaults here)
-- `schemas.py` — Shared Pydantic types: `TranscriptResult`, `SummaryResult`, `ActionItem`, `TranscriptSegment`
-- `transcribe.py` — `transcribe(audio_path) -> TranscriptResult`
-- `diarize.py` — `diarize(audio_path) -> list[TranscriptSegment]`, `merge_transcript_diarization(...)`
-- `extract.py` — `extract_summary(transcript_text) -> SummaryResult`, `extract_action_items(...) -> list[ActionItem]`
-- `prompts/` — LLM prompt templates (do not hardcode prompts inline)
-- `notebooks/` — Dev experiments only, not imported by backend
-- `evaluation/` — Golden dataset + `evaluate.py` for WER/F1 metrics
-
-Backend imports ML directly (not via HTTP):
-```python
-from ml.transcribe import transcribe
-from ml.diarize import diarize, merge_transcript_diarization
-from ml.extract import extract_summary, extract_action_items
-```
-
-### Frontend Structure (`frontend/`)
-
-- `app/` — Next.js 14 App Router pages
-  - `(auth)/` — login, register (no auth required)
-  - `meetings/` — dashboard list, create form, detail page
-  - `check-in/[token]/` — public check-in page (no auth)
-  - `action-items/` — user's own action items
-- `components/` — grouped by domain (meetings/, recording/, notulen/)
-- `components/ui/` — shadcn auto-generated, do not edit manually
-- `lib/api.ts` — axios instance; JWT auto-attached via request interceptor; 401 clears storage + redirects to `/login`
-- `lib/utils.ts` — `cn()` (tailwind merge), `isDateOverdue()` (timezone-safe), `extractApiError()` (parses FastAPI `detail` field)
-- `types/index.ts` — TypeScript types derived from API contract
-- `hooks/` — React Query wrappers: `useRecordingStatus`, `useUploadRecording`, `useDeleteRecording`, `useMyActionItems`, `useUpdateActionItem`
-
-**Frontend state management:** Server state uses `@tanstack/react-query`. Auth token stored in `localStorage` under `access_token` (and mirrored to a cookie so Next.js middleware can read it). User profile cached in `localStorage` under `user_profile` — always parse with `try/catch` since corrupt JSON crashes the main layout.
-
-**React Query cache keys:** `["meeting", id]`, `["recording-status", meetingId]`, `["action-items"]`. When a mutation touches meeting data (e.g. updating an action item), invalidate both `["action-items"]` and `["meeting", meetingId]` — invalidating only one leaves the detail page stale.
-
-**Frontend env var:** Set `NEXT_PUBLIC_API_URL` to override the default API base (`http://localhost:8000/api/v1`).
+### Data Flow & Background Jobs
+1. **Upload / Live Recording:** `POST /meetings/:id/recording` or `recording/sessions/:sid/finish` writes a `queued` row in `recordings` (or `finalizing` in `recording_sessions`).
+2. **Worker (`pipeline-worker`):**
+   - Claims `finalizing` sessions via `FOR UPDATE SKIP LOCKED` + `finalize_claim` UUID fencing, merges chunks and converts to m4a via `ffmpeg` (1 at a time), then calls `store_recording_result` atomically.
+   - Claims `queued` recordings via `FOR UPDATE SKIP LOCKED` with lease + heartbeat (`PIPELINE_HEARTBEAT_SECONDS < PIPELINE_LEASE_SECONDS`), runs Gemini transcribe → summary → action items, and saves results in one transaction. On SIGTERM, active attempts are handed back (`give_back`) without consuming retry budget.
+   - Periodic sweep (`RECORDING_SWEEP_INTERVAL_MINUTES`) abandons idle sessions, cleans expired failed sessions, and deletes old audio files (`RECORDING_AUDIO_RETENTION_DAYS`, setting `recordings.audio_deleted_at` so `GET .../audio` returns `410`).
+   - Daily scheduler sends action item reminder emails at `ACTION_ITEM_REMINDER_HOUR_UTC` UTC.
+3. **Notulen & Calendar:** Publishing/resending notulen locks the `meetings` row `FOR UPDATE`, creates a `NotulenVersion`, and spawns a background task to render the PDF once and send threaded emails. Google Calendar push sync runs per-participant in the background with a per-meeting lock; OAuth callback binds `state` JWT to the browser `access_token` cookie.
 
 ---
 
-## Key Contracts
+## Frontend Structure (`frontend/`)
 
-### API Base URL
-`http://localhost:8000/api/v1`
-
-All endpoints except `/auth/*` and `/check-in/*` require `Authorization: Bearer <jwt_token>`.
-
-Error responses always use: `{ "detail": "message" }`
-
-### ML Function Signatures (frozen — do not change without coordinating with Backend)
-
-```python
-def transcribe(audio_path: str) -> TranscriptResult
-def diarize(audio_path: str) -> list[TranscriptSegment]
-def merge_transcript_diarization(transcript: TranscriptResult, diarization: list[TranscriptSegment]) -> TranscriptResult
-def extract_summary(transcript_text: str) -> SummaryResult
-def extract_action_items(transcript_text: str, participant_names: list[str]) -> list[ActionItem]
-```
-
-All ML functions must raise specific exceptions (not silent fail) and return Pydantic models (not dicts).
-
-### Git Workflow
-
-- Branch naming: `feature/<role>-<name>` (e.g. `feature/backend-upload-endpoint`)
-- Never push directly to `main`; PR with at least 1 reviewer
-- `main` must always be deployable
+- `app/` — Next.js 14 App Router (`(auth)/`, `meetings/`, `check-in/[token]/`, `action-items/`, `admin/`)
+- `lib/api.ts` — Axios instance (`NEXT_PUBLIC_API_URL`, default `http://localhost:8000/api/v1`)
+- `components/ui/` — shadcn auto-generated
 
 ---
 
-## Known Schema Gaps
+## Git Workflow
 
-- **`PATCH /action-items/:id`** — `ActionItemUpdateRequest` (`schemas/action_item.py`) **does** include `assignee_participant_id` (added in PR #8). Backend model `ActionItem` assigns via `assignee_participant_id` FK to `meeting_participants.id`, not directly to `users.id`.
-
-(The previous entry here about `PATCH /meetings/:id` not accepting `participant_emails` is no longer accurate — `MeetingUpdate` supports it and `update_meeting()` fully implements add/remove of participants, including sending invitations to newly-added ones.)
-
----
-
-## Auth Model
-
-JWT + bcrypt, plus optional Google SSO. `User.role` (`user` | `admin` | `superadmin`, default `user`, defined in `backend/app/models/user.py`) is a **global** role stored on the account — separate from per-meeting roles, which are determined by the `MeetingParticipant` relation (organizer vs peserta) and never touch `User.role`.
-
-**Admin & superadmin** (`routers/admin.py`, 10 endpoints): suspend/unsuspend users — enforced on every request via `_decode_user_token`, not just at login, so a suspended user is kicked out immediately rather than merely blocked from re-login. Promote/demote between `user`/`admin`/`superadmin` is guarded so the last active superadmin can't be demoted. Superadmin-triggered password reset sends an emailed reset link rather than setting the password directly. Opening another user's meeting content requires a fresh justification *every time* it's opened (not granted once and reused); that access, plus every role/suspend change, is written to `AuditLog`, scoped by actor for admins vs. full visibility for superadmins. Admins can soft-delete meetings/recordings, which shows participants a generic deletion notice rather than the content. First superadmin is bootstrapped manually via `scripts/seed_admin.py` (see Development Commands above); every subsequent admin/superadmin is created via promote, not the script.
-
-Magic-link check-in tokens are single-use and do not require login. They intentionally never expire (participants can revisit the check-in portal — notulen, action items — at any time); the check-in *action* itself is separately gated by `attendance_locked` and by the meeting's `scheduled_at + duration_minutes` window.
-
-**Google SSO:** `POST /auth/google` accepts `{ "id_token": "<Google ID token>" }` (verified via `google-auth` against `GOOGLE_CLIENT_ID`, not the authorization-code flow) and returns the same `TokenResponse` shape as `POST /auth/login`. `User.password_hash` is nullable — Google-only accounts have no password. `User.auth_provider` (`"local"` | `"google"`) records how the account was first created; `User.google_sub` is the unique Google account identifier used to look up returning Google users. **Account linking is automatic**: if a Google login's email matches an existing local (password) account, `google_sub` is attached to that same account rather than creating a duplicate — Google always verifies email ownership, so same email is treated as the same person. No domain restriction (`hd` claim) is currently enforced; any Google account can sign in. Toggle the whole feature off via `GOOGLE_SSO_ENABLED=false` in `.env` (endpoint returns 404 when disabled) without a redeploy.
-
----
-
-## Google Calendar Sync
-
-Push-only sync (Kioku → Google, never the reverse): `create_meeting()`/`update_meeting()`/`delete_meeting()` in `services/meeting.py` enqueue Celery tasks from `tasks/calendar_sync.py` after commit — never called synchronously from the request handler. A failed sync never fails the meeting request; errors are logged and swallowed per-participant so one broken token doesn't block the others.
-
-**Fan-out is per-participant, not organizer-only:** every `MeetingParticipant` with a `user_id` who has individually connected their Google account (`GoogleCalendarCredential.connected = true`) gets the event pushed to *their own* calendar. This means one meeting can have N different Google events (one per connected participant), tracked via `CalendarSyncEvent` (unique on `meeting_participant_id`) — there is deliberately no single `google_event_id` column on `meetings`. Removing a participant from a meeting does **not** clean up their already-synced Google event (the `CalendarSyncEvent` row cascades away with the `MeetingParticipant`, but the real event is left orphaned on their calendar) — this gap is accepted, not yet handled.
-
-**OAuth flow is authorization-code (not the SSO's ID-token flow)**, since it needs a long-lived `refresh_token`: `GET /auth/google/calendar/connect` → redirects to Google consent (scope `calendar.events`, `access_type=offline`, `prompt=consent` to force a refresh token every time) → `GET /auth/google/calendar/callback` exchanges the code and stores tokens **encrypted at rest** (`services/crypto.py`, Fernet, key in `GOOGLE_TOKEN_ENCRYPTION_KEY`). Both of these two endpoints are reached via full-page browser redirect (`window.location.href`, not axios), so they authenticate off the `access_token` **cookie** (`get_current_user_from_cookie`), not the `Authorization` header — the OAuth `state` param is itself a short-lived signed JWT (`purpose: calendar_connect`, 10 min) carrying the user id, so the callback doesn't need the cookie again. `GET /me/calendar-status` and `DELETE /auth/google/calendar` are normal Bearer-authenticated JSON endpoints.
-
-Access tokens auto-refresh before each API call (`services/calendar.py::get_valid_access_token`); if the refresh fails with `invalid_grant` (user revoked access from their Google account settings, not via Kioku's Disconnect button), the credential is marked `connected = false` so `/me/calendar-status` reflects reality instead of silently going stale.
-
-Event content is intentionally minimal: title + time + location only — `description`/`agenda_text` are never sent to Google (privacy tradeoff, same reasoning as the transcript/cloud-LLM note above). `attendees` is never populated, so Google never sends its own invite emails on top of Kioku's existing ones.
-
-Toggle the whole feature off via `GOOGLE_CALENDAR_SYNC_ENABLED=false` in `.env` — hides `/auth/google/calendar/connect` and disables the Celery sync tasks (they no-op) without a redeploy.
-
----
-
-## Storage
-
-- Dev: MinIO (local S3-compatible, docker compose). The official `minio/minio` image was removed from Docker Hub (upstream community edition is archived), so compose uses a community build pinned by digest via `MINIO_IMAGE` (default `netvark/minio@sha256:…`). Keep a local copy with `docker save`; do not switch to `minio/minio` or an unpinned `:latest`.
-- Prod target: Cloudflare R2
-- Access via `services/storage.py` using boto3 S3 client. Besides file helpers it has `put_bytes`, `get_bytes`, `list_objects(prefix)` and `delete_prefix(prefix)` for live-recording chunks; call them through the module (`storage.put_bytes`) so tests can monkeypatch them.
-
-Audio file limits (defaults; change in `.env` via `ALLOWED_AUDIO_FORMATS`, `MAX_UPLOAD_SIZE_MB`, `MAX_AUDIO_DURATION_HOURS`): mp3/mp4/wav/m4a, max 200MB, max 2 hours.
+- Branch naming: `feature/<role>-<name>`
+- Never push directly to `main`; `main` must always be deployable.

@@ -110,7 +110,7 @@ export default function MeetingForm({ mode = "create", meetingId, initialData }:
         toast.success("Rapat berhasil diperbarui!");
         router.push(`/meetings/${meetingId}`);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setFormError(
         extractApiError(
           err,

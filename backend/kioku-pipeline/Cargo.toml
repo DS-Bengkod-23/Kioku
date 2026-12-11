@@ -1,0 +1,24 @@
+[package]
+name = "kioku-pipeline"
+version = "0.1.0"
+edition = "2021"
+description = "Worker pemroses rekaman Kioku (rewrite Rust Tahap 1)"
+
+[dependencies]
+anyhow = "1"
+kioku-common = { path = "../kioku-common", features = ["s3", "mail"] }
+kioku-recording = { path = "../kioku-recording" }
+aws-sdk-s3 = "1"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "chrono", "json", "macros"] }
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "fs", "process", "sync", "io-util", "signal"] }
+tokio-util = { version = "0.7", features = ["io", "rt"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[dev-dependencies]

@@ -47,6 +47,7 @@ export interface RecordingResponse {
   size: number;
   uploaded_at: string;
   processing_status: ProcessingStatus;
+  audio_deleted_at: string | null;
 }
 
 export interface ProcessingStatusResponse {
@@ -80,6 +81,17 @@ export interface AssigneeDTO {
   email: string;
 }
 
+export type NotulenStatus = "draft" | "published";
+
+export interface NotulenMeta {
+  status: NotulenStatus | null;
+  current_version: number | null;
+  last_published_at: string | null;
+  edited_at: string | null;
+  has_unsent_changes: boolean;
+  needs_review_count: number;
+}
+
 export interface ActionItemDTO {
   id: string;
   task: string;
@@ -87,6 +99,9 @@ export interface ActionItemDTO {
   assignee: AssigneeDTO | null;
   due_date: string | null;
   status: ActionItemStatus;
+  ai_assignee_text?: string | null;
+  ai_due_date_text?: string | null;
+  needs_review?: boolean;
 }
 
 export interface MeetingListItem {
@@ -99,6 +114,7 @@ export interface MeetingListItem {
   attendance_count: number;
   has_recording: boolean;
   processing_status: ProcessingStatus | null;
+  notulen_status?: NotulenStatus | null;
   // Additive, dari plan/admin-role-frontend-handoff.md — null kalau belum
   // di-soft-delete admin.
   deleted_at?: string | null;
@@ -131,6 +147,7 @@ export interface MeetingDetail {
   transcript: TranscriptDTO | null;
   summary: SummaryDTO | null;
   action_items: ActionItemDTO[] | null;
+  notulen?: NotulenMeta;
 }
 
 // GET /meetings/{id} sekarang bisa balikin bentuk ini kalau meeting di-soft-delete
@@ -167,6 +184,9 @@ export interface UserProfile {
   id: string;
   name: string;
   email: string;
+  // Email baru yang menunggu konfirmasi lewat tautan (issue #39). Email di atas
+  // tetap email lama sampai tautan di alamat baru diklik.
+  pending_email?: string | null;
   job_title: string | null;
   department: string | null;
   bio: string | null;
@@ -252,6 +272,8 @@ export interface AppConfig {
   // rekaman. Dipakai sebagai timeslice MediaRecorder dan batas berhenti otomatis.
   recording_chunk_seconds: number;
   max_audio_duration_hours: number;
+  // Jumlah hari sebelum file audio rekaman dihapus otomatis (#40). 0 = tidak pernah dihapus.
+  recording_audio_retention_days: number;
 }
 
 // ==========================================

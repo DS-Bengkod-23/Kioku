@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import {
   CheckCircle2,
-  ArrowRight,
   AlertCircle,
   Clock,
   MapPin,
@@ -15,8 +14,9 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { getCheckin, confirmCheckin, updateCheckinActionItem, downloadCheckinNotulenPdf } from "@/lib/api";
-import { extractApiError } from "@/lib/utils";
+import { extractApiError, getApiErrorStatus } from "@/lib/utils";
 import KiokuLogo from "@/components/brand/KiokuLogo";
+import type { NotulenMeta } from "@/types";
 
 interface CheckInPageProps {
   params: { token: string };
@@ -44,18 +44,18 @@ interface MeetingInfo {
   already_checked_in: boolean;
   attendance_locked?: boolean;
   processing_status?: string | null;
+  notulen?: NotulenMeta | null;
   summary?: Summary | null;
   action_items?: ActionItem[];
 }
 
-const IN_PROGRESS_STATUSES = ["queued", "transcribing", "diarizing", "extracting", "sending_email"];
+const IN_PROGRESS_STATUSES = ["queued", "transcribing", "diarizing", "extracting"];
 
 const PROCESSING_LABEL: Record<string, string> = {
   queued: "Menunggu antrian...",
   transcribing: "Sedang transkripsi audio...",
   diarizing: "Mengidentifikasi pembicara...",
   extracting: "Membuat ringkasan...",
-  sending_email: "Mengirim notulen...",
 };
 
 export default function CheckInPage({ params }: CheckInPageProps) {
@@ -64,7 +64,6 @@ export default function CheckInPage({ params }: CheckInPageProps) {
   const [checkedIn, setCheckedIn] = useState(false);
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
-  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
   // Local action items state for optimistic toggle
   const [actionItems, setActionItems] = useState<ActionItem[]>([]);
@@ -90,8 +89,8 @@ export default function CheckInPage({ params }: CheckInPageProps) {
     try {
       await confirmCheckin(params.token);
       setCheckedIn(true);
-    } catch (err: any) {
-      const status = err?.response?.status;
+    } catch (err: unknown) {
+      const status = getApiErrorStatus(err);
       if (status === 404) {
         // Token benar-benar tidak ditemukan/invalid — baru tampilkan halaman error penuh.
         setTokenError(true);
@@ -142,7 +141,7 @@ export default function CheckInPage({ params }: CheckInPageProps) {
     setPdfDownloading(true);
     try {
       await downloadCheckinNotulenPdf(params.token, meetingInfo.meeting_title);
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(extractApiError(err, "Gagal mengunduh notulen PDF. Coba lagi."));
     } finally {
       setPdfDownloading(false);
@@ -159,7 +158,19 @@ export default function CheckInPage({ params }: CheckInPageProps) {
       minute: "2-digit",
     });
 
-  const notulenReady = meetingInfo?.processing_status === "completed";
+  const formatShortDateTime = (iso: string) =>
+    new Date(iso).toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+  const notulenReady = meetingInfo?.notulen?.status === "published";
+  const isDraftReview =
+    !notulenReady &&
+    (meetingInfo?.notulen?.status === "draft" || meetingInfo?.processing_status === "completed");
 
   return (
     <div className="min-h-screen bg-ink-50 text-ink-900 font-sans flex flex-col">
@@ -273,10 +284,18 @@ export default function CheckInPage({ params }: CheckInPageProps) {
               <div className="lg:col-span-2 space-y-6">
             {/* KARTU 2: NOTULEN */}
             <div className="bg-white border border-ink-200 rounded-2xl shadow-sm overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-ink-100 flex items-center justify-between">
-                <div className="flex items-center gap-2">
+              <div className="px-5 py-3.5 border-b border-ink-100 flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap">
                   <FileText size={14} className="text-brand-500" />
                   <h2 className="text-xs font-bold text-ink-700 uppercase tracking-wider">Notulen</h2>
+                  {notulenReady && meetingInfo.notulen && (
+                    <span className="text-[11px] font-medium text-ink-500">
+                      · Versi {meetingInfo.notulen.current_version ?? 1}
+                      {meetingInfo.notulen.has_unsent_changes && meetingInfo.notulen.edited_at
+                        ? ` · Diperbarui ${formatShortDateTime(meetingInfo.notulen.edited_at)}`
+                        : ""}
+                    </span>
+                  )}
                 </div>
                 {notulenReady && meetingInfo.summary && (
                   <button
@@ -308,7 +327,12 @@ export default function CheckInPage({ params }: CheckInPageProps) {
                     <AlertCircle size={18} className="text-rose-400 shrink-0" />
                     <p className="text-sm text-rose-600">Pemrosesan rekaman gagal.</p>
                   </div>
-                ) : meetingInfo.summary ? (
+                ) : isDraftReview ? (
+                  <div className="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-xl p-4">
+                    <Clock size={18} className="text-amber-600 shrink-0" />
+                    <p className="text-sm text-amber-800 font-medium">Notulen sedang ditinjau organizer.</p>
+                  </div>
+                ) : notulenReady && meetingInfo.summary ? (
                   <div className="space-y-4">
                     <div className="bg-ink-50 rounded-xl p-4">
                       <p className="text-[10px] font-bold text-ink-400 uppercase tracking-widest mb-2">Ringkasan</p>

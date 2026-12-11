@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, CalendarCheck, Clock, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,8 @@ const STATUS_DOT: Record<MeetingStatus, string> = {
   cancelled: "bg-red-400",
 };
 
+const WEEKDAY_LABELS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+
 function dateKey(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -24,18 +26,22 @@ function isSameDay(a: Date, b: Date) {
 }
 
 export default function CalendarPage() {
-  const [currentMonth, setCurrentMonth] = useState(() => {
-    const d = new Date();
-    return new Date(d.getFullYear(), d.getMonth(), 1);
-  });
-  const [selectedDate, setSelectedDate] = useState(() => new Date());
+  const [today, setToday] = useState<Date | null>(null);
+  const [currentMonth, setCurrentMonth] = useState<Date | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+
+  useEffect(() => {
+    const now = new Date();
+    setToday(now);
+    setCurrentMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+    setSelectedDate(now);
+  }, []);
 
   // Ambil meeting user dalam 1 request (limit dibatasi 100 oleh backend,
   // le=100 di routers/meetings.py), lalu dikelompokkan per tanggal di client.
   // Cukup untuk skala tim kecil-menengah; kalau >100 meeting dibutuhkan
   // sekaligus, backend perlu filter date_from/date_to (lihat Bug 7).
   const { data, isLoading, isError } = useMeetings({ limit: 100 });
-  const meetings: MeetingListItem[] = data?.items ?? [];
 
   // Banner "hubungkan Calendar" cuma di sini, bukan pindahin manajemen koneksinya —
   // status/disconnect tetap di Profile (satu sumber kebenaran), ini cuma jalan
@@ -45,26 +51,20 @@ export default function CalendarPage() {
 
   const meetingsByDate = useMemo(() => {
     const map = new Map<string, MeetingListItem[]>();
-    for (const m of meetings) {
+    for (const m of data?.items ?? []) {
       const key = dateKey(new Date(m.scheduled_at));
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(m);
     }
     return map;
-  }, [meetings]);
+  }, [data?.items]);
 
-  const monthLabel = currentMonth.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
-
-  const dayHeaders = useMemo(() => {
-    const ref = new Date(2024, 0, 7); // Minggu
-    return Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(ref);
-      d.setDate(ref.getDate() + i);
-      return d.toLocaleDateString("id-ID", { weekday: "short" });
-    });
-  }, []);
+  const monthLabel = currentMonth
+    ? currentMonth.toLocaleDateString("id-ID", { month: "long", year: "numeric" })
+    : "";
 
   const gridDays = useMemo(() => {
+    if (!currentMonth) return [];
     const startOffset = currentMonth.getDay(); // 0 = Minggu
     const gridStart = new Date(currentMonth);
     gridStart.setDate(currentMonth.getDate() - startOffset);
@@ -81,11 +81,12 @@ export default function CalendarPage() {
     });
   }, [currentMonth]);
 
-  const today = new Date();
-  const selectedMeetings = meetingsByDate.get(dateKey(selectedDate)) ?? [];
+  const selectedMeetings = selectedDate ? (meetingsByDate.get(dateKey(selectedDate)) ?? []) : [];
 
-  const handlePrevMonth = () => setCurrentMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1));
-  const handleNextMonth = () => setCurrentMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1));
+  const handlePrevMonth = () =>
+    setCurrentMonth((m) => (m ? new Date(m.getFullYear(), m.getMonth() - 1, 1) : m));
+  const handleNextMonth = () =>
+    setCurrentMonth((m) => (m ? new Date(m.getFullYear(), m.getMonth() + 1, 1) : m));
 
   return (
     <div className="w-full min-h-screen bg-ink-50 text-ink-900 font-sans pb-16">
@@ -142,58 +143,66 @@ export default function CalendarPage() {
           {/* CALENDAR GRID */}
           <div className="lg:col-span-2 bg-white border border-ink-200 shadow-sm rounded-2xl p-4">
             <div className="grid grid-cols-7 gap-1 mb-1">
-              {dayHeaders.map((label) => (
+              {WEEKDAY_LABELS.map((label) => (
                 <div key={label} className="text-center text-[10px] font-bold text-ink-400 uppercase py-1.5">
                   {label}
                 </div>
               ))}
             </div>
             <div className="grid grid-cols-7 gap-1">
-              {gridDays.map((d, i) => {
-                const inMonth = d.getMonth() === currentMonth.getMonth();
-                const isToday = isSameDay(d, today);
-                const isSelected = isSameDay(d, selectedDate);
-                const dayMeetings = meetingsByDate.get(dateKey(d)) ?? [];
+              {currentMonth && selectedDate && today ? (
+                gridDays.map((d, i) => {
+                  const inMonth = d.getMonth() === currentMonth.getMonth();
+                  const isToday = isSameDay(d, today);
+                  const isSelected = isSameDay(d, selectedDate);
+                  const dayMeetings = meetingsByDate.get(dateKey(d)) ?? [];
 
-                return (
-                  <button
-                    key={i}
-                    onClick={() => setSelectedDate(d)}
-                    className={cn(
-                      "h-11 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition",
-                      !inMonth && "text-ink-300",
-                      inMonth && !isSelected && "text-ink-700 hover:bg-ink-50",
-                      isSelected && "bg-brand-600 text-white",
-                      isToday && !isSelected && "ring-1 ring-brand-400 text-brand-700"
-                    )}
-                  >
-                    <span>{d.getDate()}</span>
-                    {dayMeetings.length > 0 && (
-                      <div className="flex items-center gap-0.5">
-                        {dayMeetings.slice(0, 3).map((m, idx) => (
-                          <span
-                            key={idx}
-                            className={cn(
-                              "h-1 w-1 rounded-full",
-                              isSelected ? "bg-white" : STATUS_DOT[m.status]
-                            )}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
+                  return (
+                    <button
+                      key={i}
+                      onClick={() => setSelectedDate(d)}
+                      className={cn(
+                        "h-11 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition",
+                        !inMonth && "text-ink-300",
+                        inMonth && !isSelected && "text-ink-700 hover:bg-ink-50",
+                        isSelected && "bg-brand-600 text-white",
+                        isToday && !isSelected && "ring-1 ring-brand-400 text-brand-700"
+                      )}
+                    >
+                      <span>{d.getDate()}</span>
+                      {dayMeetings.length > 0 && (
+                        <div className="flex items-center gap-0.5">
+                          {dayMeetings.slice(0, 3).map((m, idx) => (
+                            <span
+                              key={idx}
+                              className={cn(
+                                "h-1 w-1 rounded-full",
+                                isSelected ? "bg-white" : STATUS_DOT[m.status]
+                              )}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </button>
+                  );
+                })
+              ) : (
+                Array.from({ length: 35 }, (_, i) => (
+                  <div key={i} className="h-11 rounded-lg bg-ink-50 animate-pulse" />
+                ))
+              )}
             </div>
           </div>
 
           {/* SELECTED DAY MEETING LIST */}
           <div className="bg-white border border-ink-200 shadow-sm rounded-2xl p-4">
-            <h2 className="text-xs font-bold text-ink-500 uppercase tracking-wide mb-3">
-              {selectedDate.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+            <h2 className="text-xs font-bold text-ink-500 uppercase tracking-wide mb-3 min-h-[1rem]">
+              {selectedDate
+                ? selectedDate.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+                : ""}
             </h2>
 
-            {isLoading ? (
+            {!selectedDate || isLoading ? (
               <div className="space-y-2">
                 {[...Array(2)].map((_, i) => (
                   <div key={i} className="h-14 rounded-xl bg-ink-100 animate-pulse" />
