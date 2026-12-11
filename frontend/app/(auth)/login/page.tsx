@@ -3,12 +3,13 @@
 import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Sparkles, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, Sparkles, ShieldCheck, MailWarning } from "lucide-react";
 import KiokuLogo from "@/components/brand/KiokuLogo";
 import { toast } from "sonner";
 import { FormError } from "@/components/ui/form-error";
-import { extractApiError } from "@/lib/utils";
+import { extractApiError, getApiErrorStatus } from "@/lib/utils";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
+import ResendVerificationButton from "@/components/auth/ResendVerificationButton";
 
 // useSearchParams() wajib dibungkus <Suspense> di Next.js App Router (lihat juga
 // fix yang sama di profile/page.tsx) — makanya default export cuma wrapper tipis.
@@ -41,6 +42,8 @@ function LoginPageInner() {
   const [isLoading, setIsLoading] = useState(false);
   const [isFlying, setIsFlying] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  // Password benar tapi email belum diverifikasi -> server menjawab 403 (issue #39).
+  const [unverified, setUnverified] = useState(false);
   const timeoutIds = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
@@ -85,12 +88,17 @@ function LoginPageInner() {
     e.preventDefault();
     setIsLoading(true);
     setFormError(null);
+    setUnverified(false);
 
     try {
       const data = await import("@/lib/api").then(m => m.loginUser(formData));
       completeLogin(data.name, formData.email);
     } catch (err: unknown) {
-      setFormError(extractApiError(err, "Email atau password salah."));
+      if (getApiErrorStatus(err) === 403) {
+        setUnverified(true);
+      } else {
+        setFormError(extractApiError(err, "Email atau password salah."));
+      }
       setIsLoading(false);
     }
   };
@@ -198,6 +206,21 @@ function LoginPageInner() {
               </div>
 
               <FormError message={formError} />
+
+              {unverified && (
+                <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+                  <div className="flex gap-3">
+                    <MailWarning size={18} className="mt-0.5 shrink-0 text-amber-600" />
+                    <div className="space-y-3">
+                      <p className="text-xs leading-relaxed text-amber-900">
+                        <strong>Email Anda belum diverifikasi.</strong> Cek kotak masuk (dan folder spam)
+                        untuk tautan verifikasi dari Kioku.
+                      </p>
+                      <ResendVerificationButton email={formData.email} label="Kirim ulang tautan verifikasi" />
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <button
                 type="submit"

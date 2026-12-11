@@ -497,7 +497,7 @@ export default function MeetingDetailPage() {
                       <div
                         role="tablist"
                         aria-label="Cara menambahkan rekaman"
-                        className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1"
+                        className="grid grid-cols-2 gap-1 rounded-xl bg-ink-100 p-1"
                       >
                         {([
                           ["upload", "Unggah file"],
@@ -513,8 +513,8 @@ export default function MeetingDetailPage() {
                             className={cn(
                               "rounded-lg py-1.5 text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
                               recordSource === value
-                                ? "bg-white text-indigo-700 shadow-sm"
-                                : "text-slate-500 hover:text-slate-700"
+                                ? "bg-white text-brand-700 shadow-sm"
+                                : "text-ink-500 hover:text-ink-700"
                             )}
                           >
                             {label}

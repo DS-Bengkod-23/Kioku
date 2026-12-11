@@ -13,7 +13,8 @@ import {
     Briefcase,
     Calendar,
     CalendarCheck,
-    Link2Off
+    Link2Off,
+    MailWarning
 } from "lucide-react";
 import { useProfile, useUpdateProfile, useUploadAvatar } from "@/hooks/useProfile";
 import { extractApiError } from "@/lib/utils";
@@ -128,17 +129,58 @@ export default function ProfilePage() {
         setIsEditing(false);
     };
 
+    // Simpan jawaban PATCH /auth/me ke localStorage supaya header ikut terbarui.
+    // Catatan (issue #39): `email` di jawaban tetap email LAMA; email baru menunggu
+    // konfirmasi di `pending_email`. Form diisi ulang dari cache profil saat keluar
+    // mode edit, jadi field email otomatis kembali ke email lama.
+    const syncLocalProfile = (data: unknown) => {
+        localStorage.setItem("user_profile", JSON.stringify(data));
+        window.dispatchEvent(new Event("profileUpdate"));
+    };
+
     const handleSave = () => {
+        const emailChanged = formState.email.trim().toLowerCase() !== (profile?.email ?? "").toLowerCase();
         updateProfile(formState, {
             onSuccess: (data) => {
-                localStorage.setItem("user_profile", JSON.stringify(data));
-                window.dispatchEvent(new Event("profileUpdate"));
+                syncLocalProfile(data);
                 setIsEditing(false);
-                toast.success("Profil berhasil disimpan.");
+                if (emailChanged && data?.pending_email) {
+                    toast.success(
+                        `Tautan konfirmasi dikirim ke ${data.pending_email}. Email baru berlaku setelah tautan diklik.`
+                    );
+                } else {
+                    toast.success("Profil berhasil disimpan.");
+                }
             },
-            onError: () => {
-                toast.error("Gagal menyimpan profil. Coba lagi.");
+            onError: (err) => {
+                // Mis. 400 "Email sudah terdaftar" — tampilkan pesan server apa adanya.
+                toast.error(extractApiError(err, "Gagal menyimpan profil. Coba lagi."));
             },
+        });
+    };
+
+    // Kirim ulang tautan ganti email: PATCH lagi dengan email baru yang sama.
+    const handleResendEmailChange = () => {
+        if (!profile?.pending_email) return;
+        const pending = profile.pending_email;
+        updateProfile({ email: pending }, {
+            onSuccess: (data) => {
+                syncLocalProfile(data);
+                toast.success(`Tautan konfirmasi baru dikirim ke ${pending}.`);
+            },
+            onError: (err) => toast.error(extractApiError(err, "Gagal mengirim ulang tautan. Coba lagi.")),
+        });
+    };
+
+    // Batalkan ganti email: PATCH dengan email sekarang -> pending_email jadi null.
+    const handleCancelEmailChange = () => {
+        if (!profile) return;
+        updateProfile({ email: profile.email }, {
+            onSuccess: (data) => {
+                syncLocalProfile(data);
+                toast.success("Perubahan email dibatalkan.");
+            },
+            onError: (err) => toast.error(extractApiError(err, "Gagal membatalkan perubahan email. Coba lagi.")),
         });
     };
 
@@ -286,6 +328,40 @@ export default function ProfilePage() {
                                         />
                                     </div>
                                 </div>
+
+                                {/* Banner ganti email yang menunggu konfirmasi (issue #39) */}
+                                {profile.pending_email && (
+                                    <div role="status" className="md:col-span-2 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                                        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                                            <div className="flex gap-3 min-w-0 flex-1">
+                                                <MailWarning size={18} className="mt-0.5 shrink-0 text-amber-600" />
+                                                <p className="text-xs leading-relaxed text-amber-900">
+                                                    Menunggu konfirmasi: <strong className="break-words">{profile.pending_email}</strong>.
+                                                    {" "}Cek kotak masuk alamat itu. Sampai tautannya diklik, email{" "}
+                                                    <strong className="break-words">{profile.email}</strong> tetap dipakai.
+                                                </p>
+                                            </div>
+                                            <div className="flex gap-2 shrink-0">
+                                                <button
+                                                    type="button"
+                                                    onClick={handleResendEmailChange}
+                                                    disabled={isSaving}
+                                                    className="px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 transition disabled:opacity-50"
+                                                >
+                                                    Kirim ulang
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={handleCancelEmailChange}
+                                                    disabled={isSaving}
+                                                    className="px-3 py-2 rounded-lg text-xs font-semibold text-amber-900 hover:bg-amber-100 transition disabled:opacity-50"
+                                                >
+                                                    Batalkan
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
 
                                 {/* Input Jabatan */}
                                 <div className="space-y-2">

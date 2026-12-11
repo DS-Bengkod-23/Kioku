@@ -32,8 +32,8 @@ export default function DarkScreenOverlay({ elapsedLabel, onExit }: Props) {
       onClick={onExit}
       className="fixed inset-0 z-[100] flex cursor-pointer select-none flex-col items-center justify-center bg-black outline-none"
     >
-      <div className="flex items-center gap-2 text-sm font-medium text-red-500/80">
-        <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-600" aria-hidden="true" />
+      <div className="flex items-center gap-2 text-sm font-medium text-seal-400/90">
+        <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-seal-500" aria-hidden="true" />
         Merekam
       </div>
       <p className="mt-4 font-mono text-6xl tabular-nums text-white/60 sm:text-7xl" role="timer">
