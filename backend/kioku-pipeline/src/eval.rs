@@ -12,6 +12,7 @@ use serde_json::Value;
 use tokio_util::task::TaskTracker;
 
 use crate::config::DEFAULTS;
+use crate::errors::{is_permanent, PipelineError};
 use crate::gemini::Gemini;
 use crate::pipeline::{extract_action_items_with_llm, transcribe_with_llm, LlmRunner, Prompts};
 
@@ -112,7 +113,44 @@ pub fn load_dotenv_if_present(path: &Path) {
     }
 }
 
+pub(crate) async fn with_eval_retry<T, F, Fut>(
+    max_retries: u32,
+    backoff: Duration,
+    label: &str,
+    mut op: F,
+) -> Result<T, PipelineError>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = Result<T, PipelineError>>,
+{
+    let mut attempt = 0u32;
+    loop {
+        match op().await {
+            Ok(v) => return Ok(v),
+            Err(e) if is_permanent(&e.kind) || attempt >= max_retries => return Err(e),
+            Err(e) => {
+                attempt += 1;
+                let shift = (attempt - 1).min(10);
+                let wait = backoff.saturating_mul(1u32 << shift);
+                tracing::warn!(
+                    sample = %label,
+                    attempt,
+                    max_retries,
+                    error = %e.message,
+                    "percobaan eval gagal sementara; mencoba ulang"
+                );
+                eprintln!("  [retry {attempt}/{max_retries}] {label}: {}", e.message);
+                if !wait.is_zero() {
+                    tokio::time::sleep(wait).await;
+                }
+            }
+        }
+    }
+}
+
 pub async fn run_evaluation(llm: &LlmRunner, golden_dir: &Path, results_file: &Path) -> Result<EvalReport> {
+    let max_retries = Env { defaults: DEFAULTS }.parse::<u32>("PIPELINE_MAX_RETRIES").unwrap_or(3);
+    let eval_backoff = Duration::from_secs(2);
     println!("Menggunakan Gemini STT untuk evaluasi.\n");
 
     let mut dirs: Vec<PathBuf> = std::fs::read_dir(golden_dir)
@@ -145,9 +183,11 @@ pub async fn run_evaluation(llm: &LlmRunner, golden_dir: &Path, results_file: &P
         };
 
         println!("  Transkripsi {name}...");
-        let segs_val = transcribe_with_llm(llm, &audio_file)
-            .await
-            .map_err(|e| anyhow!("{name} transcribe gagal: {}", e.message))?;
+        let segs_val = with_eval_retry(max_retries, eval_backoff, &format!("{name}/transcribe"), || {
+            transcribe_with_llm(llm, &audio_file)
+        })
+        .await
+        .map_err(|e| anyhow!("{name} transcribe gagal: {}", e.message))?;
         let segs = segs_val.as_array().cloned().unwrap_or_default();
 
         let hypothesis = segs
@@ -162,9 +202,11 @@ pub async fn run_evaluation(llm: &LlmRunner, golden_dir: &Path, results_file: &P
             .map(|s| format!("{}: {}", s["speaker"].as_str().unwrap_or_default(), s["text"].as_str().unwrap_or_default()))
             .collect::<Vec<_>>()
             .join("\n");
-        let predicted_raw = extract_action_items_with_llm(llm, &transcript_text, &participant_names)
-            .await
-            .map_err(|e| anyhow!("{name} extract_action_items gagal: {}", e.message))?;
+        let predicted_raw = with_eval_retry(max_retries, eval_backoff, &format!("{name}/extract_action_items"), || {
+            extract_action_items_with_llm(llm, &transcript_text, &participant_names)
+        })
+        .await
+        .map_err(|e| anyhow!("{name} extract_action_items gagal: {}", e.message))?;
         let predicted_dump: Vec<EvalActionItem> = predicted_raw
             .into_iter()
             .map(|a| EvalActionItem {
@@ -242,6 +284,7 @@ pub async fn run_cli() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::errors::ErrorKind;
     use serde_json::json;
 
     #[test]
@@ -277,5 +320,50 @@ mod tests {
         ];
         // tp=2, precision=2/2=1.0, recall=2/3 -> F1 = 2*(2/3)/(5/3) = 0.8
         assert!((compute_action_item_f1(&golden, &pred) - 0.8).abs() < 1e-9);
+    }
+
+    #[tokio::test]
+    async fn with_eval_retry_retries_transient_errors_and_bad_output() {
+        let mut attempts = 0u32;
+        let out = with_eval_retry(3, Duration::ZERO, "sample_test", || {
+            attempts += 1;
+            async move {
+                match attempts {
+                    1 => Err(PipelineError::new(ErrorKind::ProviderFailed, "503")),
+                    2 => Err(PipelineError::new(ErrorKind::BadOutput, "trailing characters")),
+                    _ => Ok("ok"),
+                }
+            }
+        })
+        .await
+        .expect("harus berhasil setelah retry");
+        assert_eq!(out, "ok");
+        assert_eq!(attempts, 3);
+    }
+
+    #[tokio::test]
+    async fn with_eval_retry_stops_immediately_on_permanent_error() {
+        let mut attempts = 0u32;
+        let err = with_eval_retry(3, Duration::ZERO, "sample_perm", || {
+            attempts += 1;
+            async move { Err::<(), _>(PipelineError::new(ErrorKind::ProviderRejected { status: 400 }, "bad req")) }
+        })
+        .await
+        .unwrap_err();
+        assert_eq!(err.kind, ErrorKind::ProviderRejected { status: 400 });
+        assert_eq!(attempts, 1);
+    }
+
+    #[tokio::test]
+    async fn with_eval_retry_stops_after_max_retries() {
+        let mut attempts = 0u32;
+        let err = with_eval_retry(2, Duration::ZERO, "sample_exhaust", || {
+            attempts += 1;
+            async move { Err::<(), _>(PipelineError::new(ErrorKind::RateLimited, "429")) }
+        })
+        .await
+        .unwrap_err();
+        assert_eq!(err.kind, ErrorKind::RateLimited);
+        assert_eq!(attempts, 3);
     }
 }

@@ -130,7 +130,7 @@ pub(crate) async fn render_pdf(assets: Arc<PdfAssets>, input: NotulenPdfInput) -
 pub(crate) fn spawn_send(st: &ApiState, meeting_id: Uuid, version: i32) {
     let (mailer, assets) = (st.mailer.clone(), st.pdf.clone());
     let (db, org_name) = (st.db.clone(), st.cfg.org_name.clone());
-    tokio::spawn(async move {
+    st.spawn_bg(async move {
         if let Err(e) = send(&db, &mailer, assets, &org_name, meeting_id, version).await {
             tracing::error!("kirim notulen {meeting_id} v{version} gagal: {e:?}");
         }

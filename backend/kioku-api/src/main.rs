@@ -43,6 +43,7 @@ async fn main() -> Result<()> {
     seed::run_seed_from_env(&pool).await;
 
     let state = Arc::new(ApiState::with_pool(cfg, pool)?);
+    let shutdown_state = state.clone();
     let listener = tokio::net::TcpListener::bind(LISTEN).await.with_context(|| format!("bind {LISTEN}"))?;
     tracing::info!("kioku-api siap melayani di {LISTEN}");
 
@@ -52,6 +53,10 @@ async fn main() -> Result<()> {
     )
     .with_graceful_shutdown(shutdown_signal())
     .await?;
+
+    if !shutdown_state.shutdown_bg(std::time::Duration::from_secs(8)).await {
+        tracing::warn!("kioku-api berhenti sebelum seluruh task latar selesai (timeout 8 detik)");
+    }
 
     tracing::info!("kioku-api berhenti");
     Ok(())

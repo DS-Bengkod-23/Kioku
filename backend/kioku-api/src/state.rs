@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use sqlx::PgPool;
+use tokio_util::task::TaskTracker;
 
 use crate::config::ApiConfig;
 use crate::infra::{calendar::CalendarSync, db, mail::Mailer, storage::Storage};
@@ -22,6 +23,7 @@ pub struct ApiState {
     pub rec_storage: kioku_recording::storage::RecStorage,
     pub pdf: Arc<PdfAssets>,
     pub calendar_http: reqwest::Client,
+    pub bg_tasks: TaskTracker,
 }
 
 impl ApiState {
@@ -55,7 +57,53 @@ impl ApiState {
             calendar_http: reqwest::Client::builder()
                 .timeout(Duration::from_secs(cfg.calendar_oauth.timeout_seconds))
                 .build()?,
+            bg_tasks: TaskTracker::new(),
             cfg,
         })
+    }
+
+    pub fn spawn_bg<F>(&self, fut: F)
+    where
+        F: std::future::Future<Output = ()> + Send + 'static,
+    {
+        self.bg_tasks.spawn(fut);
+    }
+
+    pub async fn shutdown_bg(&self, timeout: Duration) -> bool {
+        shutdown_tracker(&self.bg_tasks, timeout).await
+    }
+}
+
+/// Menutup antrean task latar belakang dan menunggu hingga selesai atau timeout tercapai.
+pub async fn shutdown_tracker(tracker: &TaskTracker, timeout: Duration) -> bool {
+    tracker.close();
+    tokio::time::timeout(timeout, tracker.wait()).await.is_ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    #[tokio::test]
+    async fn shutdown_tracker_waits_for_inflight_background_task() {
+        let tracker = TaskTracker::new();
+        let done = Arc::new(AtomicBool::new(false));
+        let flag = done.clone();
+        tracker.spawn(async move {
+            tokio::time::sleep(Duration::from_millis(30)).await;
+            flag.store(true, Ordering::SeqCst);
+        });
+        assert!(shutdown_tracker(&tracker, Duration::from_secs(1)).await);
+        assert!(done.load(Ordering::SeqCst), "shutdown harus menunggu task selesai");
+    }
+
+    #[tokio::test]
+    async fn shutdown_tracker_returns_false_when_timeout_elapses() {
+        let tracker = TaskTracker::new();
+        tracker.spawn(async move {
+            tokio::time::sleep(Duration::from_millis(120)).await;
+        });
+        assert!(!shutdown_tracker(&tracker, Duration::from_millis(15)).await);
     }
 }

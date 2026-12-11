@@ -37,7 +37,7 @@ pub async fn snapshot_events(
 /// Sync event semua peserta yang terhubung (dipanggil setelah create/update commit).
 pub fn after_upsert(st: &ApiState, meeting_id: Uuid) {
     if let Some(cal) = st.calendar.clone() {
-        tokio::spawn(async move { cal.sync_meeting(meeting_id).await });
+        st.spawn_bg(async move { cal.sync_meeting(meeting_id).await });
     }
 }
 
@@ -47,6 +47,6 @@ pub fn after_delete(st: &ApiState, meeting_id: Uuid, events: Vec<EventRef>) {
         return;
     }
     if let Some(cal) = st.calendar.clone() {
-        tokio::spawn(async move { cal.delete_events(meeting_id, events).await });
+        st.spawn_bg(async move { cal.delete_events(meeting_id, events).await });
     }
 }

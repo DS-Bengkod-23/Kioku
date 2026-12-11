@@ -235,6 +235,44 @@ fn build_segments(texts: &[(String, String)], duration: f64) -> Value {
     Value::Array(segs)
 }
 
+fn strip_markdown_fence(raw: &str) -> &str {
+    let trimmed = py_strip(raw);
+    let Some(rest) = trimmed.strip_prefix("```") else {
+        return trimmed;
+    };
+    let Some(nl) = rest.find('\n') else {
+        return trimmed;
+    };
+    let body = py_strip(&rest[nl + 1..]);
+    body.strip_suffix("```").map(py_strip).unwrap_or(body)
+}
+
+/// Parse JSON output LLM dengan toleransi fence markdown dan trailing characters setelah objek/array JSON valid.
+pub(crate) fn parse_llm_json(raw: &str) -> serde_json::Result<Value> {
+    let candidate = strip_markdown_fence(raw);
+    match serde_json::from_str(candidate) {
+        Ok(val) => Ok(val),
+        Err(err) => {
+            if candidate.starts_with('{') || candidate.starts_with('[') {
+                let mut stream = serde_json::Deserializer::from_str(candidate).into_iter::<Value>();
+                if let Some(Ok(val)) = stream.next() {
+                    if val.is_object() || val.is_array() {
+                        let trailing = candidate.len().saturating_sub(stream.byte_offset());
+                        if trailing > 0 {
+                            tracing::warn!(
+                                trailing_bytes = trailing,
+                                "Output JSON LLM mengandung trailing characters; menggunakan objek/array JSON pertama"
+                            );
+                        }
+                        return Ok(val);
+                    }
+                }
+            }
+            Err(err)
+        }
+    }
+}
+
 pub async fn transcribe_with_llm(llm: &LlmRunner, audio: &Path) -> Result<Value, PipelineError> {
     if !audio.exists() {
         return Err(PipelineError::new(ErrorKind::InputInvalid, format!("File audio tidak ditemukan: {}", audio.display())));
@@ -247,7 +285,7 @@ pub async fn transcribe_with_llm(llm: &LlmRunner, audio: &Path) -> Result<Value,
         return Err(PipelineError::new(ErrorKind::Infra, "GEMINI_API_KEY tidak ditemukan di environment"));
     }
     let raw_text = gemini_transcribe_raw(llm, audio).await?;
-    let raw: Value = serde_json::from_str(py_strip(&raw_text))
+    let raw: Value = parse_llm_json(&raw_text)
         .map_err(|e| bad(format!("Output Gemini bukan JSON valid: {e}")))?;
     let duration = audio_duration(audio).await;
     let texts = speaker_texts(&raw)?;
@@ -292,7 +330,7 @@ struct Summary {
 async fn extract_summary(llm: &LlmRunner, transcript_text: &str) -> Result<Summary, PipelineError> {
     let prompt = py_format(&llm.prompts.summary, &HashMap::from([("transcript", transcript_text)])).map_err(format_err)?;
     let raw = complete(llm, &prompt).await?;
-    let data: Value = serde_json::from_str(&raw).map_err(|e| bad(format!("Output LLM bukan JSON valid: {e}")))?;
+    let data: Value = parse_llm_json(&raw).map_err(|e| bad(format!("Output LLM bukan JSON valid: {e}")))?;
     let schema_err = |why: &str| bad(format!("Output LLM tidak sesuai skema SummaryResult: {why}\nRaw: {}", py_prefix(&raw, 500)));
     let Value::Object(obj) = &data else {
         return Err(schema_err(&format!("argument after ** must be a mapping, not {}", py_type(&data))));
@@ -330,7 +368,7 @@ pub async fn extract_action_items_with_llm(llm: &LlmRunner, transcript_text: &st
     )
     .map_err(format_err)?;
     let raw = complete(llm, &prompt).await?;
-    let data: Value = serde_json::from_str(&raw).map_err(|e| bad(format!("Output LLM bukan JSON valid: {e}")))?;
+    let data: Value = parse_llm_json(&raw).map_err(|e| bad(format!("Output LLM bukan JSON valid: {e}")))?;
     let items = match &data {
         Value::Object(obj) => obj
             .get("action_items")
@@ -521,5 +559,35 @@ mod tests {
         let r = build_results(json!([]), Summary { tldr: "x".into(), decisions: vec![], topics: vec![] }, items, &p);
         assert_eq!(r.action_items[0].assignee_participant_id, None);
         assert_eq!(r.action_items[0].ai_due_date_text, None);
+    }
+
+    #[test]
+    fn parse_llm_json_extracts_object_or_array_with_trailing_characters() {
+        let arr = r#"[{"speaker":"SPEAKER_00","text":"Halo"}]"#.to_string() + "\ntrailing characters from model";
+        let parsed = parse_llm_json(&arr).expect("array dengan trailing text harus bisa diparse");
+        assert_eq!(parsed.as_array().unwrap().len(), 1);
+        assert_eq!(parsed[0]["text"], "Halo");
+
+        let obj = r#"{"tldr":"Ringkasan","decisions":[],"topics":[]}{"duplicate":true}"#;
+        let parsed_obj = parse_llm_json(obj).expect("object dengan blok JSON susulan harus mengambil blok pertama");
+        assert_eq!(parsed_obj["tldr"], "Ringkasan");
+    }
+
+    #[test]
+    fn parse_llm_json_strips_markdown_code_fences() {
+        let fenced = "```json\n[{\"speaker\":\"SPEAKER_00\",\"text\":\"Ok\"}]\n```";
+        let parsed = parse_llm_json(fenced).expect("markdown json fence harus bisa diparse");
+        assert_eq!(parsed[0]["speaker"], "SPEAKER_00");
+
+        let fenced_plain = "```\n{\"tldr\":\"Ringkas\",\"decisions\":[],\"topics\":[]}\n```\nCatatan tambahan";
+        let parsed_plain = parse_llm_json(fenced_plain).expect("fence polos + catatan tambahan harus bisa diparse");
+        assert_eq!(parsed_plain["tldr"], "Ringkas");
+    }
+
+    #[test]
+    fn parse_llm_json_rejects_non_json_and_unclosed_input() {
+        assert!(parse_llm_json("Maaf, saya tidak bisa memproses audio").is_err());
+        assert!(parse_llm_json("[{\"speaker\":\"SPEAKER_00\"").is_err());
+        assert!(parse_llm_json("123 trailing").is_err());
     }
 }
