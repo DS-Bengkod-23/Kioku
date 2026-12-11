@@ -44,8 +44,9 @@ function LoginPageInner() {
   const timeoutIds = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
+    const timers = timeoutIds.current;
     return () => {
-      timeoutIds.current.forEach(clearTimeout);
+      timers.forEach(clearTimeout);
     };
   }, []);
 
@@ -88,7 +89,7 @@ function LoginPageInner() {
     try {
       const data = await import("@/lib/api").then(m => m.loginUser(formData));
       completeLogin(data.name, formData.email);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setFormError(extractApiError(err, "Email atau password salah."));
       setIsLoading(false);
     }
@@ -100,7 +101,7 @@ function LoginPageInner() {
     try {
       const data = await import("@/lib/api").then(m => m.loginWithGoogle(idToken));
       completeLogin(data.name, data.email);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setFormError(extractApiError(err, "Login dengan Google gagal. Coba lagi."));
       setIsLoading(false);
     }

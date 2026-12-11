@@ -27,7 +27,12 @@ interface GoogleSignInButtonProps {
 
 export default function GoogleSignInButton({ onCredential, text = "signin_with" }: GoogleSignInButtonProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const onCredentialRef = useRef(onCredential);
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+
+  useEffect(() => {
+    onCredentialRef.current = onCredential;
+  }, [onCredential]);
 
   useEffect(() => {
     if (!clientId || !containerRef.current) return;
@@ -35,9 +40,10 @@ export default function GoogleSignInButton({ onCredential, text = "signin_with" 
 
     const render = () => {
       if (cancelled || !containerRef.current || !window.google) return;
+      containerRef.current.innerHTML = "";
       window.google.accounts.id.initialize({
         client_id: clientId,
-        callback: (response) => onCredential(response.credential),
+        callback: (response) => onCredentialRef.current(response.credential),
       });
       window.google.accounts.id.renderButton(containerRef.current, {
         theme: "outline",
@@ -59,14 +65,16 @@ export default function GoogleSignInButton({ onCredential, text = "signin_with" 
       script.src = GSI_SCRIPT_SRC;
       script.async = true;
       script.defer = true;
-      script.onload = render;
+      script.addEventListener("load", render);
       document.head.appendChild(script);
     }
 
     return () => {
       cancelled = true;
+      const script = document.querySelector<HTMLScriptElement>(`script[src="${GSI_SCRIPT_SRC}"]`);
+      script?.removeEventListener("load", render);
     };
-  }, [clientId, onCredential, text]);
+  }, [clientId, text]);
 
   // NEXT_PUBLIC_GOOGLE_CLIENT_ID belum di-set (setup Google Cloud project belum
   // kelar di sisi BE/infra — lihat plan/handoff-google-integration.md). Sembunyikan

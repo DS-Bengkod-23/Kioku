@@ -5,8 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, UserCircle, Calendar, MapPin, Trash2, Download, CheckCircle, Lock, HelpCircle, X } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { cn, isDateOverdue, daysUntil, extractApiError, readUserProfile } from "@/lib/utils";
-import type { ActionItemDTO, ParticipantResponse, TranscriptSegment } from "@/types";
+import { cn, isDateOverdue, daysUntil, extractApiError, getApiErrorStatus, readUserProfile } from "@/lib/utils";
+import type { ActionItemDTO, MeetingDeletedNotice, ParticipantResponse, TranscriptSegment } from "@/types";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -121,7 +121,7 @@ export default function MeetingDetailPage() {
       setRecordingFileName(file.name);
       setPollingEnabled(true);
       toast.success("Rekaman berhasil diupload, AI sedang memproses...");
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(extractApiError(err, "Upload gagal. Coba lagi."));
     }
   };
@@ -155,7 +155,7 @@ export default function MeetingDetailPage() {
       setRecordingFileName(null);
       setPollingEnabled(false);
       toast.success("Rekaman berhasil dihapus.");
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(extractApiError(err, "Gagal menghapus rekaman."));
     }
   };
@@ -165,7 +165,7 @@ export default function MeetingDetailPage() {
       await deleteMeeting(id);
       toast.success("Rapat berhasil dihapus.");
       router.push("/meetings");
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(extractApiError(err, "Gagal menghapus rapat."));
     }
   };
@@ -174,7 +174,7 @@ export default function MeetingDetailPage() {
     try {
       await completeMeeting();
       toast.success("Rapat ditandai selesai. Presensi dikunci.");
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(extractApiError(err, "Gagal menyelesaikan rapat."));
     }
   };
@@ -191,11 +191,11 @@ export default function MeetingDetailPage() {
     try {
       await selfCheckIn(myParticipant.checkin_token);
       toast.success("Presensi berhasil dicatat!");
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(extractApiError(err, "Gagal melakukan presensi. Coba lagi."));
       // Hanya kunci UI check-in kalau backend memang bilang presensi ditutup (403).
       // Error lain (network, 500, dll) harus tetap bisa dicoba lagi.
-      if (err?.response?.status === 403) {
+      if (getApiErrorStatus(err) === 403) {
         setSelfCheckInBlocked(true);
       }
     }
@@ -205,7 +205,7 @@ export default function MeetingDetailPage() {
     try {
       await submitRsvp({ response, reason });
       toast.success(response === "akan_hadir" ? "Terima kasih, sampai jumpa di rapat!" : "Konfirmasi tersimpan.");
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(extractApiError(err, "Gagal menyimpan konfirmasi kehadiran. Coba lagi."));
     }
   };
@@ -214,7 +214,7 @@ export default function MeetingDetailPage() {
     try {
       await lockAttendance();
       toast.success("Presensi berhasil dikunci.");
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(extractApiError(err, "Gagal mengunci presensi."));
     }
   };
@@ -229,7 +229,7 @@ export default function MeetingDetailPage() {
   const handleAssignTask = async (taskId: string | number, assigneeId: string) => {
     try {
       await updateActionItemAsync({ id: String(taskId), assigneeId: assigneeId || null });
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(extractApiError(err, "Gagal assign action item. Pastikan kamu adalah organizer."));
     }
   };
@@ -237,7 +237,7 @@ export default function MeetingDetailPage() {
   const handleSetDueDate = async (taskId: string | number, dueDate: string | null) => {
     try {
       await updateActionItemAsync({ id: String(taskId), dueDate });
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(extractApiError(err, "Gagal ubah deadline. Pastikan kamu adalah organizer."));
     }
   };
@@ -246,7 +246,7 @@ export default function MeetingDetailPage() {
     setIsDownloadingPdf(true);
     try {
       await downloadNotulenPdf(id, meeting?.title ?? id);
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(extractApiError(err, "Gagal mengunduh notulen PDF."));
     } finally {
       setIsDownloadingPdf(false);
@@ -257,7 +257,7 @@ export default function MeetingDetailPage() {
     try {
       await createActionItem({ task: data.task, assignee_participant_id: data.assigneeParticipantId, due_date: data.dueDate });
       toast.success("Action item berhasil ditambahkan.");
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(extractApiError(err, "Gagal menambahkan action item."));
     }
   };
@@ -354,10 +354,10 @@ export default function MeetingDetailPage() {
   // (lihat plan/admin-role-frontend-handoff.md) — HARUS dicek sebelum baca field
   // MeetingDetail lain (participants, organizer, dst.), karena field itu gak ada
   // sama sekali di bentuk response ini.
-  if ((meeting as any).deleted === true) {
+  if ("deleted" in meeting && (meeting as MeetingDeletedNotice).deleted === true) {
     return (
       <div className="w-full min-h-screen bg-ink-50 flex flex-col items-center justify-center gap-4">
-        <p className="text-ink-500 text-sm max-w-md text-center">{(meeting as any).message}</p>
+        <p className="text-ink-500 text-sm max-w-md text-center">{(meeting as MeetingDeletedNotice).message}</p>
         <Link href="/meetings" className="text-brand-600 text-xs hover:underline">← Kembali ke Dashboard</Link>
       </div>
     );
@@ -644,7 +644,7 @@ export default function MeetingDetailPage() {
                   ) : showDeclineReason ? (
                     <div className="space-y-3">
                       <label className="text-xs text-ink-500">
-                        Boleh kasih keterangan kenapa gak bisa hadir? (opsional, misal "izin sakit")
+                        Boleh kasih keterangan kenapa gak bisa hadir? (opsional, misal &quot;izin sakit&quot;)
                       </label>
                       <textarea
                         rows={2}

@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import {
   CheckCircle2,
-  ArrowRight,
   AlertCircle,
   Clock,
   MapPin,
@@ -15,7 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { getCheckin, confirmCheckin, updateCheckinActionItem, downloadCheckinNotulenPdf } from "@/lib/api";
-import { extractApiError } from "@/lib/utils";
+import { extractApiError, getApiErrorStatus } from "@/lib/utils";
 import KiokuLogo from "@/components/brand/KiokuLogo";
 
 interface CheckInPageProps {
@@ -64,7 +63,6 @@ export default function CheckInPage({ params }: CheckInPageProps) {
   const [checkedIn, setCheckedIn] = useState(false);
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
-  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
   // Local action items state for optimistic toggle
   const [actionItems, setActionItems] = useState<ActionItem[]>([]);
@@ -90,8 +88,8 @@ export default function CheckInPage({ params }: CheckInPageProps) {
     try {
       await confirmCheckin(params.token);
       setCheckedIn(true);
-    } catch (err: any) {
-      const status = err?.response?.status;
+    } catch (err: unknown) {
+      const status = getApiErrorStatus(err);
       if (status === 404) {
         // Token benar-benar tidak ditemukan/invalid — baru tampilkan halaman error penuh.
         setTokenError(true);
@@ -142,7 +140,7 @@ export default function CheckInPage({ params }: CheckInPageProps) {
     setPdfDownloading(true);
     try {
       await downloadCheckinNotulenPdf(params.token, meetingInfo.meeting_title);
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(extractApiError(err, "Gagal mengunduh notulen PDF. Coba lagi."));
     } finally {
       setPdfDownloading(false);

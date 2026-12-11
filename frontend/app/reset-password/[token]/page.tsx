@@ -41,7 +41,7 @@ export default function ResetPasswordPage() {
             setDone(true);
             toast.success("Password berhasil diperbarui!");
             setTimeout(() => router.replace("/login"), 1500);
-        } catch (err: any) {
+        } catch (err: unknown) {
             setFormError(extractApiError(err, "Link reset tidak valid atau sudah kedaluwarsa."));
             setIsLoading(false);
         }

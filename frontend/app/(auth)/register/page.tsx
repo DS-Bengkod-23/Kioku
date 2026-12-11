@@ -29,8 +29,9 @@ export default function RegisterPage() {
   const timeoutIds = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
+    const timers = timeoutIds.current;
     return () => {
-      timeoutIds.current.forEach(clearTimeout);
+      timers.forEach(clearTimeout);
     };
   }, []);
 
@@ -84,7 +85,7 @@ export default function RegisterPage() {
         timeoutIds.current.push(t2);
       }, 600);
       timeoutIds.current.push(t1);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setFormError(extractApiError(err, "Pendaftaran gagal. Coba lagi."));
       setIsLoading(false);
     }
@@ -116,7 +117,7 @@ export default function RegisterPage() {
         timeoutIds.current.push(t2);
       }, 600);
       timeoutIds.current.push(t1);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setFormError(extractApiError(err, "Daftar dengan Google gagal. Coba lagi."));
       setIsLoading(false);
     }
