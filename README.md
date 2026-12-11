@@ -76,6 +76,22 @@ flowchart TD
 
 ---
 
+## Backend Benchmark (Python → Rust)
+
+Backend Kioku ditulis ulang dari stack Python (`FastAPI`, `Celery Worker/Beat`, `Redis`, `Alembic`) ke Rust murni (`kioku-api` & `kioku-pipeline`), menekan konsumsi memori, ukuran image Docker, serta kompleksitas layanan:
+
+| Metrik | Sebelum (Python Stack) | Sesudah (Pure Rust) |
+|---|---|---|
+| RAM `backend-api` (idle) | `108 MB` (`FastAPI`) | `8.406 MiB` |
+| RAM `pipeline-worker` (idle / pasca-rekaman) | `753 MB` (anak `60 MB` → `143 MB`) | `8.801 MiB` / `48,6 MB` |
+| Total RAM stack Kioku (idle, seluruh container) | `≈1,4 GB` | `≈ 241 MiB` (pengukuran awal pure Rust) |
+| Ukuran image `backend-api` | `1GB` | `184MB` |
+| Ukuran image `worker` | `1.83GB` per image (Worker & Beat) | `785MB` (termasuk `ffmpeg` & `libsndfile1`) |
+
+**Layanan yang dipensiunkan:** `FastAPI`, `Celery Worker`, `Celery Beat`, `Redis`, dan `Alembic` — antrean job kini ditangani PostgreSQL (`FOR UPDATE SKIP LOCKED`) dan migrasi dijalankan otomatis oleh `sqlx`.
+
+---
+
 ## Prerequisites
 
 - [Docker + Docker Compose](https://docs.docker.com/get-docker/)
