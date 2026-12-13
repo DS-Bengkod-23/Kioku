@@ -279,10 +279,12 @@ mod tests {
 
     #[test]
     fn decrypts_python_fernet_tokens() {
+        use base64::Engine;
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/oracle/oracle.json");
         let o: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         let c = &o["fernet"];
-        let f = fernet::Fernet::new(c["key"].as_str().unwrap()).unwrap();
+        let key = base64::engine::general_purpose::URL_SAFE.encode(c["key_plain"].as_str().unwrap().as_bytes());
+        let f = fernet::Fernet::new(&key).unwrap();
         assert_eq!(f.decrypt(c["token"].as_str().unwrap()).unwrap(), c["plain"].as_str().unwrap().as_bytes());
         let ours = f.encrypt(b"x");
         assert_eq!(f.decrypt(&ours).unwrap(), b"x");

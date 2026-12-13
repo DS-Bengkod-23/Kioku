@@ -78,17 +78,20 @@ flowchart TD
 
 ## Backend Benchmark (Python → Rust)
 
-Backend Kioku ditulis ulang dari stack Python (`FastAPI`, `Celery Worker/Beat`, `Redis`, `Alembic`) ke Rust murni (`kioku-api` & `kioku-pipeline`), menekan konsumsi memori, ukuran image Docker, serta kompleksitas layanan:
+Backend Kioku ditulis ulang dari stack Python (`FastAPI`, `Celery Worker/Beat`, `Redis`, `Alembic`) ke Rust murni (`kioku-api` & `kioku-pipeline`), memensiunkan `Celery`, `Redis`, dan `Alembic` sekaligus menekan konsumsi memori dan ukuran image Docker:
 
-| Metrik | Sebelum (Python Stack) | Sesudah (Pure Rust) |
-|---|---|---|
-| RAM `backend-api` (idle) | `108 MB` (`FastAPI`) | `8.406 MiB` |
-| RAM `pipeline-worker` (idle / pasca-rekaman) | `753 MB` (anak `60 MB` → `143 MB`) | `8.801 MiB` / `48,6 MB` |
-| Total RAM stack Kioku (idle, seluruh container) | `≈1,4 GB` | `≈ 241 MiB` (pengukuran awal pure Rust) |
-| Ukuran image `backend-api` | `1GB` | `184MB` |
-| Ukuran image `worker` | `1.83GB` per image (Worker & Beat) | `785MB` (termasuk `ffmpeg` & `libsndfile1`) |
+| Aspek | Python Stack (`FastAPI` + `Celery`) | Rust Stack (`kioku-api` + `kioku-pipeline`) | Catatan Fair-Play (Konteks Pengukuran) |
+|---|---|---|---|
+| RAM API (idle) | `108 MB` (`2026-12-06`) | `7,8 MiB` (`2026-12-07`) / `8.398 MiB` (`2026-12-11`) | Sama-sama 1 proses server API (Uvicorn single-worker vs `kioku-api`). |
+| RAM Worker (idle) | `753 MB` + child `60 MB` (`2026-12-02`) | `7,4 MiB` (`2026-12-07`) / `8.797 MiB` (`2026-12-11`) | Celery memakai default `prefork` host (`8 CPU`), Rust 1 proses async `tokio` (`PIPELINE_MAX_CONCURRENT=3`). |
+| RAM Worker pasca-rekaman | Child naik `60 MB` → `143 MB` (`2026-12-02`) | `2,9 MB` → `48,6 MB` (`2026-12-02`) | Diukur setelah memproses rekaman asli (Python: per child; Rust: total 1 proses worker). |
+| RAM Backend Total (idle) | `> 861 MB` (`108 MB` API + `753 MB` worker; belum termasuk `celery-beat` & `redis`) | `15,2 MiB` (`2026-12-07`) / `17,2 MiB` (`2026-12-11`) | Hanya menghitung container yang berubah akibat migrasi ke Rust. |
+| RAM Full Stack (semua container, idle) | `≈ 1,4 GB` (9 container, `2026-12-02`) | `≈ 241 MiB` (7 container baru nyala, `2026-12-07`) / `≈ 384 MiB` (7 container aktif, `2026-12-11`) | Kenaikan `241` → `384 MiB` terutama berasal dari `frontend` (`60,7` → `128.7 MiB`) & `minio` (`76,4` → `142 MiB`), bukan backend Rust. |
+| Ukuran Image API | `1GB` (`aplikasi-parity-api`) | `184MB` (`aplikasi-backend-api`) | Python masih *single-stage* (`353MB` layer `apt` termasuk `build-essential`); Rust *multi-stage* `debian:trixie-slim`. |
+| Ukuran Image Worker | `1.83GB` (`aplikasi-celery-worker` & `aplikasi-celery-beat`) + `58.5MB` (`redis:7-alpine`) | `785MB` (`aplikasi-pipeline-worker`, termasuk `460MB` `ffmpeg`/`libsndfile1`) | Sama-sama `INSTALL_LOCAL_DIARIZATION=false`. Image Worker & Beat Python berbagi layer di disk (~1,83 GB disk, bukan 3,66 GB). |
+| Container Aktif | 9 (`api`, `worker`, `beat`, `redis`, `frontend`, `postgres`, `minio`, `mailhog`, `adminer`) | 7 (`beat` & `redis` pensiun) | Job queue via PostgreSQL (`FOR UPDATE SKIP LOCKED`), migrasi via `sqlx`. |
 
-**Layanan yang dipensiunkan:** `FastAPI`, `Celery Worker`, `Celery Beat`, `Redis`, dan `Alembic` — antrean job kini ditangani PostgreSQL (`FOR UPDATE SKIP LOCKED`) dan migrasi dijalankan otomatis oleh `sqlx`.
+> **Cakupan uji:** Seluruh angka RAM berasal dari observasi environment dev (kondisi idle & 1 skenario pasca-rekaman, satuan `MB`/`MiB` mengikuti catatan historis & `docker stats`), bukan benchmark *high-concurrency load test* (RPS / latency p95/p99).
 
 ---
 

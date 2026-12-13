@@ -12,7 +12,7 @@ target/
 .env.*.local
 *.pem
 *.key
-!backend/testdata/**
+!backend/testdata/oracle/google_test_cert.pem
 
 # ================================
 # Node / Next.js
@@ -85,4 +85,5 @@ docker-compose.override.yml
 review-pr/
 .scratch/
 .superpowers/
+.claude/
 PANDUAN-EXPO.md

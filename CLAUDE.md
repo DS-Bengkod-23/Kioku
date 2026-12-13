@@ -91,7 +91,7 @@ Apply `.env` changes: `docker compose up -d backend-api pipeline-worker` (no reb
 - `prompts/` — `transcribe.txt`, `summary.txt`, `action_items.txt`
 - `assets/` — `logo.png`, `openapi.json`
 - `evaluation/` — `golden_dataset/sample_01..11/`, `results.json`
-- `testdata/` — `oracle/oracle.json`, `oracle/audio/*`, test PEM certs, `tiny.m4a`
+- `testdata/` — `oracle/oracle.json`, `oracle/audio/*`, `google_test_cert.pem`, `tiny.m4a`
 
 ### HTTP Contract Highlights
 - `/api/v1/meetings` (without trailing slash, called by `frontend/lib/api.ts`) and `/api/v1/meetings/` are both served directly without `307` redirects.
