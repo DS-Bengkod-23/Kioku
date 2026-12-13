@@ -27,8 +27,6 @@ use tokio::net::TcpListener;
 use tokio_util::task::TaskTracker;
 use uuid::Uuid;
 
-/// Kunci Fernet 32-byte urlsafe base64 khusus test.
-const TEST_FERNET_KEY: &str = "cGFyaXR5LWZlcm5ldC1rZXktMzItYnl0ZXMtbG9uZyE=";
 const TEST_GOOGLE_CLIENT_ID: &str = "parity-client.apps.googleusercontent.com";
 
 struct TestEnv {
@@ -71,6 +69,7 @@ impl TestEnv {
         let smtp_port: u16 = std::env::var("SMTP_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(1025);
 
         let mock = MockGoogle::start().await;
+        let fernet_key = fernet::Fernet::generate_key();
 
         let cfg = ApiConfig {
             app_env: "test".into(),
@@ -127,7 +126,7 @@ impl TestEnv {
             calendar: Some(CalendarConfig {
                 client_id: TEST_GOOGLE_CLIENT_ID.into(),
                 client_secret: "test-secret".into(),
-                encryption_key: TEST_FERNET_KEY.into(),
+                encryption_key: fernet_key.clone(),
                 api_base_url: mock.calendar_base_url(),
                 token_url: mock.token_url(),
                 timeout_seconds: 5,
@@ -139,7 +138,7 @@ impl TestEnv {
                 client_id: TEST_GOOGLE_CLIENT_ID.into(),
                 client_secret: "test-secret".into(),
                 redirect_uri: "http://api.test/api/v1/auth/google/calendar/callback".into(),
-                encryption_key: TEST_FERNET_KEY.into(),
+                encryption_key: fernet_key,
                 token_url: mock.token_url(),
                 timeout_seconds: 5,
             },
